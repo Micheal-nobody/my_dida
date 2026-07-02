@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_charts.dart';
+import 'package:my_dida/features/tomato/widgets/tomato_metric_card.dart';
+import 'package:my_dida/features/tomato/widgets/tomato_preset_stats_section.dart';
+import 'package:my_dida/features/tomato/widgets/tomato_record_tile.dart';
 import 'package:provider/provider.dart';
 
 class TomatoSummaryPage extends StatefulWidget {
@@ -192,7 +194,6 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
     required int totalMinutes,
     required List<Widget> children,
   }) {
-    final provider = context.read<TomatoProvider>();
     final colorTheme = context.theme;
     final totalCount = records.length;
     final double completionRate = totalCount == 0
@@ -206,29 +207,29 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
         Row(
           children: [
             Expanded(
-              child: _buildMetricCard(
-                '完成番茄',
-                '$completedCount',
-                '个',
-                colorTheme.error,
+              child: TomatoMetricCard(
+                title: '完成番茄',
+                val: '$completedCount',
+                unit: '个',
+                color: colorTheme.error,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildMetricCard(
-                '专注时长',
-                '$totalMinutes',
-                '分钟',
-                colorTheme.warning,
+              child: TomatoMetricCard(
+                title: '专注时长',
+                val: '$totalMinutes',
+                unit: '分钟',
+                color: colorTheme.warning,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildMetricCard(
-                '番茄完成率',
-                (completionRate * 100).toStringAsFixed(0),
-                '%',
-                colorTheme.success,
+              child: TomatoMetricCard(
+                title: '番茄完成率',
+                val: (completionRate * 100).toStringAsFixed(0),
+                unit: '%',
+                color: colorTheme.success,
               ),
             ),
           ],
@@ -240,96 +241,8 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
         const SizedBox(height: 20),
 
         // 各番茄钟专注明细
-        if (provider.customTomatoes.isNotEmpty) ...[
-          Container(
-            decoration: BoxDecoration(
-              color: colorTheme.cardBackground,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: colorTheme.textPrimary.withValues(alpha: 0.04),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    '各预设番茄钟统计',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: provider.customTomatoes.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final tomato = provider.customTomatoes[index];
-                    return FutureBuilder<Map<String, dynamic>>(
-                      future: provider.getCustomTomatoTotalStats(tomato.id),
-                      builder: (context, snapshot) {
-                        final stats = snapshot.data;
-                        final count = stats?['completedCount'] ?? 0;
-                        final minutes = stats?['totalMinutes'] ?? 0;
-
-                        return ListTile(
-                          leading: Icon(
-                            Icons.hourglass_full_rounded,
-                            color: colorTheme.primary,
-                            size: 20,
-                          ),
-                          title: Text(
-                            tomato.name,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '单次时长: ${tomato.focusMinutes}分钟',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colorTheme.textSecondary,
-                            ),
-                          ),
-                          trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '完成 $count 次',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '累计 $minutes分钟',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: colorTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
+        const TomatoPresetStatsSection(),
+        const SizedBox(height: 20),
 
         // 历史明细记录
         Container(
@@ -375,130 +288,16 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
                   itemBuilder: (context, index) {
                     // 按倒序排列，展示最新记录
                     final record = records[records.length - 1 - index];
-                    return _buildRecordTile(context, record);
+                    return TomatoRecordTile(
+                      record: record,
+                      onDeleteTap: () => _confirmDelete(context, record),
+                    );
                   },
                 ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  // 单个指标卡片
-  Widget _buildMetricCard(String title, String val, String unit, Color color) {
-    final colorTheme = context.theme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-      decoration: BoxDecoration(
-        color: colorTheme.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: colorTheme.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 11, color: colorTheme.textSecondary),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                val,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-              const SizedBox(width: 2),
-              Text(
-                unit,
-                style: TextStyle(fontSize: 9, color: colorTheme.textSecondary),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 历史明细瓦片
-  Widget _buildRecordTile(BuildContext context, TomatoRecord record) {
-    final colorTheme = context.theme;
-    final dateStr = DateFormat('MM-dd HH:mm').format(record.startTime);
-    final taskName = record.taskName ?? '无关联任务';
-    final checklistName = record.categoryName ?? '默认收集箱';
-
-    return ListTile(
-      leading: Icon(
-        record.isCompleted ? Icons.check_circle : Icons.cancel,
-        color: record.isCompleted
-            ? colorTheme.success
-            : colorTheme.textSecondary,
-        size: 20,
-      ),
-      title: Text(
-        taskName,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: record.isCompleted
-              ? colorTheme.textPrimary
-              : colorTheme.textSecondary,
-          decoration: record.isCompleted ? null : TextDecoration.lineThrough,
-        ),
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4.0),
-        child: Row(
-          children: [
-            Text(
-              checklistName,
-              style: TextStyle(fontSize: 11, color: colorTheme.primary),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              dateStr,
-              style: TextStyle(fontSize: 11, color: colorTheme.textSecondary),
-            ),
-          ],
-        ),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '${record.durationMinutes}分钟',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: record.isCompleted
-                  ? colorTheme.textPrimary
-                  : colorTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              size: 18,
-              color: colorTheme.textSecondary,
-            ),
-            onPressed: () => _confirmDelete(context, record),
-          ),
-        ],
-      ),
     );
   }
 
