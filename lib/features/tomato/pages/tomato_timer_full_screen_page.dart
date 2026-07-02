@@ -96,11 +96,24 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
               actions: [
                 IconButton(
                   icon: Icon(
+                    provider.countUpMode
+                        ? Icons.arrow_circle_up_rounded
+                        : Icons.arrow_circle_down_rounded,
+                    color: foregroundColor,
+                  ),
+                  tooltip: provider.countUpMode ? '切换为倒计时' : '切换为正计时',
+                  onPressed: () {
+                    provider.toggleCountUpMode();
+                  },
+                ),
+                IconButton(
+                  icon: Icon(
                     _isWakelockEnabled
                         ? Icons.lightbulb
                         : Icons.lightbulb_outline,
                     color: _isWakelockEnabled ? Colors.yellow : foregroundColor,
                   ),
+                  tooltip: '屏幕常亮',
                   onPressed: () async {
                     final newVal = !_isWakelockEnabled;
                     setState(() {
@@ -113,7 +126,6 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
                       await WakelockPlus.disable();
                     }
                   },
-                  tooltip: '屏幕常亮',
                 ),
               ],
               backgroundColor: Colors.transparent,

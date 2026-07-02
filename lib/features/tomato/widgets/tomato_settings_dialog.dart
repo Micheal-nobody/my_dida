@@ -7,12 +7,10 @@ class TomatoSettingsDialog extends StatefulWidget {
 
   const TomatoSettingsDialog({super.key, required this.provider});
 
-  static Future<void> show(BuildContext context, TomatoProvider provider) {
-    return showDialog(
+  static Future<void> show(BuildContext context, TomatoProvider provider) => showDialog(
       context: context,
       builder: (context) => TomatoSettingsDialog(provider: provider),
     );
-  }
 
   @override
   State<TomatoSettingsDialog> createState() => _TomatoSettingsDialogState();
@@ -40,8 +38,7 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
+  Widget build(BuildContext context) => AlertDialog(
       title: const Text('番茄偏好设置'),
       content: SingleChildScrollView(
         child: Column(
@@ -126,7 +123,6 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
         ),
       ],
     );
-  }
 
   Widget _buildSlider(
     BuildContext context,
