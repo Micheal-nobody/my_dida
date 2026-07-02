@@ -64,7 +64,9 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
                     title: Text(
                       option,
                       style: TextStyle(
-                        color: isSelected ? colorTheme.selectedColor : colorTheme.textPrimary,
+                        color: isSelected
+                            ? colorTheme.selectedColor
+                            : colorTheme.textPrimary,
                         fontWeight: isSelected
                             ? FontWeight.w500
                             : FontWeight.normal,

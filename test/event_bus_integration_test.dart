@@ -18,12 +18,17 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tomato/events/tomato_events.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
+import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
+
+import 'test_support/noop_task_reminder_scheduler.dart';
 
 void main() {
   late Isar isar;
@@ -48,12 +53,17 @@ void main() {
         SidebarConfigSchema,
         TomatoRecordSchema,
         CustomTomatoSchema,
+        TomatoConfigSchema,
       ],
       directory: tempDir.path,
       name: 'event_test_${DateTime.now().microsecondsSinceEpoch}',
     );
 
     getIt.registerSingleton<Isar>(isar);
+    getIt.registerSingleton<TaskReminderSchedulerPort>(NoopTaskReminderScheduler());
+    getIt.registerSingleton<TaskReminderService>(
+      TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
+    );
 
     eventBus = EventBus();
     taskRepository = TaskRepository();
@@ -184,6 +194,7 @@ void main() {
         eventBus: eventBus,
         checklistRepository: checklistRepository,
       );
+      await provider.initialization;
 
       provider.setAssociatedTask(task);
       provider.autoCompletedTask = true; // 开启自动完成

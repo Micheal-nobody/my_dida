@@ -223,7 +223,9 @@ class _TimeSlotTabWidgetState extends State<TimeSlotTabWidget> {
       children: [
         const SizedBox(height: 20),
         const Row(
-          children: [Text('开始时间', style: TextStyle(fontWeight: FontWeight.bold))],
+          children: [
+            Text('开始时间', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
         ),
         const SizedBox(height: 8),
         _buildDateTimeWheel(isStart: true),
@@ -232,7 +234,10 @@ class _TimeSlotTabWidgetState extends State<TimeSlotTabWidget> {
           children: [
             const Text('结束时间', style: TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
-            Text(_getDuration(), style: TextStyle(color: colorTheme.textSecondary)),
+            Text(
+              _getDuration(),
+              style: TextStyle(color: colorTheme.textSecondary),
+            ),
           ],
         ),
         const SizedBox(height: 8),

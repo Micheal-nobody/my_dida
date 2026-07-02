@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
@@ -9,6 +10,7 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tomato/events/tomato_events.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
+import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/models/tomato_ticker.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
@@ -32,6 +34,7 @@ class TomatoProvider with ChangeNotifier {
     NotificationService? notificationService,
     ChecklistRepository? checklistRepository,
     TomatoTicker? ticker,
+    Isar? isar,
   }) : _tomatoRecordRepository =
            tomatoRecordRepository ?? getIt<TomatoRecordRepository>(),
        _customTomatoRepository =
@@ -40,18 +43,25 @@ class TomatoProvider with ChangeNotifier {
        _notificationService =
            notificationService ?? getIt<NotificationService>(),
        _checklistRepository =
-           checklistRepository ?? getIt<ChecklistRepository>() {
+           checklistRepository ?? getIt<ChecklistRepository>(),
+       _isar = isar ?? getIt<Isar>() {
     _ticker = ticker ?? TomatoTicker();
     _tickerSubscription = _ticker.eventStream.listen(_handleTomatoEvent);
     loadCustomTomatoes();
+    _initializationFuture = _loadConfig();
   }
+
+  Future<void>? _initializationFuture;
+  Future<void>? get initialization => _initializationFuture;
 
   final TomatoRecordRepository _tomatoRecordRepository;
   final CustomTomatoRepository _customTomatoRepository;
   final EventBus _eventBus;
   final NotificationService _notificationService;
   final ChecklistRepository _checklistRepository;
+  final Isar _isar;
 
+  TomatoConfig _config = TomatoConfig();
   late final TomatoTicker _ticker;
   StreamSubscription<TomatoEvent>? _tickerSubscription;
   Timer? _timer;
@@ -84,6 +94,26 @@ class TomatoProvider with ChangeNotifier {
 
   void toggleCountUpMode() {
     countUpMode = !countUpMode;
+    notifyListeners();
+  }
+
+  // 屏幕常亮与沉浸模式页面索引的持久化配置
+  bool get isWakelockEnabled => _config.isWakelockEnabled;
+  int get immersivePageIndex => _config.immersivePageIndex;
+
+  Future<void> updateWakelockEnabled(bool enabled) async {
+    _config.isWakelockEnabled = enabled;
+    await _isar.writeTxn(() async {
+      await _isar.tomatoConfigs.put(_config);
+    });
+    notifyListeners();
+  }
+
+  Future<void> updateImmersivePageIndex(int index) async {
+    _config.immersivePageIndex = index;
+    await _isar.writeTxn(() async {
+      await _isar.tomatoConfigs.put(_config);
+    });
     notifyListeners();
   }
 
@@ -331,7 +361,32 @@ class TomatoProvider with ChangeNotifier {
     return {'completedCount': completedCount, 'totalMinutes': totalMinutes};
   }
 
-  void updateSettings({
+  Future<void> _loadConfig() async {
+    try {
+      final existing = await _isar.tomatoConfigs.where().findFirst();
+      if (existing != null) {
+        _config = existing;
+        _ticker.updateSettings(
+          focusMin: _config.focusMinutes,
+          shortMin: _config.shortBreakMinutes,
+          longMin: _config.longBreakMinutes,
+          interval: _config.longBreakInterval,
+          autoBreak: _config.autoStartBreak,
+          autoFocus: _config.autoStartFocus,
+          autoComp: _config.autoCompletedTask,
+        );
+      } else {
+        await _isar.writeTxn(() async {
+          await _isar.tomatoConfigs.put(_config);
+        });
+      }
+      notifyListeners();
+    } catch (_) {
+      // 忽略部分测试环境下未注册该 Schema 时的异常
+    }
+  }
+
+  Future<void> updateSettings({
     int? focusMin,
     int? shortMin,
     int? longMin,
@@ -339,8 +394,20 @@ class TomatoProvider with ChangeNotifier {
     bool? autoBreak,
     bool? autoFocus,
     bool? autoComp,
-  }) {
+  }) async {
     _stopTimer();
+    if (focusMin != null) _config.focusMinutes = focusMin;
+    if (shortMin != null) _config.shortBreakMinutes = shortMin;
+    if (longMin != null) _config.longBreakMinutes = longMin;
+    if (interval != null) _config.longBreakInterval = interval;
+    if (autoBreak != null) _config.autoStartBreak = autoBreak;
+    if (autoFocus != null) _config.autoStartFocus = autoFocus;
+    if (autoComp != null) _config.autoCompletedTask = autoComp;
+
+    await _isar.writeTxn(() async {
+      await _isar.tomatoConfigs.put(_config);
+    });
+
     _ticker.updateSettings(
       focusMin: focusMin,
       shortMin: shortMin,

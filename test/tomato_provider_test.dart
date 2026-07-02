@@ -15,6 +15,7 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
+import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
@@ -39,6 +40,7 @@ void main() {
         SidebarConfigSchema,
         TomatoRecordSchema,
         CustomTomatoSchema,
+        TomatoConfigSchema,
       ],
       directory: tempDir.path,
       name: 'tomato_test_${DateTime.now().microsecondsSinceEpoch}',
@@ -70,8 +72,9 @@ void main() {
   });
 
   group('TomatoProvider 计时状态测试', () {
-    test('初始状态应该为空闲，计时为25分钟', () {
+    test('初始状态应该为空闲，计时为25分钟', () async {
       final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      await provider.initialization;
 
       expect(provider.status, TomatoStatus.idle);
       expect(provider.duration, 25 * 60);
@@ -79,8 +82,9 @@ void main() {
       expect(provider.isPaused, false);
     });
 
-    test('选择不同快捷时间应该改变计时时长', () {
+    test('选择不同快捷时间应该改变计时时长', () async {
       final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      await provider.initialization;
 
       provider.selectShortBreak();
       expect(provider.status, TomatoStatus.shortBreak);
@@ -95,8 +99,9 @@ void main() {
       expect(provider.duration, 25 * 60);
     });
 
-    test('关联任务应该更新 associatedTask 属性', () {
+    test('关联任务应该更新 associatedTask 属性', () async {
       final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      await provider.initialization;
 
       final task = Task(name: '测试专注任务', isAllDay: true);
       provider.setAssociatedTask(task);
@@ -107,8 +112,9 @@ void main() {
       expect(provider.associatedTask, null);
     });
 
-    test('开始计时应该切换状态为专注中并启动运行', () {
+    test('开始计时应该切换状态为专注中并启动运行', () async {
       final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      await provider.initialization;
 
       provider.start();
       expect(provider.status, TomatoStatus.focus);
@@ -128,6 +134,7 @@ void main() {
 
     test('在未开始专注前放弃番茄钟不应该记录在数据库', () async {
       final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      await provider.initialization;
 
       await provider.abandon();
       final records = await tomatoRepository.selectAll();
@@ -140,6 +147,7 @@ void main() {
         tomatoRecordRepository: tomatoRepository,
         customTomatoRepository: customRepo,
       );
+      await provider.initialization;
 
       await provider.loadCustomTomatoes();
       expect(provider.customTomatoes.isEmpty, true);

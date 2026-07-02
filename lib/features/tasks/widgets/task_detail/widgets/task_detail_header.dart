@@ -197,7 +197,7 @@ class TaskDetailHeader extends StatelessWidget {
 
                   // 更多功能
                   PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert, color: Colors.orange),
+                    icon: Icon(Icons.more_vert, color: colorTheme.iconColor),
                     tooltip: '更多功能',
                     onSelected: (value) async {
                       switch (value) {
@@ -282,30 +282,25 @@ class TaskDetailHeader extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Builder(
-                      builder: (context) {
-                        final DateTime? start = updatedTask.startTime;
-                        final DateTime? end = updatedTask.endTime;
-
-                        final String dateText =
-                            TimeFormatter.formatTaskDateTimeRange(start, end);
-
-                        return GestureDetector(
-                          onTap: () async {
-                            await TaskDateTimePicker.showForTask(
-                              context: context,
-                              task: updatedTask,
-                            );
-                          },
-                          child: Text(
-                            dateText.isEmpty ? '设置日期与时间' : dateText,
-                            style: TextStyle(
-                              color: colorTheme.selectedColor,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      builder: (context) => GestureDetector(
+                        onTap: () async {
+                          await TaskDateTimePicker.showForTask(
+                            context: context,
+                            task: updatedTask,
+                          );
+                        },
+                        child: Text(
+                          TimeFormatter.formatTaskDateTimeRange(
+                            updatedTask.startTime,
+                            updatedTask.endTime,
                           ),
-                        );
-                      },
+                          style: TextStyle(
+                            color: colorTheme.selectedColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],

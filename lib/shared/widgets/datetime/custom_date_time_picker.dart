@@ -19,7 +19,8 @@ class CustomDateTimePickerValue {
     this.notificationEnabled = false,
   });
 
-  factory CustomDateTimePickerValue.cleared() => const CustomDateTimePickerValue();
+  factory CustomDateTimePickerValue.cleared() =>
+      const CustomDateTimePickerValue();
 
   static const Object _sentinel = Object();
 
@@ -300,7 +301,10 @@ class _CustomDateTimePickerState extends State<CustomDateTimePicker>
                 onPressed: () {
                   Navigator.pop(context, CustomDateTimePickerValue.cleared());
                 },
-                child: Text('清除', style: TextStyle(color: colorTheme.deleteButton)),
+                child: Text(
+                  '清除',
+                  style: TextStyle(color: colorTheme.deleteButton),
+                ),
               ),
             ),
           ),

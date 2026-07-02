@@ -53,91 +53,98 @@ class _CustomTimePickerState extends State<CustomTimePicker> {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
-                Icon(Icons.access_time, color: colorTheme.textDisabled, size: 20),
+                Icon(
+                  Icons.access_time,
+                  color: colorTheme.textDisabled,
+                  size: 20,
+                ),
               ],
             ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 80,
-                height: 120,
-                child: CupertinoPicker(
-                  scrollController: _hourController,
-                  itemExtent: 40,
-                  onSelectedItemChanged: (index) {
-                    _selectedHour = index;
-                  },
-                  children: List.generate(24, (index) {
-                    final hour = index.toString().padLeft(2, '0');
-                    return Center(
-                      child: Text(
-                        hour,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w500,
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 80,
+                  height: 120,
+                  child: CupertinoPicker(
+                    scrollController: _hourController,
+                    itemExtent: 40,
+                    onSelectedItemChanged: (index) {
+                      _selectedHour = index;
+                    },
+                    children: List.generate(24, (index) {
+                      final hour = index.toString().padLeft(2, '0');
+                      return Center(
+                        child: Text(
+                          hour,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    }),
+                  ),
                 ),
-              ),
-              const Text(
-                ':',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(
-                width: 80,
-                height: 120,
-                child: CupertinoPicker(
-                  scrollController: _minuteController,
-                  itemExtent: 40,
-                  onSelectedItemChanged: (index) {
-                    _selectedMinute = index;
-                  },
-                  children: List.generate(60, (index) {
-                    final minute = index.toString().padLeft(2, '0');
-                    return Center(
-                      child: Text(
-                        minute,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w500,
+                const Text(
+                  ':',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(
+                  width: 80,
+                  height: 120,
+                  child: CupertinoPicker(
+                    scrollController: _minuteController,
+                    itemExtent: 40,
+                    onSelectedItemChanged: (index) {
+                      _selectedMinute = index;
+                    },
+                    children: List.generate(60, (index) {
+                      final minute = index.toString().padLeft(2, '0');
+                      return Center(
+                        child: Text(
+                          minute,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    '取消',
+                    style: TextStyle(color: colorTheme.dialogCancel),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(
+                      context,
+                      TimeOfDay(hour: _selectedHour, minute: _selectedMinute),
                     );
-                  }),
+                  },
+                  child: Text(
+                    '确定',
+                    style: TextStyle(color: colorTheme.dialogConfirm),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('取消', style: TextStyle(color: colorTheme.dialogCancel)),
-              ),
-              const SizedBox(width: 16),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(
-                    context,
-                    TimeOfDay(hour: _selectedHour, minute: _selectedMinute),
-                  );
-                },
-                child: Text(
-                  '确定',
-                  style: TextStyle(color: colorTheme.dialogConfirm),
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

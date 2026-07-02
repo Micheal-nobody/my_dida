@@ -17,7 +17,9 @@ import 'package:provider/provider.dart';
 
 class AddTaskStateScope extends InheritedWidget {
   const AddTaskStateScope({
-    required this.state, required super.child, super.key,
+    required this.state,
+    required super.child,
+    super.key,
   });
 
   final AddTaskBottomSheetState state;

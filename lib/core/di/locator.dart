@@ -41,6 +41,7 @@ import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dar
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/widgets/operation_task_renderer.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
+import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
@@ -188,6 +189,7 @@ Future<Isar> initializeIsar(AppConfig config) async {
       CalendarPageConfigSchema,
       HabitCheckInRecordSchema,
       CustomTomatoSchema,
+      TomatoConfigSchema,
     ],
     directory: dir.path,
     name: config.dbName,

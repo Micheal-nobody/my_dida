@@ -27,7 +27,14 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
   @override
   void initState() {
     super.initState();
+    final provider = context.read<TomatoProvider>();
+    _isWakelockEnabled = provider.isWakelockEnabled;
+    _immersivePageIndex = provider.immersivePageIndex;
     _immersivePageController = PageController(initialPage: _immersivePageIndex);
+
+    if (_isWakelockEnabled) {
+      WakelockPlus.enable();
+    }
   }
 
   @override
@@ -95,10 +102,12 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
                     color: _isWakelockEnabled ? Colors.yellow : foregroundColor,
                   ),
                   onPressed: () async {
+                    final newVal = !_isWakelockEnabled;
                     setState(() {
-                      _isWakelockEnabled = !_isWakelockEnabled;
+                      _isWakelockEnabled = newVal;
                     });
-                    if (_isWakelockEnabled) {
+                    provider.updateWakelockEnabled(newVal);
+                    if (newVal) {
                       await WakelockPlus.enable();
                     } else {
                       await WakelockPlus.disable();
@@ -134,6 +143,7 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
                     setState(() {
                       _immersivePageIndex = index;
                     });
+                    provider.updateImmersivePageIndex(index);
                   },
                   children: [
                     Center(

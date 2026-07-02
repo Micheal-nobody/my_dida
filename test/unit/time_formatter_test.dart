@@ -16,15 +16,28 @@ void main() {
       expect(TimeFormatter.formatRelativeDate(date, now: now), '明天');
     });
 
-    test('formatRelativeDate - day after tomorrow (includeDayAfterTomorrow = false)', () {
-      final date = DateTime(2026, 7, 4, 9, 0);
-      expect(TimeFormatter.formatRelativeDate(date, now: now), '7月4日');
-    });
+    test(
+      'formatRelativeDate - day after tomorrow (includeDayAfterTomorrow = false)',
+      () {
+        final date = DateTime(2026, 7, 4, 9, 0);
+        expect(TimeFormatter.formatRelativeDate(date, now: now), '7月4日');
+      },
+    );
 
-    test('formatRelativeDate - day after tomorrow (includeDayAfterTomorrow = true)', () {
-      final date = DateTime(2026, 7, 4, 9, 0);
-      expect(TimeFormatter.formatRelativeDate(date, now: now, includeDayAfterTomorrow: true), '后天');
-    });
+    test(
+      'formatRelativeDate - day after tomorrow (includeDayAfterTomorrow = true)',
+      () {
+        final date = DateTime(2026, 7, 4, 9, 0);
+        expect(
+          TimeFormatter.formatRelativeDate(
+            date,
+            now: now,
+            includeDayAfterTomorrow: true,
+          ),
+          '后天',
+        );
+      },
+    );
 
     test('formatRelativeDate - other date in the same year', () {
       final date = DateTime(2026, 7, 5, 9, 0);
@@ -64,11 +77,7 @@ void main() {
     test('formatDateTimeRange - all day', () {
       final date = DateTime(2026, 7, 2);
       expect(
-        TimeFormatter.formatDateTimeRange(
-          date,
-          isAllDay: true,
-          now: now,
-        ),
+        TimeFormatter.formatDateTimeRange(date, isAllDay: true, now: now),
         '今天',
       );
     });
@@ -103,11 +112,7 @@ void main() {
     test('formatFullDateTimeRange - today all day', () {
       final date = DateTime(2026, 7, 2);
       expect(
-        TimeFormatter.formatFullDateTimeRange(
-          date,
-          isAllDay: true,
-          now: now,
-        ),
+        TimeFormatter.formatFullDateTimeRange(date, isAllDay: true, now: now),
         '今天, 7月2日',
       );
     });
@@ -156,18 +161,12 @@ void main() {
     test('formatTaskDateTimeRange - start only, has time', () {
       // 2026-07-02 15:30. Start hasTime is true.
       final start = DateTime(2026, 7, 2, 15, 30);
-      expect(
-        TimeFormatter.formatTaskDateTimeRange(start, null),
-        '7月2日15:30',
-      );
+      expect(TimeFormatter.formatTaskDateTimeRange(start, null), '7月2日15:30');
     });
 
     test('formatTaskDateTimeRange - start only, no time', () {
       final start = DateTime(2026, 7, 2, 0, 0);
-      expect(
-        TimeFormatter.formatTaskDateTimeRange(start, null),
-        '7月2日',
-      );
+      expect(TimeFormatter.formatTaskDateTimeRange(start, null), '7月2日');
     });
 
     test('formatTaskDateTimeRange - start and end', () {

@@ -104,9 +104,7 @@ class TaskDateTimePicker {
     if (value.selectedDate == null &&
         value.startDate == null &&
         value.endDate == null) {
-      return TaskTimeInfo(
-        rrule: const RepeatPattern.none(),
-      );
+      return TaskTimeInfo(rrule: const RepeatPattern.none());
     }
 
     DateTime? startDateTime;
