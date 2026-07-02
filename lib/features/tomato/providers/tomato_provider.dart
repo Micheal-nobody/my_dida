@@ -395,7 +395,10 @@ class TomatoProvider with ChangeNotifier {
     bool? autoFocus,
     bool? autoComp,
   }) async {
-    _stopTimer();
+    final isActive = status != TomatoStatus.idle || isRunning;
+    if (!isActive) {
+      _stopTimer();
+    }
     if (focusMin != null) _config.focusMinutes = focusMin;
     if (shortMin != null) _config.shortBreakMinutes = shortMin;
     if (longMin != null) _config.longBreakMinutes = longMin;

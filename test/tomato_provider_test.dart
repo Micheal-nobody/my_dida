@@ -202,5 +202,27 @@ void main() {
       expect(provider.customTomatoes.isEmpty, true);
       expect(provider.activeCustomTomato, null);
     });
+
+    test('在 Provider 运行中更新设置，定时器不应被停止', () async {
+      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      await provider.initialization;
+
+      provider.start();
+      expect(provider.isRunning, true);
+      expect(provider.status, TomatoStatus.focus);
+
+      // 更新设置
+      await provider.updateSettings(
+        shortMin: 10,
+        longMin: 20,
+      );
+
+      // provider 应该保持运行状态，且时间没有被重置
+      expect(provider.isRunning, true);
+      expect(provider.status, TomatoStatus.focus);
+      expect(provider.duration, 25 * 60);
+
+      provider.dispose();
+    });
   });
 }

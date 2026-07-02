@@ -277,7 +277,11 @@ class TomatoTicker {
     if (autoBreak != null) _autoStartBreak = autoBreak;
     if (autoFocus != null) _autoStartFocus = autoFocus;
     if (autoComp != null) _autoCompletedTask = autoComp;
-    _reset();
+
+    final isActive = _status != TomatoStatus.idle || _isRunning;
+    if (!isActive) {
+      _reset();
+    }
   }
 
   void _updateStatus(TomatoStatus newStatus) {

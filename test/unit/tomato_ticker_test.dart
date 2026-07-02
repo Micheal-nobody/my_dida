@@ -141,5 +141,34 @@ void main() {
 
       await subscription.cancel();
     });
+
+    test('在运行中更新设置，不应重置当前状态与计时，新设置应在下个阶段生效', () {
+      final ticker = TomatoTicker(
+        focusMinutes: 25,
+        shortBreakMinutes: 5,
+        autoStartBreak: false,
+      );
+
+      ticker.start();
+      expect(ticker.status, TomatoStatus.focus);
+      expect(ticker.duration, 25 * 60);
+
+      // 运行中更新设置
+      ticker.updateSettings(
+        focusMin: 30,
+        shortMin: 10,
+      );
+
+      // 当前状态和剩余时间不应改变
+      expect(ticker.status, TomatoStatus.focus);
+      expect(ticker.duration, 25 * 60);
+
+      // 滴答走完当前专注
+      ticker.tick(25 * 60);
+
+      // 自动流转为短休，且使用的是新的短休时长 10 分钟
+      expect(ticker.status, TomatoStatus.shortBreak);
+      expect(ticker.duration, 10 * 60);
+    });
   });
 }

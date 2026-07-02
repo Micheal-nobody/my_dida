@@ -17,7 +17,6 @@ class TomatoSettingsDialog extends StatefulWidget {
 }
 
 class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
-  late int _focusVal;
   late int _shortVal;
   late int _longVal;
   late int _intervalVal;
@@ -28,7 +27,6 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
   @override
   void initState() {
     super.initState();
-    _focusVal = widget.provider.focusMinutes;
     _shortVal = widget.provider.shortBreakMinutes;
     _longVal = widget.provider.longBreakMinutes;
     _intervalVal = widget.provider.longBreakInterval;
@@ -44,15 +42,6 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildSlider(
-              context,
-              '专注时长',
-              _focusVal,
-              5,
-              60,
-              (val) => setState(() => _focusVal = val.round()),
-              '分钟',
-            ),
             _buildSlider(
               context,
               '短休时长',
@@ -109,7 +98,6 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
         ElevatedButton(
           onPressed: () {
             widget.provider.updateSettings(
-              focusMin: _focusVal,
               shortMin: _shortVal,
               longMin: _longVal,
               interval: _intervalVal,
