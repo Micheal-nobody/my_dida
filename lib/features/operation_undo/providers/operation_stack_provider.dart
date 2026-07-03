@@ -259,6 +259,21 @@ class OperationStackProvider with ChangeNotifier {
     }
   }
 
+  /// 根据 Target 和 TargetId 获取最新的删除操作记录
+  Future<Operation?> getDeleteOperationByTargetId(OperationTarget target, int targetId) async {
+    try {
+      return await _isar.operations
+          .filter()
+          .targetEqualTo(target)
+          .targetIdEqualTo(targetId)
+          .typeEqualTo(OperationType.delete)
+          .findFirst();
+    } catch (e) {
+      logger.e('获取操作记录失败: $e');
+      return null;
+    }
+  }
+
   /// 删除指定 ID 的操作
   Future<bool> deleteOperationById(int id) async {
     try {
@@ -273,6 +288,26 @@ class OperationStackProvider with ChangeNotifier {
     } catch (e) {
       logger.e('删除操作记录失败: $e');
       return false;
+    }
+  }
+
+  /// 根据 Target 和 TargetId 删除操作记录
+  Future<void> deleteOperationsByTarget(OperationTarget target, int targetId) async {
+    try {
+      await _isar.writeTxn(() async {
+        final ops = await _isar.operations
+            .filter()
+            .targetEqualTo(target)
+            .targetIdEqualTo(targetId)
+            .findAll();
+        for (final op in ops) {
+          await _isar.operations.delete(op.id);
+        }
+        _operations.removeWhere((op) => op.target == target && op.targetId == targetId);
+      });
+      notifyListeners();
+    } catch (e) {
+      logger.e('删除操作记录失败: $e');
     }
   }
 }

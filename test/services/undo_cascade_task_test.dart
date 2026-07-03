@@ -18,6 +18,7 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_operation_reverter.dart';
+import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 
@@ -77,10 +78,13 @@ void main() {
       TaskCalendarProjectionService(),
     );
 
-    lifecycleManager = TaskLifecycleManagerImpl(
-      taskRepository: taskRepository,
-      taskReminderService: getIt<TaskReminderService>(),
-      operationStack: operationStack,
+    lifecycleManager = UndoableTaskLifecycleManager(
+      TaskLifecycleManagerImpl(
+        taskRepository: taskRepository,
+        taskReminderService: getIt<TaskReminderService>(),
+      ),
+      taskRepository,
+      operationStack,
     );
     getIt.registerSingleton<TaskLifecycleManager>(lifecycleManager);
   });

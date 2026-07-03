@@ -11,6 +11,7 @@ import 'package:my_dida/features/habits/repositories/habit_check_in_record_repos
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
 import 'package:my_dida/features/habits/services/habit_operation_reverter.dart';
+import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
 import 'package:my_dida/features/operation_undo/services/operation_reverter.dart';
@@ -61,10 +62,14 @@ void main() {
     getIt.registerSingleton<OperationStackProvider>(operationStack);
     await operationStack.initialize();
 
-    lifecycleManager = HabitLifecycleManagerImpl(
-      habitRepository: habitRepository,
-      recordRepository: recordRepository,
-      operationStack: operationStack,
+    lifecycleManager = UndoableHabitLifecycleManager(
+      HabitLifecycleManagerImpl(
+        habitRepository: habitRepository,
+        recordRepository: recordRepository,
+      ),
+      habitRepository,
+      recordRepository,
+      operationStack,
     );
     getIt.registerSingleton<HabitLifecycleManager>(lifecycleManager);
   });
@@ -210,7 +215,6 @@ void main() {
         await lifecycleManager.checkIn(savedHabit);
         await lifecycleManager.checkIn(savedHabit);
 
-        final reloadedHabit = await habitRepository.getHabitById(savedHabit.id);
         final records = await recordRepository.getRecordsByHabitId(
           savedHabit.id,
         );

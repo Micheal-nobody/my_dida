@@ -19,11 +19,11 @@ class FlutterLocalTaskReminderScheduler implements TaskReminderSchedulerPort {
 
     final scheduleMode = await _notificationService.resolveScheduleMode();
     await _notificationService.plugin.zonedSchedule(
-      plan.notificationId ?? plan.taskId,
-      plan.title,
-      plan.body,
-      _notificationService.toTzDateTime(plan.triggerAt),
-      _notificationService.buildTaskReminderNotificationDetails(),
+      id: plan.notificationId ?? plan.taskId,
+      title: plan.title,
+      body: plan.body,
+      scheduledDate: _notificationService.toTzDateTime(plan.triggerAt),
+      notificationDetails: _notificationService.buildTaskReminderNotificationDetails(),
       androidScheduleMode: scheduleMode,
       payload: plan.taskId.toString(),
     );
@@ -31,9 +31,9 @@ class FlutterLocalTaskReminderScheduler implements TaskReminderSchedulerPort {
 
   @override
   Future<void> cancelByTaskId(int taskId) async {
-    await _notificationService.plugin.cancel(taskId);
+    await _notificationService.plugin.cancel(id: taskId);
     for (int i = 0; i < 10; i++) {
-      await _notificationService.plugin.cancel(taskId * 10 + i);
+      await _notificationService.plugin.cancel(id: taskId * 10 + i);
     }
   }
 }

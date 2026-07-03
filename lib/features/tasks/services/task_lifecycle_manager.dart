@@ -4,8 +4,6 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
-import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -78,24 +76,21 @@ abstract class TaskLifecycleManager {
 
   Future<void> associateMainTask(Task subTask, Task mainTask);
 
-  Future<void> copyTask(Task originalTask);
+  Future<Task?> copyTask(Task originalTask);
 }
 
 class TaskLifecycleManagerImpl implements TaskLifecycleManager {
   TaskLifecycleManagerImpl({
     TaskRepository? taskRepository,
     TaskReminderService? taskReminderService,
-    OperationStackProvider? operationStack,
     AttachmentService? attachmentService,
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _taskReminderService =
            taskReminderService ?? getIt<TaskReminderService>(),
-       _operationStack = operationStack ?? getIt<OperationStackProvider>(),
        _attachmentService = attachmentService ?? getIt<AttachmentService>();
 
   final TaskRepository _taskRepository;
   final TaskReminderService _taskReminderService;
-  final OperationStackProvider _operationStack;
   final AttachmentService _attachmentService;
 
   @override
@@ -211,17 +206,7 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
   @override
   Future<void> updateTaskIsDone(Task task, bool value) async {
     try {
-      final oldTask = task.copyWith();
       await _taskRepository.updateTaskIsDone(task, value);
-
-      final newTask = task.copyWith(isDone: value);
-      final description = value
-          ? '${UIStrings.completedTask}"${task.name}"'
-          : '${UIStrings.cancelledTaskCompletion}"${task.name}"${UIStrings.completionStatus}';
-
-      await _operationStack.addOperation(
-        Operation.createUpdateTaskOperation(oldTask, newTask, description),
-      );
 
       await _syncTaskReminder(task);
 
@@ -543,7 +528,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
   @override
   Future<void> deletePermanently(Task task) async {
     try {
-      await _operationStack.deleteOperationById(task.id);
       // 任务被永久删除（不再处于可撤销状态），清理其全部物理附件
       await _attachmentService.deleteAllAttachments(task.id);
     } catch (e) {
@@ -553,14 +537,7 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
 
   @override
   Future<void> restoreTask(Task task) async {
-    try {
-      final op = await _operationStack.getOperationById(task.id);
-      if (op != null) {
-        await _operationStack.undoOperation(op);
-      }
-    } catch (e) {
-      throw TaskException('Failed to restore task: ${e.toString()}');
-    }
+    // 基础实现中无业务。撤销状态将由 Undo 装饰器拦截处理。
   }
 
   @override
@@ -574,15 +551,7 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
         );
       }
 
-      final oldSubTask = subTask.copyWith();
       await _taskRepository.update(subTask..parentTaskId = mainTask.id);
-      await _operationStack.addOperation(
-        Operation.createUpdateTaskOperation(
-          oldSubTask,
-          subTask.copyWith(),
-          '关联了任务"${subTask.name}"的主任务',
-        ),
-      );
 
       await _updateParentTaskSubIds(mainTask.id, subTask.id, isAdd: true);
     } catch (e) {
@@ -591,12 +560,13 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
   }
 
   @override
-  Future<void> copyTask(Task originalTask) async {
+  Future<Task?> copyTask(Task originalTask) async {
     try {
       final latest = await _taskRepository.selectById(originalTask.id);
       if (latest != null) {
-        await _copyTaskRecursively(latest, null);
+        return await _copyTaskRecursively(latest, null);
       }
+      return null;
     } catch (e) {
       throw TaskException('Failed to copy task: ${e.toString()}');
     }
@@ -658,9 +628,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
         await _updateParentTaskSubIds(parentTaskId, task.id, isAdd: true);
       }
 
-      await _operationStack.addOperation(
-        Operation.createAddTaskOperation(task),
-      );
       await _syncTaskReminder(task);
       return task;
     } catch (e) {
@@ -669,10 +636,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
   }
 
   Future<void> _doDeleteTask(Task task) async {
-    await _operationStack.addOperation(
-      Operation.createDeleteTaskOperation(task),
-    );
-
     if (task.parentTaskId != null) {
       await _updateParentTaskSubIds(task.parentTaskId!, task.id, isAdd: false);
     }
@@ -696,16 +659,8 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     required String description,
     bool syncReminder = false,
   }) async {
-    final oldTask = task.copyWith();
     mutate(task);
     await _taskRepository.update(task);
-    await _operationStack.addOperation(
-      Operation.createUpdateTaskOperation(
-        oldTask,
-        task.copyWith(),
-        description,
-      ),
-    );
     if (syncReminder) {
       await _syncTaskReminder(task);
     }
@@ -788,9 +743,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     );
 
     await _taskRepository.addTask(copiedTask);
-    await _operationStack.addOperation(
-      Operation.createAddTaskOperation(copiedTask),
-    );
     await _syncTaskReminder(copiedTask);
 
     final newSubTaskIds = <int>[];

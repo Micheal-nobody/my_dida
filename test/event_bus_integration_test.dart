@@ -9,6 +9,7 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
 import 'package:my_dida/features/checklist/services/checklist_operation_reverter.dart';
+import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
@@ -87,12 +88,16 @@ void main() {
       )
       ..registerSingleton<NotificationService>(NotificationService());
 
-    checklistLifecycleManager = ChecklistLifecycleManagerImpl(
-      checklistRepository: checklistRepository,
-      taskRepository: taskRepository,
-      operationStack: getIt<OperationStackProvider>(),
-      messageService: getIt<AppMessageService>(),
-      eventBus: eventBus,
+    checklistLifecycleManager = UndoableChecklistLifecycleManager(
+      ChecklistLifecycleManagerImpl(
+        checklistRepository: checklistRepository,
+        taskRepository: taskRepository,
+        messageService: getIt<AppMessageService>(),
+        eventBus: eventBus,
+      ),
+      checklistRepository,
+      taskRepository,
+      getIt<OperationStackProvider>(),
     );
   });
 

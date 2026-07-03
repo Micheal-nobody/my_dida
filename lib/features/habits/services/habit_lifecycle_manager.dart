@@ -1,13 +1,9 @@
-import 'dart:convert';
-
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
-import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
 
 abstract class HabitLifecycleManager {
   Future<void> addHabit(Habit habit);
@@ -37,24 +33,17 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
   HabitLifecycleManagerImpl({
     HabitRepository? habitRepository,
     HabitCheckInRecordRepository? recordRepository,
-    OperationStackProvider? operationStack,
   }) : _habitRepository = habitRepository ?? getIt<HabitRepository>(),
        _recordRepository =
-           recordRepository ?? getIt<HabitCheckInRecordRepository>(),
-       _operationStack = operationStack ?? getIt<OperationStackProvider>();
+           recordRepository ?? getIt<HabitCheckInRecordRepository>();
 
   final HabitRepository _habitRepository;
   final HabitCheckInRecordRepository _recordRepository;
-  final OperationStackProvider _operationStack;
 
   @override
   Future<void> addHabit(Habit habit) async {
     try {
       await _habitRepository.addHabit(habit);
-
-      // 记录添加习惯操作
-      final operation = Operation.createAddHabitOperation(habit);
-      await _operationStack.addOperation(operation);
     } catch (e) {
       throw HabitException('Failed to add habit: $e');
     }
@@ -63,21 +52,12 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
   @override
   Future<void> updateHabit(Habit habit) async {
     try {
-      // 获取旧状态用于操作记录
       final oldHabit = await _habitRepository.getHabitById(habit.id);
       if (oldHabit == null) {
         throw HabitException('Habit not found with id: ${habit.id}');
       }
 
       await _habitRepository.update(habit);
-
-      // 记录更新习惯操作
-      final operation = Operation.createUpdateHabitOperation(
-        oldHabit,
-        habit,
-        '更新了习惯"${habit.name}"',
-      );
-      await _operationStack.addOperation(operation);
     } catch (e) {
       throw HabitException('Failed to update habit: $e');
     }
@@ -86,28 +66,10 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
   @override
   Future<void> deleteHabit(int id) async {
     try {
-      // 获取要删除的习惯用于操作记录
       final habit = await _habitRepository.getHabitById(id);
       if (habit == null) {
         throw HabitException('Habit not found with id: $id');
       }
-
-      // 获取要删除习惯的所有打卡记录
-      final records = await _recordRepository.getRecordsByHabitId(id);
-
-      // 记录删除习惯操作，我们将 habit 实体和 records 打包保存
-      final operation = Operation(
-        type: OperationType.delete,
-        target: OperationTarget.habit,
-        timestamp: DateTime.now(),
-        description: '删除了习惯"${habit.name}"',
-        targetId: habit.id,
-        previousData: jsonEncode({
-          'habit': habit.toJson(),
-          'records': records.map((r) => r.toJson()).toList(),
-        }),
-      );
-      await _operationStack.addOperation(operation);
 
       await _recordRepository.deleteRecordsByHabitId(id);
       await _habitRepository.deleteHabit(id);
@@ -116,35 +78,10 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  static Operation _createCheckInOperation(Habit habit) => Operation(
-    type: OperationType.update,
-    target: OperationTarget.habit,
-    timestamp: DateTime.now(),
-    description: '完成了习惯"${habit.name}"的打卡',
-    targetId: habit.id,
-    previousData: jsonEncode(habit.toJson()),
-    newData: jsonEncode(
-      (Habit(
-        name: habit.name,
-        icon: habit.icon,
-        remindTime: habit.remindTime,
-        checkInCount: habit.checkInCount,
-        currentCheckInCount: habit.currentCheckInCount + 1,
-        startDate: habit.startDate,
-        totalCheckInCount: habit.totalCheckInCount + 1,
-        longestContinuousCheckInDays: habit.longestContinuousCheckInDays,
-        rrule: habit.rrule,
-      )..id = habit.id).toJson(),
-    ),
-  );
-
   @override
   Future<void> checkIn(Habit habit, {double? value}) async {
     try {
       final double increment = value ?? 1.0;
-      // 记录打卡操作
-      final operation = _createCheckInOperation(habit);
-      await _operationStack.addOperation(operation);
 
       // 领域逻辑：修改实体字段后持久化
       habit.currentCheckInCount += 1;
@@ -166,8 +103,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
   @override
   Future<void> skipToday(Habit habit) async {
     try {
-      final oldHabit = Habit.fromJson(habit.toJson());
-
       habit.isTodaySkipped = true;
       await _habitRepository.updateHabit(habit);
 
@@ -177,18 +112,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
         isSkip: true,
       );
       await _recordRepository.addRecord(record);
-
-      // 录制跳过习惯操作
-      final operation = Operation(
-        type: OperationType.update,
-        target: OperationTarget.habit,
-        timestamp: DateTime.now(),
-        description: '跳过了习惯"${habit.name}"',
-        targetId: habit.id,
-        previousData: jsonEncode(oldHabit.toJson()),
-        newData: jsonEncode(habit.toJson()),
-      );
-      await _operationStack.addOperation(operation);
     } catch (e) {
       throw HabitException('Failed to skip habit: $e');
     }
@@ -286,21 +209,8 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     try {
       final habit = await _habitRepository.getHabitById(id);
       if (habit != null) {
-        final oldHabit = Habit.fromJson(habit.toJson());
         habit.isArchived = true;
         await _habitRepository.updateHabit(habit);
-
-        // 录制归档操作
-        final operation = Operation(
-          type: OperationType.update,
-          target: OperationTarget.habit,
-          timestamp: DateTime.now(),
-          description: '归档了习惯"${habit.name}"',
-          targetId: habit.id,
-          previousData: jsonEncode(oldHabit.toJson()),
-          newData: jsonEncode(habit.toJson()),
-        );
-        await _operationStack.addOperation(operation);
       }
     } catch (e) {
       throw HabitException('Failed to archive habit: $e');
@@ -312,21 +222,8 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     try {
       final habit = await _habitRepository.getHabitById(id);
       if (habit != null) {
-        final oldHabit = Habit.fromJson(habit.toJson());
         habit.isArchived = false;
         await _habitRepository.updateHabit(habit);
-
-        // 录制激活操作
-        final operation = Operation(
-          type: OperationType.update,
-          target: OperationTarget.habit,
-          timestamp: DateTime.now(),
-          description: '激活了习惯"${habit.name}"',
-          targetId: habit.id,
-          previousData: jsonEncode(oldHabit.toJson()),
-          newData: jsonEncode(habit.toJson()),
-        );
-        await _operationStack.addOperation(operation);
       }
     } catch (e) {
       throw HabitException('Failed to unarchive habit: $e');

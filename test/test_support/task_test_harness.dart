@@ -9,6 +9,7 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
+import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -79,10 +80,13 @@ class TaskTestHarness {
         TaskCalendarProjectionService(),
       )
       ..registerSingleton<TaskLifecycleManager>(
-        TaskLifecycleManagerImpl(
-          taskRepository: getIt<TaskRepository>(),
-          taskReminderService: getIt<TaskReminderService>(),
-          operationStack: getIt<OperationStackProvider>(),
+        UndoableTaskLifecycleManager(
+          TaskLifecycleManagerImpl(
+            taskRepository: getIt<TaskRepository>(),
+            taskReminderService: getIt<TaskReminderService>(),
+          ),
+          getIt<TaskRepository>(),
+          getIt<OperationStackProvider>(),
         ),
       );
 

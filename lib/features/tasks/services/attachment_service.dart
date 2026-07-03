@@ -154,7 +154,7 @@ class AttachmentServiceImpl implements AttachmentService {
   @override
   Future<String?> pickFile(int taskId) async {
     try {
-      final result = await FilePicker.platform.pickFiles();
+      final result = await FilePicker.pickFiles();
       if (result == null || result.files.isEmpty) return null;
       final platformFile = result.files.first;
       final bytes = platformFile.bytes;

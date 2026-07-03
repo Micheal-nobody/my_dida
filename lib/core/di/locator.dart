@@ -24,6 +24,7 @@ import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
 import 'package:my_dida/features/operation_undo/services/operation_data_renderer.dart';
 import 'package:my_dida/features/operation_undo/services/operation_reverter.dart';
+import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -45,6 +46,7 @@ import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
+import 'package:my_dida/features/tomato/services/tomato_engine.dart';
 import 'package:path_provider/path_provider.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -115,26 +117,39 @@ Future<void> setupLocator(AppConfig config) async {
       TaskCalendarProjectionService(),
     )
     ..registerSingleton<TaskLifecycleManager>(
-      TaskLifecycleManagerImpl(
-        taskRepository: getIt<TaskRepository>(),
-        taskReminderService: getIt<TaskReminderService>(),
-        operationStack: getIt<OperationStackProvider>(),
+      UndoableTaskLifecycleManager(
+        TaskLifecycleManagerImpl(
+          taskRepository: getIt<TaskRepository>(),
+          taskReminderService: getIt<TaskReminderService>(),
+        ),
+        getIt<TaskRepository>(),
+        getIt<OperationStackProvider>(),
       ),
     )
     ..registerSingleton<HabitLifecycleManager>(
-      HabitLifecycleManagerImpl(
-        habitRepository: getIt<HabitRepository>(),
-        operationStack: getIt<OperationStackProvider>(),
+      UndoableHabitLifecycleManager(
+        HabitLifecycleManagerImpl(
+          habitRepository: getIt<HabitRepository>(),
+          recordRepository: getIt<HabitCheckInRecordRepository>(),
+        ),
+        getIt<HabitRepository>(),
+        getIt<HabitCheckInRecordRepository>(),
+        getIt<OperationStackProvider>(),
       ),
     )
     ..registerSingleton<ChecklistLifecycleManager>(
-      ChecklistLifecycleManagerImpl(
-        checklistRepository: getIt<ChecklistRepository>(),
-        taskRepository: getIt<TaskRepository>(),
-        operationStack: getIt<OperationStackProvider>(),
-        messageService: getIt<AppMessageService>(),
+      UndoableChecklistLifecycleManager(
+        ChecklistLifecycleManagerImpl(
+          checklistRepository: getIt<ChecklistRepository>(),
+          taskRepository: getIt<TaskRepository>(),
+          messageService: getIt<AppMessageService>(),
+        ),
+        getIt<ChecklistRepository>(),
+        getIt<TaskRepository>(),
+        getIt<OperationStackProvider>(),
       ),
     )
+    ..registerSingleton<TomatoEngine>(TomatoEngineImpl())
     ..registerSingleton<DataTransferService>(DataTransferService());
 
   // 注册并立即拉起任务事件协同监听器

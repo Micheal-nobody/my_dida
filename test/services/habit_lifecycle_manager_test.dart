@@ -11,6 +11,7 @@ import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
 import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
+import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 void main() {
@@ -49,9 +50,14 @@ void main() {
     getIt.registerSingleton<OperationStackProvider>(operationStack);
     await operationStack.initialize();
 
-    lifecycleManager = HabitLifecycleManagerImpl(
-      habitRepository: habitRepository,
-      operationStack: operationStack,
+    lifecycleManager = UndoableHabitLifecycleManager(
+      HabitLifecycleManagerImpl(
+        habitRepository: habitRepository,
+        recordRepository: recordRepository,
+      ),
+      habitRepository,
+      recordRepository,
+      operationStack,
     );
   });
 

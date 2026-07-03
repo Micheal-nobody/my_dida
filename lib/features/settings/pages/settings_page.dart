@@ -444,7 +444,7 @@ class SettingsPage extends StatelessWidget {
                   icon: const Icon(Icons.folder_open),
                   onPressed: () async {
                     try {
-                      final String? result = await FilePicker.platform.saveFile(
+                      final String? result = await FilePicker.saveFile(
                         dialogTitle: '选择备份文件保存位置',
                         fileName: 'dida_backup.json',
                         type: FileType.custom,
@@ -454,7 +454,7 @@ class SettingsPage extends StatelessWidget {
                         controller.text = result;
                       }
                     } on Object catch (_) {
-                      final String? directoryPath = await FilePicker.platform
+                      final String? directoryPath = await FilePicker
                           .getDirectoryPath();
                       if (directoryPath != null) {
                         controller.text =
@@ -551,7 +551,7 @@ class SettingsPage extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.folder_open),
                   onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
+                    final result = await FilePicker.pickFiles(
                       type: FileType.custom,
                       allowedExtensions: ['json'],
                     );

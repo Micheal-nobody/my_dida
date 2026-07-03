@@ -41,7 +41,7 @@ class NotificationService {
     );
 
     await _plugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: _onDidReceiveNotificationResponse,
     );
 
@@ -148,7 +148,7 @@ class NotificationService {
   Future<void> _configureLocalTimeZone() async {
     try {
       final localTimeZone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(localTimeZone));
+      tz.setLocalLocation(tz.getLocation(localTimeZone.identifier));
     } catch (_) {
       tz.setLocalLocation(tz.UTC);
     }
