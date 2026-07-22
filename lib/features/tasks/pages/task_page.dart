@@ -15,14 +15,14 @@ import 'package:my_dida/features/tasks/widgets/task/board_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
 import 'package:provider/provider.dart';
 
-class TodoPage extends StatefulWidget {
-  const TodoPage({super.key});
+class TaskPage extends StatefulWidget {
+  const TaskPage({super.key});
 
   @override
-  State<StatefulWidget> createState() => _TodoPageState();
+  State<StatefulWidget> createState() => _TaskPageState();
 }
 
-class _TodoPageState extends State<TodoPage> {
+class _TaskPageState extends State<TaskPage> {
   @override
   Widget build(BuildContext context) {
     final checklistProvider = Provider.of<ChecklistProvider>(context);
