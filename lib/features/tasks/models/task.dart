@@ -60,6 +60,7 @@ class Task extends RevertibleEntity {
 
     this.description = '',
     this.isDone = false,
+    this.isPinned = false,
 
     this.checkpoints = const [],
 
@@ -112,6 +113,7 @@ class Task extends RevertibleEntity {
       isAllDay: json['isAllDay'] == true,
       description: json['description']?.toString() ?? '',
       isDone: json['isDone'] == true,
+      isPinned: json['isPinned'] == true,
       checkpoints: cpList,
       startTime:
           json['startTime'] != null && json['startTime'].toString().isNotEmpty
@@ -165,6 +167,9 @@ class Task extends RevertibleEntity {
   @Index(name: 'is_done_end_time', composite: [CompositeIndex('endTime')])
   bool isDone;
 
+  /// 是否置顶
+  bool isPinned;
+
   /// 检查点
   List<CheckPoint> checkpoints;
 
@@ -216,7 +221,7 @@ class Task extends RevertibleEntity {
   // toString 方法
   @override
   String toString() =>
-      'Task{id: $id, name: $name, description: $description, isDone: $isDone, checkpoints: $checkpoints,isAllDay: $isAllDay, startTime: $startTime, endTime: $endTime, parentTaskId: $parentTaskId, subTaskIds: $subTaskIds, checklistId: $checklistId, rruleString: $rruleString, notificationEnabled: $notificationEnabled, reminderOffsetMinutes: $reminderOffsetMinutes, priority: $priority, tags: $tags}';
+      'Task{id: $id, name: $name, description: $description, isDone: $isDone, isPinned: $isPinned, checkpoints: $checkpoints,isAllDay: $isAllDay, startTime: $startTime, endTime: $endTime, parentTaskId: $parentTaskId, subTaskIds: $subTaskIds, checklistId: $checklistId, rruleString: $rruleString, notificationEnabled: $notificationEnabled, reminderOffsetMinutes: $reminderOffsetMinutes, priority: $priority, tags: $tags}';
 
   /// 深度复制 Task 实例
   Task copyWith({
@@ -224,6 +229,7 @@ class Task extends RevertibleEntity {
     bool? isAllDay,
     String? description,
     bool? isDone,
+    bool? isPinned,
     List<CheckPoint>? checkpoints,
     DateTime? startTime,
     DateTime? endTime,
@@ -242,6 +248,7 @@ class Task extends RevertibleEntity {
       isAllDay: isAllDay ?? this.isAllDay,
       description: description ?? this.description,
       isDone: isDone ?? this.isDone,
+      isPinned: isPinned ?? this.isPinned,
       checkpoints:
           checkpoints ??
           this.checkpoints
@@ -274,6 +281,7 @@ class Task extends RevertibleEntity {
     'name': name,
     'description': description,
     'isDone': isDone,
+    'isPinned': isPinned,
     'isAllDay': isAllDay,
     'startTime': startTime?.toIso8601String(),
     'endTime': endTime?.toIso8601String(),

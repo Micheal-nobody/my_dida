@@ -92,7 +92,6 @@ final GoRouter goRouter = GoRouter(
         key: shellScaffoldKey,
         drawer: navigationShell.currentIndex == 0 ? const TodoDrawer() : null,
         drawerEnableOpenDragGesture: navigationShell.currentIndex == 0,
-        //? StatefulNavigationShell 是一个特殊的路由组件，它允许在底部导航栏中切换不同的分支（branch），每个分支都有自己的导航栈。
         body: navigationShell,
 
         bottomNavigationBar: Consumer<TomatoProvider>(
@@ -110,18 +109,9 @@ final GoRouter goRouter = GoRouter(
                 initialLocation: index == navigationShell.currentIndex,
               ),
               items: [
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.masks),
-                  label: '待办清单',
-                ),
-                const BottomNavigationBarItem(
-                  icon: DynamicCalendarIcon(),
-                  label: '日历视图',
-                ),
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.lock_clock),
-                  label: '习惯',
-                ),
+                const BottomNavigationBarItem(icon: Icon(Icons.masks),),
+                const BottomNavigationBarItem(icon: DynamicCalendarIcon(),),
+                const BottomNavigationBarItem(icon: Icon(Icons.lock_clock),),
                 BottomNavigationBarItem(
                   icon: isRunning
                       ? Stack(
@@ -144,12 +134,8 @@ final GoRouter goRouter = GoRouter(
                           ],
                         )
                       : const Icon(Icons.timer_outlined),
-                  label: '番茄钟',
                 ),
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.history),
-                  label: '操作记录',
-                ),
+                const BottomNavigationBarItem(icon: Icon(Icons.history),),
               ],
             );
           },

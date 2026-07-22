@@ -51,6 +51,15 @@ class TaskCard extends StatelessWidget {
                 // 任务名称
                 title: Row(
                   children: [
+                    if (task.isPinned)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: Icon(
+                          Icons.push_pin,
+                          size: 14,
+                          color: colorTheme.primary,
+                        ),
+                      ),
                     Expanded(
                       child: Text(
                         task.name,

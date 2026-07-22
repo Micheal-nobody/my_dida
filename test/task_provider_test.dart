@@ -111,12 +111,10 @@ void main() {
           data.tasksForDates[DateTime(2026, 4, 12)]?.map((task) => task.name),
           contains('Visible'),
         );
-        expect(
-          data.futureTasks.values
-              .expand((tasks) => tasks)
-              .map((task) => task.name),
-          contains('Future'),
-        );
+        var allTasks = data.tasksForDates.values
+            .expand((tasks) => tasks)
+            .map((task) => task.name);
+        expect(allTasks, contains('Future'));
       },
     );
 

@@ -33,7 +33,6 @@ class CalendarPageProvider extends ChangeNotifier {
   Map<DateTime, List<Task>> allDayTasksForDates = {};
   List<Task> crossDayTasks = [];
   Map<DateTime, int> crossDayTaskCountForDates = {};
-  Map<DateTime, List<Task>> futureTasks = {};
   Map<DateTime, bool> rruleHasMore = {};
   Map<DateTime, List<Habit>> habitsForDates = {};
 
@@ -288,10 +287,6 @@ class CalendarPageProvider extends ChangeNotifier {
       }
       crossDayTaskCountForDates[normalizedDate] = count;
     }
-
-    futureTasks = taskViewData.futureTasks.map(
-      (date, list) => MapEntry(date, _filterTasks(list)),
-    );
 
     rruleHasMore
       ..clear()

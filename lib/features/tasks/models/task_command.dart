@@ -136,3 +136,7 @@ class AssociateMainTask extends TaskCommand {
 class CopyTask extends TaskCommand {
   CopyTask(super.task);
 }
+
+class TogglePin extends TaskCommand {
+  TogglePin(super.task);
+}

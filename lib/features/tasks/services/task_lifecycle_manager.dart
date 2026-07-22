@@ -77,6 +77,8 @@ abstract class TaskLifecycleManager {
   Future<void> associateMainTask(Task subTask, Task mainTask);
 
   Future<Task?> copyTask(Task originalTask);
+
+  Future<void> togglePin(Task task);
 }
 
 class TaskLifecycleManagerImpl implements TaskLifecycleManager {
@@ -153,6 +155,8 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
       await associateMainTask(op.task, op.mainTask);
     } else if (op is CopyTask) {
       await copyTask(op.task);
+    } else if (op is TogglePin) {
+      await togglePin(op.task);
     }
   }
 
@@ -569,6 +573,19 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
       return null;
     } catch (e) {
       throw TaskException('Failed to copy task: ${e.toString()}');
+    }
+  }
+
+  @override
+  Future<void> togglePin(Task task) async {
+    try {
+      await _updateTaskHelper(
+        task: task,
+        mutate: (draft) => draft.isPinned = !draft.isPinned,
+        description: task.isPinned ? '取消了任务"${task.name}"的置顶' : '置顶了任务"${task.name}"',
+      );
+    } catch (e) {
+      throw TaskException('Failed to toggle pin: ${e.toString()}');
     }
   }
 

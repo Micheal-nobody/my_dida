@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
-import 'package:my_dida/features/calendar/widgets/calendar_widgets/future_tasks_area.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_widgets/virtualized_calendar_time_area.dart';
 import 'package:provider/provider.dart';
 
@@ -49,7 +48,6 @@ class _CalendarScrollableContentState extends State<CalendarScrollableContent> {
   Widget build(BuildContext context) {
     final calendarProvider = context.watch<CalendarPageProvider>();
     final selectedDate = calendarProvider.selectedDate;
-    final futureTasks = calendarProvider.futureTasks;
 
     return GestureDetector(
       onPanEnd: (details) {
@@ -88,7 +86,6 @@ class _CalendarScrollableContentState extends State<CalendarScrollableContent> {
                           hours: widget.hours,
                         ),
                       ),
-                      FutureTasksArea(futureTasks: futureTasks),
                     ],
                   ),
                 ),

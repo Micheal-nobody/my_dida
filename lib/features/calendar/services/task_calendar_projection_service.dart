@@ -14,7 +14,6 @@ class TaskCalendarProjectionService {
     final allDayTasksForDates = <DateTime, List<Task>>{};
     final crossDayTasks = _buildCrossDayTasks(tasks, visibleDates);
     final crossDayTaskCountForDates = <DateTime, int>{};
-    final futureTasksMap = <DateTime, List<Task>>{};
     final rruleHasMore = <DateTime, bool>{};
 
     for (final date in visibleDates) {
@@ -38,44 +37,11 @@ class TaskCalendarProjectionService {
       rruleHasMore[normalizedDate] = tasksForDate.hasMoreRRule;
     }
 
-    if (visibleDates.isNotEmpty) {
-      final lastVisibleDate = visibleDates.last;
-      for (int i = 1; i <= futureHorizonDays; i++) {
-        final date = lastVisibleDate.add(Duration(days: i));
-        final normalizedDate = DateTime(date.year, date.month, date.day);
-        final futureTasks =
-            tasks.where((task) {
-              if (!task.rrule.isNone) {
-                return false;
-              }
-              if (task.startTime == null || task.isDone) {
-                return false;
-              }
-
-              final taskDate = DateTime(
-                task.startTime!.year,
-                task.startTime!.month,
-                task.startTime!.day,
-              );
-              return taskDate.isAtSameMomentAs(normalizedDate);
-            }).toList()..sort(
-              (a, b) => (a.startTime ?? DateTime(0)).compareTo(
-                b.startTime ?? DateTime(0),
-              ),
-            );
-
-        if (futureTasks.isNotEmpty) {
-          futureTasksMap[normalizedDate] = futureTasks;
-        }
-      }
-    }
-
     return TaskCalendarViewData(
       tasksForDates: tasksMap,
       allDayTasksForDates: allDayTasksForDates,
       crossDayTasks: crossDayTasks,
       crossDayTaskCountForDates: crossDayTaskCountForDates,
-      futureTasks: futureTasksMap,
       rruleHasMore: rruleHasMore,
     );
   }

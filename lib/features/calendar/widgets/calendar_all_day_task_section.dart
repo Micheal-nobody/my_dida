@@ -25,29 +25,30 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
     List<DateTime> visibleDates,
     Map<DateTime, List<Task>> allDayTasksForDates,
     Map<DateTime, List<Habit>> habitsForDates,
-    List<Task> crossDayTasks,
+    Map<DateTime, int> crossDayTaskCountForDates,
   ) {
-    var allNoTimeHabitsCount = 0;
-    var allNoTimeTasksCount = 0;
+    var maxItems = 0;
 
     for (final date in visibleDates) {
       final normalizedDate = DateTime(date.year, date.month, date.day);
-      allNoTimeTasksCount += allDayTasksForDates[normalizedDate]?.length ?? 0;
-      allNoTimeHabitsCount += (habitsForDates[normalizedDate] ?? [])
+      final tasksCount = allDayTasksForDates[normalizedDate]?.length ?? 0;
+      final habitsCount = (habitsForDates[normalizedDate] ?? [])
           .where(
             (habit) =>
                 habit.remindTime.hour == 0 && habit.remindTime.minute == 0,
           )
           .length;
+      final crossCount = crossDayTaskCountForDates[normalizedDate] ?? 0;
+      maxItems = maxItems > tasksCount + habitsCount + crossCount
+          ? maxItems
+          : tasksCount + habitsCount + crossCount;
     }
 
-    final totalCount =
-        allNoTimeTasksCount + allNoTimeHabitsCount + crossDayTasks.length;
-    if (totalCount == 0) {
+    if (maxItems == 0) {
       return 0;
     }
 
-    final displayedCount = totalCount.clamp(0, 6);
+    final displayedCount = maxItems.clamp(0, 6);
     const itemHeight = 28.0;
     const padding = 16.0;
     return displayedCount * itemHeight + padding;
@@ -185,7 +186,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                 visibleDates,
                 allDayTasksForDates,
                 habitsForDates,
-                crossDayTasks,
+                crossDayTaskCountForDates,
               );
               if (dynamicHeight == 0 && candidateData.isEmpty) {
                 return const SizedBox.shrink();
@@ -201,7 +202,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                   decoration: BoxDecoration(
                     color: candidateData.isNotEmpty
                         ? colorTheme.primary.withValues(alpha: 0.1)
-                        : colorTheme.primary.withValues(alpha: 0.05),
+                        : Colors.transparent,
                     border: Border(
                       bottom: BorderSide(
                         color: candidateData.isNotEmpty

@@ -637,4 +637,9 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
     }
     return result;
   }
+
+  @override
+  Future<void> togglePin(Task task) async {
+    await _delegate.togglePin(task);
+  }
 }

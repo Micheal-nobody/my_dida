@@ -6,7 +6,6 @@ class TaskCalendarViewData {
     required this.allDayTasksForDates,
     required this.crossDayTasks,
     required this.crossDayTaskCountForDates,
-    required this.futureTasks,
     required this.rruleHasMore,
   });
 
@@ -14,6 +13,5 @@ class TaskCalendarViewData {
   final Map<DateTime, List<Task>> allDayTasksForDates;
   final List<Task> crossDayTasks;
   final Map<DateTime, int> crossDayTaskCountForDates;
-  final Map<DateTime, List<Task>> futureTasks;
   final Map<DateTime, bool> rruleHasMore;
 }

@@ -77,25 +77,51 @@ enum TaskSortBy {
   }
 
   int Function(Task a, Task b) get comparator {
+    // 置顶任务始终排在前面
+    final pinSort = _pinFirstComparator;
     switch (this) {
       case TaskSortBy.dueDate:
         return (a, b) {
+          final pinResult = pinSort(a, b);
+          if (pinResult != 0) return pinResult;
           if (a.startTime == null && b.startTime == null) return 0;
           if (a.startTime == null) return 1;
           if (b.startTime == null) return -1;
           return a.startTime!.compareTo(b.startTime!);
         };
       case TaskSortBy.priority:
-        return (a, b) => b.priority.index.compareTo(a.priority.index);
+        return (a, b) {
+          final pinResult = pinSort(a, b);
+          if (pinResult != 0) return pinResult;
+          return b.priority.index.compareTo(a.priority.index);
+        };
       case TaskSortBy.title:
-        return (a, b) => a.name.compareTo(b.name);
+        return (a, b) {
+          final pinResult = pinSort(a, b);
+          if (pinResult != 0) return pinResult;
+          return a.name.compareTo(b.name);
+        };
       case TaskSortBy.createTime:
-        return (a, b) => b.id.compareTo(a.id);
+        return (a, b) {
+          final pinResult = pinSort(a, b);
+          if (pinResult != 0) return pinResult;
+          return b.id.compareTo(a.id);
+        };
       case TaskSortBy.custom:
-        return (a, b) => 0;
+        return (a, b) {
+          final pinResult = pinSort(a, b);
+          if (pinResult != 0) return pinResult;
+          return 0;
+        };
     }
   }
 }
+
+final int Function(Task a, Task b) _pinFirstComparator =
+    (Task a, Task b) {
+  if (a.isPinned == b.isPinned) return 0;
+  return a.isPinned ? -1 : 1;
+};
 
 enum TaskVisibleRange { all, undone, done }
 
@@ -533,6 +559,10 @@ class TaskProvider with ChangeNotifier {
     await _taskLifecycleManager.copyTask(originalTask);
   }
 
+  Future<void> togglePin(Task task) async {
+    await _taskLifecycleManager.togglePin(task);
+  }
+
   Future<TaskCalendarViewData> loadCalendarTaskViewData({
     required List<DateTime> visibleDates,
     required Map<DateTime, int> rruleBatchLimit,
@@ -544,7 +574,6 @@ class TaskProvider with ChangeNotifier {
         allDayTasksForDates: {},
         crossDayTasks: [],
         crossDayTaskCountForDates: {},
-        futureTasks: {},
         rruleHasMore: {},
       );
     }
@@ -623,6 +652,8 @@ class TaskProvider with ChangeNotifier {
       await associateMainTask(op.task, op.mainTask);
     } else if (op is CopyTask) {
       await copyTask(op.task);
+    } else if (op is TogglePin) {
+      await togglePin(op.task);
     }
   }
 }

@@ -6,9 +6,9 @@ class UIStrings {
   static const String showButton = '显示';
   static const String hideButton = '不显示';
   static const String deleteChecklistTitle = 'Delete Belonging Box';
-  static const String cancel = 'Cancel';
-  static const String delete = 'Delete';
-  static const String edit = 'Edit';
+  static const String cancel = '取消';
+  static const String delete = '删除';
+  static const String edit = '编辑';
 
   // Navigation labels
   static const String todoListLabel = '待办清单';
@@ -17,13 +17,12 @@ class UIStrings {
   static const String operationHistoryLabel = '操作记录';
 
   // Common actions
-  static const String addNewBox = 'Add New Box';
   static const String today = '今天';
   static const String habits = '习惯';
 
   // Messages
-  static const String taskDeleted = 'Task deleted';
-  static const String errorDeleting = 'Error deleting';
+  static const String taskDeleted = '任务已删除';
+  static const String errorDeleting = '删除出现错误:';
 
   // Task operations
   static const String newCheckpoint = '新检查点';

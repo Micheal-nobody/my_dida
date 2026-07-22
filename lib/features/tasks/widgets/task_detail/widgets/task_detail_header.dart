@@ -204,6 +204,9 @@ class TaskDetailHeader extends StatelessWidget {
                         case 'associate':
                           AssociateMainTaskDialog.show(context, updatedTask);
                           break;
+                        case 'pin':
+                          await taskProvider.execute(TogglePin(updatedTask));
+                          break;
                         case 'delete':
                           onDelete?.call();
                           await taskProvider.execute(DeleteTask(updatedTask));
@@ -217,6 +220,23 @@ class TaskDetailHeader extends StatelessWidget {
                       }
                     },
                     itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'pin',
+                        child: Row(
+                          children: [
+                            Icon(
+                              updatedTask.isPinned
+                                  ? Icons.push_pin
+                                  : Icons.push_pin_outlined,
+                              color: updatedTask.isPinned
+                                  ? colorTheme.primary
+                                  : Colors.grey,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(updatedTask.isPinned ? '取消置顶' : '置顶任务'),
+                          ],
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'associate',
                         child: Row(
