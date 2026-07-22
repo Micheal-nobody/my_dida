@@ -5,9 +5,6 @@ class UIStrings {
   static const String showCompletedTasksQuestion = '是否要显示已完成的任务？';
   static const String showButton = '显示';
   static const String hideButton = '不显示';
-  static const String deleteTaskTitle = 'Delete Task';
-  static const String deleteTaskMessage =
-      'Are you sure you want to delete this task?';
   static const String deleteChecklistTitle = 'Delete Belonging Box';
   static const String cancel = 'Cancel';
   static const String delete = 'Delete';

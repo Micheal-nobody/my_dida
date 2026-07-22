@@ -9,6 +9,7 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
 class GroupedTaskSection extends StatelessWidget {
@@ -92,32 +93,7 @@ class GroupedTaskSection extends StatelessWidget {
                     await taskProvider.execute(UpdateTaskIsDone(task, true));
                     return false;
                   } else if (direction == DismissDirection.endToStart) {
-                    return showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text(
-                          isTrashList ? '永久删除任务' : UIStrings.deleteTaskTitle,
-                        ),
-                        content: Text(
-                          isTrashList
-                              ? '确认要永久删除此任务吗？该操作无法恢复。'
-                              : UIStrings.deleteTaskMessage,
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(false),
-                            child: const Text(UIStrings.cancel),
-                          ),
-                          ElevatedButton(
-                            onPressed: () => Navigator.of(context).pop(true),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: colorTheme.error,
-                            ),
-                            child: const Text(UIStrings.delete),
-                          ),
-                        ],
-                      ),
-                    );
+                    return DialogUtils.showDeleteTaskConfirmDialog(context);
                   }
                   return false;
                 },
