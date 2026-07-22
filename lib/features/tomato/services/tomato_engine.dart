@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
@@ -82,7 +83,7 @@ abstract class TomatoEngine {
   void dispose();
 }
 
-class TomatoEngineImpl implements TomatoEngine {
+class TomatoEngineImpl with WidgetsBindingObserver implements TomatoEngine {
   TomatoEngineImpl({
     TomatoRecordRepository? tomatoRecordRepository,
     CustomTomatoRepository? customTomatoRepository,
@@ -104,6 +105,7 @@ class TomatoEngineImpl implements TomatoEngine {
     _ticker = ticker ?? TomatoTicker();
     _tickerSubscription = _ticker.eventStream.listen(_handleTomatoEvent);
     _initializationFuture = _init();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   Future<void>? _initializationFuture;
@@ -131,6 +133,10 @@ class TomatoEngineImpl implements TomatoEngine {
   CustomTomato? _activeCustomTomato;
   List<CustomTomato> _customTomatoes = [];
   bool _isDisposed = false;
+
+  DateTime? _lastTickTime;
+  AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
+  bool _isCatchingUp = false;
 
   @override
   int get duration => _ticker.duration;
@@ -207,6 +213,7 @@ class TomatoEngineImpl implements TomatoEngine {
       _notifyStateChanged();
     } else if (event is TomatoFocusCompleteEvent) {
       _stopTimer();
+      _cancelScheduledNotification();
 
       final record = TomatoRecord(
         taskId: _associatedTask?.id,
@@ -228,23 +235,31 @@ class TomatoEngineImpl implements TomatoEngine {
         _associatedTask = null;
       }
 
-      await _sendNotification('专注完成！', '太棒了，您完成了一个番茄钟。');
+      if (!_isCatchingUp) {
+        await _sendNotification('专注完成！', '太棒了，您完成了一个番茄钟。');
+      }
 
       if (_ticker.isRunning) {
         _startTimer();
+        _scheduleCurrentSessionNotification();
       }
       _notifyStateChanged();
     } else if (event is TomatoBreakCompleteEvent) {
       _stopTimer();
+      _cancelScheduledNotification();
 
-      await _sendNotification('休息结束！', '是时候开始新一轮的专注了。');
+      if (!_isCatchingUp) {
+        await _sendNotification('休息结束！', '是时候开始新一轮的专注了。');
+      }
 
       if (_ticker.isRunning) {
         _startTimer();
+        _scheduleCurrentSessionNotification();
       }
       _notifyStateChanged();
     } else if (event is TomatoAbandonEvent) {
       _stopTimer();
+      _cancelScheduledNotification();
 
       final record = TomatoRecord(
         taskId: _associatedTask?.id,
@@ -266,21 +281,41 @@ class TomatoEngineImpl implements TomatoEngine {
   }
 
   void _startTimer() {
+    _lastTickTime = DateTime.now();
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _ticker.tick();
+      _performTick();
     });
   }
 
   void _stopTimer() {
     _timer?.cancel();
     _timer = null;
+    _lastTickTime = null;
+  }
+
+  void _performTick() {
+    if (_lastTickTime == null) return;
+    final now = DateTime.now();
+    final elapsed = now.difference(_lastTickTime!).inSeconds;
+    if (elapsed >= 1) {
+      _lastTickTime = now;
+      if (elapsed > 1) {
+        _isCatchingUp = true;
+      }
+      try {
+        _ticker.tick(elapsed);
+      } finally {
+        _isCatchingUp = false;
+      }
+    }
   }
 
   @override
   void start() {
     _ticker.start();
     _startTimer();
+    _scheduleCurrentSessionNotification();
     _notifyStateChanged();
   }
 
@@ -288,6 +323,7 @@ class TomatoEngineImpl implements TomatoEngine {
   void pause() {
     _ticker.pause();
     _stopTimer();
+    _cancelScheduledNotification();
     _notifyStateChanged();
   }
 
@@ -295,6 +331,7 @@ class TomatoEngineImpl implements TomatoEngine {
   void resume() {
     _ticker.resume();
     _startTimer();
+    _scheduleCurrentSessionNotification();
     _notifyStateChanged();
   }
 
@@ -307,6 +344,7 @@ class TomatoEngineImpl implements TomatoEngine {
   void skipBreak() {
     _ticker.skipBreak();
     _stopTimer();
+    _cancelScheduledNotification();
     _notifyStateChanged();
   }
 
@@ -579,8 +617,81 @@ class TomatoEngineImpl implements TomatoEngine {
   void dispose() {
     _isDisposed = true;
     _stopTimer();
+    _cancelScheduledNotification();
     _tickerSubscription?.cancel();
     _ticker.dispose();
     _stateChangesController.close();
+    WidgetsBinding.instance.removeObserver(this);
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycleState = state;
+    if (state == AppLifecycleState.resumed) {
+      if (isRunning && !isPaused && _lastTickTime != null) {
+        _performTick();
+      }
+    }
+  }
+
+  void _scheduleCurrentSessionNotification() {
+    _cancelScheduledNotification();
+    if (!_ticker.isRunning || _ticker.isPaused) return;
+
+    final triggerAt = DateTime.now().add(Duration(seconds: _ticker.duration));
+    if (_ticker.status == TomatoStatus.focus) {
+      _scheduleNotification('专注完成！', '太棒了，您完成了一个番茄钟。', triggerAt);
+    } else if (_ticker.status == TomatoStatus.shortBreak ||
+        _ticker.status == TomatoStatus.longBreak) {
+      _scheduleNotification('休息结束！', '是时候开始新一轮的专注了。', triggerAt);
+    }
+  }
+
+  Future<void> _scheduleNotification(
+    String title,
+    String body,
+    DateTime triggerAt,
+  ) async {
+    try {
+      final canNotify = await _notificationService.ensureNotificationPermission();
+      if (!canNotify) {
+        return;
+      }
+
+      final scheduleMode = await _notificationService.resolveScheduleMode();
+      await _notificationService.plugin.zonedSchedule(
+        id: 888,
+        title: title,
+        body: body,
+        scheduledDate: _notificationService.toTzDateTime(triggerAt),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'pomodoro_reminders',
+            '番茄钟提醒',
+            channelDescription: '番茄工作法阶段流转提醒',
+            importance: Importance.max,
+            priority: Priority.high,
+            icon: '@mipmap/ic_launcher',
+          ),
+        ),
+        androidScheduleMode: scheduleMode,
+      );
+    } catch (_) {
+      // 忽略部分测试或平台不支持时的异常
+    }
+  }
+
+  Future<void> _cancelScheduledNotification() async {
+    try {
+      await _notificationService.plugin.cancel(id: 888);
+    } catch (_) {
+      // 忽略异常
+    }
+  }
+
+  @visibleForTesting
+  set lastTickTimeForTesting(DateTime? time) => _lastTickTime = time;
+
+  @visibleForTesting
+  DateTime? get lastTickTimeForTesting => _lastTickTime;
 }

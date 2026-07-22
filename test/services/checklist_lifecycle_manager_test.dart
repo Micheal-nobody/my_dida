@@ -13,6 +13,9 @@ import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
+import '../test_support/noop_task_reminder_scheduler.dart';
 
 class FakeAppMessageService extends AppMessageService {
   final List<String> successMessages = [];
@@ -54,6 +57,10 @@ void main() {
     getIt.registerSingleton<Isar>(isar);
     getIt.registerSingleton<AppMessageService>(messageService);
     getIt.registerSingleton<EventBus>(eventBus);
+    getIt.registerSingleton<TaskReminderSchedulerPort>(NoopTaskReminderScheduler());
+    getIt.registerSingleton<TaskReminderService>(
+      TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
+    );
 
     checklistRepository = ChecklistRepository();
     getIt.registerSingleton<ChecklistRepository>(checklistRepository);

@@ -82,7 +82,7 @@ linter:
     always_put_required_named_parameters_first: false
     avoid_catches_without_on_clauses: true
     avoid_catching_errors: true
-    avoid_positional_boolean_parameters: true
+    avoid_positional_boolean_parameters: false
     avoid_redundant_argument_values: true
     avoid_renaming_method_parameters: true
     avoid_return_types_on_setters: true

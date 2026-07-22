@@ -91,7 +91,6 @@ void main() {
     checklistLifecycleManager = UndoableChecklistLifecycleManager(
       ChecklistLifecycleManagerImpl(
         checklistRepository: checklistRepository,
-        taskRepository: taskRepository,
         messageService: getIt<AppMessageService>(),
         eventBus: eventBus,
       ),

@@ -5,7 +5,6 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/events/checklist_events.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
-import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 
 abstract class ChecklistLifecycleManager {
   Future<Checklist> createChecklist(String name, int colorValue);
@@ -18,17 +17,14 @@ abstract class ChecklistLifecycleManager {
 class ChecklistLifecycleManagerImpl implements ChecklistLifecycleManager {
   ChecklistLifecycleManagerImpl({
     ChecklistRepository? checklistRepository,
-    TaskRepository? taskRepository,
     AppMessageService? messageService,
     EventBus? eventBus,
   }) : _checklistRepository =
            checklistRepository ?? getIt<ChecklistRepository>(),
-       _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _messageService = messageService ?? getIt<AppMessageService>(),
        _eventBus = eventBus ?? getIt<EventBus>();
 
   final ChecklistRepository _checklistRepository;
-  final TaskRepository _taskRepository;
   final AppMessageService _messageService;
   final EventBus _eventBus;
 
@@ -75,14 +71,10 @@ class ChecklistLifecycleManagerImpl implements ChecklistLifecycleManager {
         throw const ChecklistException('清单不存在');
       }
 
-      final affectedTasks = await _taskRepository.getTasksByChecklistId(id);
-      final affectedTaskIds = affectedTasks.map((t) => t.id).toList();
-
       // 触发领域事件，让任务模块自行重置任务的清单 ID
       _eventBus.fire(
         ChecklistDeletedEvent(
           checklistId: id,
-          affectedTaskIds: affectedTaskIds,
         ),
       );
 

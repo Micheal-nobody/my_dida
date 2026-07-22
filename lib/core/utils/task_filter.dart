@@ -1,6 +1,8 @@
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/providers/task_provider.dart';
 
-extension TaskFilter on List<Task> {
+extension TaskFilters on List<Task> {
   List<Task> filterByPriority(TaskPriority priority) =>
       where((t) => t.priority == priority).toList();
 
@@ -13,5 +15,104 @@ extension TaskFilter on List<Task> {
   }) {
     if (!isCustomMode) return this;
     return where((t) => visibleChecklistIds.contains(t.checklistId)).toList();
+  }
+}
+
+class TaskFilter {
+
+  static List<Task> sortTasks(List<Task> tasks, TaskSortBy sortBy) {
+    tasks.sort(sortBy.comparator);
+    return tasks;
+  }
+
+  static Map<String,List<Task>> groupTasks(List<Task> tasks,TaskGroupBy groupBy, List<ChecklistVO> allChecklists){
+    // 3. 根据 groupBy 进行分组
+    final Map<String, List<Task>> grouped = {};
+
+    if (groupBy == TaskGroupBy.none) {
+      grouped['所有任务'] = tasks;
+      return grouped;
+    }
+
+    if (groupBy == TaskGroupBy.priority) {
+      for (final k in TaskPriority.values) {
+        grouped[k.label] = [];
+      }
+      for (final t in tasks) {
+        grouped[t.priority.label]!.add(t);
+      }
+      grouped.removeWhere((key, value) => value.isEmpty);
+      return grouped;
+    }
+
+    if (groupBy == TaskGroupBy.checklist) {
+      final Map<int, String> checklistMap = {
+        for (final cl in allChecklists) cl.id: cl.name,
+      };
+      for (final t in tasks) {
+        final clName = checklistMap[t.checklistId] ?? '其他清单';
+        grouped.putIfAbsent(clName, () => []).add(t);
+      }
+      return grouped;
+    }
+
+    if (groupBy == TaskGroupBy.tag) {
+      for (final t in tasks) {
+        if (t.tags.isNotEmpty) {
+          for (final tag in t.tags) {
+            grouped.putIfAbsent(tag, () => []).add(t);
+          }
+        } else {
+          grouped.putIfAbsent('无标签', () => []).add(t);
+        }
+      }
+      return grouped;
+    }
+
+    if (groupBy == TaskGroupBy.date) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final tomorrow = today.add(const Duration(days: 1));
+      final sevenDaysLater = today.add(const Duration(days: 7));
+
+      grouped['已过期'] = [];
+      grouped['今天'] = [];
+      grouped['明天'] = [];
+      grouped['最近7天'] = [];
+      grouped['稍后'] = [];
+      grouped['无日期'] = [];
+
+      for (final t in tasks) {
+        if (t.startTime == null) {
+          grouped['无日期']!.add(t);
+        } else {
+          final date = DateTime(
+            t.startTime!.year,
+            t.startTime!.month,
+            t.startTime!.day,
+          );
+          if (date.isBefore(today)) {
+            if (!t.isDone) {
+              grouped['已过期']!.add(t);
+            } else {
+              grouped['今天']!.add(t);
+            }
+          } else if (date.isAtSameMomentAs(today)) {
+            grouped['今天']!.add(t);
+          } else if (date.isAtSameMomentAs(tomorrow)) {
+            grouped['明天']!.add(t);
+          } else if (date.isAfter(tomorrow) && date.isBefore(sevenDaysLater)) {
+            grouped['最近7天']!.add(t);
+          } else {
+            grouped['稍后']!.add(t);
+          }
+        }
+      }
+
+      grouped.removeWhere((key, value) => value.isEmpty);
+      return grouped;
+    }
+
+    return grouped;
   }
 }

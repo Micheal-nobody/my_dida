@@ -5,6 +5,7 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
+import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
@@ -72,6 +73,26 @@ enum TaskSortBy {
         return '按创建时间';
       case TaskSortBy.custom:
         return '自定义';
+    }
+  }
+
+  int Function(Task a, Task b) get comparator {
+    switch (this) {
+      case TaskSortBy.dueDate:
+        return (a, b) {
+          if (a.startTime == null && b.startTime == null) return 0;
+          if (a.startTime == null) return 1;
+          if (b.startTime == null) return -1;
+          return a.startTime!.compareTo(b.startTime!);
+        };
+      case TaskSortBy.priority:
+        return (a, b) => b.priority.index.compareTo(a.priority.index);
+      case TaskSortBy.title:
+        return (a, b) => a.name.compareTo(b.name);
+      case TaskSortBy.createTime:
+        return (a, b) => b.id.compareTo(a.id);
+      case TaskSortBy.custom:
+        return (a, b) => 0;
     }
   }
 }
@@ -184,117 +205,14 @@ class TaskProvider with ChangeNotifier {
     }
 
     // 2. 按照 selected sortBy 进行排序
-    filtered.sort((a, b) {
-      if (_sortBy == TaskSortBy.dueDate) {
-        if (a.startTime == null && b.startTime == null) return 0;
-        if (a.startTime == null) return 1;
-        if (b.startTime == null) return -1;
-        return a.startTime!.compareTo(b.startTime!);
-      } else if (_sortBy == TaskSortBy.priority) {
-        return b.priority.index.compareTo(a.priority.index);
-      } else if (_sortBy == TaskSortBy.title) {
-        return a.name.compareTo(b.name);
-      } else if (_sortBy == TaskSortBy.createTime) {
-        return b.id.compareTo(a.id);
-      }
-      return 0;
-    });
+    TaskFilter.sortTasks(filtered, _sortBy);
 
     // 3. 根据 groupBy 进行分组
-    final Map<String, List<Task>> grouped = {};
-
-    if (_groupBy == TaskGroupBy.none) {
-      grouped['所有任务'] = filtered;
-      return grouped;
-    }
-
-    if (_groupBy == TaskGroupBy.priority) {
-      const keys = ['高优先级', '中优先级', '低优先级', '无优先级'];
-      for (final k in keys) {
-        grouped[k] = [];
-      }
-      for (final t in filtered) {
-        if (t.priority == TaskPriority.high) {
-          grouped['高优先级']!.add(t);
-        } else if (t.priority == TaskPriority.medium) {
-          grouped['中优先级']!.add(t);
-        } else if (t.priority == TaskPriority.low) {
-          grouped['低优先级']!.add(t);
-        } else {
-          grouped['无优先级']!.add(t);
-        }
-      }
-      grouped.removeWhere((key, value) => value.isEmpty);
-      return grouped;
-    }
-
-    if (_groupBy == TaskGroupBy.checklist) {
-      final Map<int, String> checklistMap = {
-        for (final cl in allChecklists) cl.id: cl.name,
-      };
-      for (final t in filtered) {
-        final clName = checklistMap[t.checklistId] ?? '其他清单';
-        grouped.putIfAbsent(clName, () => []).add(t);
-      }
-      return grouped;
-    }
-
-    if (_groupBy == TaskGroupBy.tag) {
-      for (final t in filtered) {
-        if (t.tags.isNotEmpty) {
-          for (final tag in t.tags) {
-            grouped.putIfAbsent(tag, () => []).add(t);
-          }
-        } else {
-          grouped.putIfAbsent('无标签', () => []).add(t);
-        }
-      }
-      return grouped;
-    }
-
-    if (_groupBy == TaskGroupBy.date) {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final tomorrow = today.add(const Duration(days: 1));
-      final sevenDaysLater = today.add(const Duration(days: 7));
-
-      grouped['已过期'] = [];
-      grouped['今天'] = [];
-      grouped['明天'] = [];
-      grouped['最近7天'] = [];
-      grouped['稍后'] = [];
-      grouped['无日期'] = [];
-
-      for (final t in filtered) {
-        if (t.startTime == null) {
-          grouped['无日期']!.add(t);
-        } else {
-          final date = DateTime(
-            t.startTime!.year,
-            t.startTime!.month,
-            t.startTime!.day,
-          );
-          if (date.isBefore(today)) {
-            if (!t.isDone) {
-              grouped['已过期']!.add(t);
-            } else {
-              grouped['今天']!.add(t);
-            }
-          } else if (date.isAtSameMomentAs(today)) {
-            grouped['今天']!.add(t);
-          } else if (date.isAtSameMomentAs(tomorrow)) {
-            grouped['明天']!.add(t);
-          } else if (date.isAfter(tomorrow) && date.isBefore(sevenDaysLater)) {
-            grouped['最近7天']!.add(t);
-          } else {
-            grouped['稍后']!.add(t);
-          }
-        }
-      }
-
-      grouped.removeWhere((key, value) => value.isEmpty);
-      return grouped;
-    }
+    final Map<String, List<Task>> grouped = TaskFilter.groupTasks(
+      filtered,
+      _groupBy,
+      allChecklists,
+    );
 
     return grouped;
   }

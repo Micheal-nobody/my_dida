@@ -141,7 +141,6 @@ Future<void> setupLocator(AppConfig config) async {
       UndoableChecklistLifecycleManager(
         ChecklistLifecycleManagerImpl(
           checklistRepository: getIt<ChecklistRepository>(),
-          taskRepository: getIt<TaskRepository>(),
           messageService: getIt<AppMessageService>(),
         ),
         getIt<ChecklistRepository>(),

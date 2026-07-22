@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
@@ -149,6 +150,45 @@ void main() {
       engine.setActiveCustomTomato(engine.customTomatoes[0]);
       expect(engine.activeCustomTomato?.name, '帕梅拉拉伸');
       expect(engine.duration, 30 * 60);
+
+      engine.dispose();
+    });
+
+    test('后台挂起模拟与时间补偿测试', () async {
+      final engine = TomatoEngineImpl(
+        tomatoRecordRepository: recordRepository,
+        customTomatoRepository: customRepository,
+        eventBus: eventBus,
+        notificationService: notificationService,
+        checklistRepository: checklistRepository,
+        isar: isar,
+      );
+
+      await engine.initialization;
+
+      // 1. 开启计时器，初始应当是 25分钟
+      engine.start();
+      expect(engine.isRunning, true);
+      expect(engine.duration, 25 * 60);
+
+      // 2. 模拟切入后台
+      engine.didChangeAppLifecycleState(AppLifecycleState.paused);
+
+      // 3. 将上一次嘀嗒时间设定为 10 秒前，模拟在后台经过了 10 秒
+      engine.lastTickTimeForTesting = DateTime.now().subtract(const Duration(seconds: 10));
+
+      // 4. 切回前台，应该立即触发时间补偿（减少 10 秒）
+      engine.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(engine.duration, 25 * 60 - 10);
+
+      // 5. 模拟在后台经过了超出剩余时长的时间（比如 30 分钟）
+      engine.didChangeAppLifecycleState(AppLifecycleState.paused);
+      engine.lastTickTimeForTesting = DateTime.now().subtract(const Duration(minutes: 30));
+
+      // 6. 切回前台，应该立即触发时间补偿，完成番茄钟并流转到休息状态
+      engine.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(engine.status, TomatoStatus.shortBreak); // 默认流转为短休
+      expect(engine.duration, 5 * 60); // 短休 5 分钟
 
       engine.dispose();
     });

@@ -127,7 +127,6 @@ final GoRouter goRouter = GoRouter(
                       ? Stack(
                           alignment: Alignment.center,
                           children: [
-                            const Icon(Icons.timer),
                             SizedBox(
                               width: 24,
                               height: 24,
