@@ -109,10 +109,16 @@ final GoRouter goRouter = GoRouter(
                 initialLocation: index == navigationShell.currentIndex,
               ),
               items: [
-                const BottomNavigationBarItem(icon: Icon(Icons.masks),),
-                const BottomNavigationBarItem(icon: DynamicCalendarIcon(),),
-                const BottomNavigationBarItem(icon: Icon(Icons.lock_clock),),
+                const BottomNavigationBarItem(
+                  icon: Icon(Icons.masks),
+                  label: '任务',
+                ),
+                const BottomNavigationBarItem(
+                  icon: DynamicCalendarIcon(),
+                  label: '日历',
+                ),
                 BottomNavigationBarItem(
+                  label: '专注',
                   icon: isRunning
                       ? Stack(
                           alignment: Alignment.center,
@@ -135,7 +141,10 @@ final GoRouter goRouter = GoRouter(
                         )
                       : const Icon(Icons.timer_outlined),
                 ),
-                const BottomNavigationBarItem(icon: Icon(Icons.history),),
+                const BottomNavigationBarItem(
+                  icon: Icon(Icons.history),
+                  label: '历史',
+                ),
               ],
             );
           },
