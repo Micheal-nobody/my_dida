@@ -35,17 +35,16 @@ class RRuleUtil {
     String rrule,
     int count,
   ) {
-    final normalizedRrule = rrule.toUpperCase().startsWith('FREQ=')
-        ? 'RRULE:$rrule'
-        : rrule;
+    final pattern = RepeatPattern.parse(rrule);
+    if (pattern.isNone) return const [];
 
-    if (normalizedRrule == 'CUSTOM:EBBINGHAUS') {
-      final cacheKey = _generateCacheKey(startTime, normalizedRrule, count);
-      if (_rruleCache.containsKey(cacheKey)) {
-        return _rruleCache[cacheKey]!;
-      }
-      _clearCacheIfNeeded();
+    final cacheKey = _generateCacheKey(startTime, rrule, count);
+    if (_rruleCache.containsKey(cacheKey)) {
+      return _rruleCache[cacheKey]!;
+    }
+    _clearCacheIfNeeded();
 
+    if (pattern.isEbbinghaus) {
       final results = <DateTime>[];
       final normalizedStart = DateTime(
         startTime.year,
@@ -61,13 +60,7 @@ class RRuleUtil {
       return results;
     }
 
-    if (normalizedRrule == 'CUSTOM:WORKDAY') {
-      final cacheKey = _generateCacheKey(startTime, normalizedRrule, count);
-      if (_rruleCache.containsKey(cacheKey)) {
-        return _rruleCache[cacheKey]!;
-      }
-      _clearCacheIfNeeded();
-
+    if (pattern.isWorkday) {
       final results = <DateTime>[];
       DateTime cursor = DateTime(
         startTime.year,
@@ -84,35 +77,7 @@ class RRuleUtil {
       return results;
     }
 
-    if (!normalizedRrule.startsWith('RRULE:')) return const [];
-
-    // Check cache first
-    final cacheKey = _generateCacheKey(startTime, normalizedRrule, count);
-    if (_rruleCache.containsKey(cacheKey)) {
-      return _rruleCache[cacheKey]!;
-    }
-
-    _clearCacheIfNeeded();
-    final rule = normalizedRrule.replaceFirst('RRULE:', '');
-    final parts = <String, String>{};
-    for (final kv in rule.split(';')) {
-      if (kv.contains('=')) {
-        final pair = kv.split('=');
-        parts[pair[0]] = pair[1];
-      }
-    }
-
-    final String? freq = parts['FREQ'];
-    final int interval = int.tryParse(parts['INTERVAL'] ?? '1') ?? 1;
-    final List<String> byday = (parts['BYDAY'] ?? '')
-        .split(',')
-        .where((e) => e.isNotEmpty)
-        .toList();
-    final int? byMonthDay = int.tryParse(parts['BYMONTHDAY'] ?? '');
-    final int? byMonth = int.tryParse(parts['BYMONTH'] ?? '');
-
     final List<DateTime> results = [];
-
     DateTime cursor = startTime;
 
     bool addIfSameDay(DateTime d) {
@@ -123,21 +88,17 @@ class RRuleUtil {
       return results.length >= count;
     }
 
-    switch (freq) {
-      case 'DAILY':
+    switch (pattern.type) {
+      case RepeatType.daily:
         while (results.length < count) {
           if (addIfSameDay(cursor)) break;
-          cursor = cursor.add(Duration(days: interval));
+          cursor = cursor.add(Duration(days: pattern.interval));
         }
         break;
-      case 'WEEKLY':
-        // If BYDAY is specified, use it; otherwise fallback to the weekday of startTime
-        final List<int> weekdays = byday.isNotEmpty
-            ? byday
-                  .map(_weekdayCodeToDart)
-                  .where((w) => w != null)
-                  .cast<int>()
-                  .toList()
+      case RepeatType.weekly:
+        // If weekdays is specified, use it; otherwise fallback to the weekday of startTime
+        final List<int> weekdays = pattern.weekdays.isNotEmpty
+            ? pattern.weekdays
             : [startTime.weekday];
         // Sort weekdays for stable order Mon..Sun
         weekdays.sort();
@@ -152,16 +113,16 @@ class RRuleUtil {
             }
           }
           if (results.length >= count) break;
-          weekAnchor = weekAnchor.add(Duration(days: 7 * interval));
+          weekAnchor = weekAnchor.add(Duration(days: 7 * pattern.interval));
         }
         break;
-      case 'MONTHLY':
-        // Use BYMONTHDAY if provided, otherwise the day of startTime
-        final int dom = byMonthDay ?? startTime.day;
+      case RepeatType.monthly:
+        // Use dayOfMonth if provided, otherwise the day of startTime
+        final int dom = pattern.dayOfMonth ?? startTime.day;
         DateTime monthCursor = DateTime(cursor.year, cursor.month, dom);
         // If the first candidate is before startTime, move forward
         if (monthCursor.isBefore(startTime)) {
-          monthCursor = DateTime(cursor.year, cursor.month + interval, dom);
+          monthCursor = DateTime(cursor.year, cursor.month + pattern.interval, dom);
         }
         while (results.length < count) {
           // Handle overflow days (e.g., Feb 30) by clamping to last day of month
@@ -171,24 +132,24 @@ class RRuleUtil {
           }
           monthCursor = DateTime(
             monthCursor.year,
-            monthCursor.month + interval,
+            monthCursor.month + pattern.interval,
             dom,
           );
         }
         break;
-      case 'YEARLY':
-        final int month = byMonth ?? startTime.month;
-        final int domY = byMonthDay ?? startTime.day;
-        DateTime yearCursor = DateTime(cursor.year, month, domY);
+      case RepeatType.yearly:
+        final int m = pattern.month ?? startTime.month;
+        final int domY = pattern.dayOfMonth ?? startTime.day;
+        DateTime yearCursor = DateTime(cursor.year, m, domY);
         if (yearCursor.isBefore(startTime)) {
-          yearCursor = DateTime(cursor.year + interval, month, domY);
+          yearCursor = DateTime(cursor.year + pattern.interval, m, domY);
         }
         while (results.length < count) {
-          final clamped = _safeDate(yearCursor.year, month, domY);
+          final clamped = _safeDate(yearCursor.year, m, domY);
           if (!clamped.isBefore(startTime)) {
             if (addIfSameDay(clamped)) break;
           }
-          yearCursor = DateTime(yearCursor.year + interval, month, domY);
+          yearCursor = DateTime(yearCursor.year + pattern.interval, m, domY);
         }
         break;
       default:
@@ -207,21 +168,19 @@ class RRuleUtil {
     DateTime rangeStart,
     DateTime rangeEnd,
   ) {
-    final normalizedRrule = rrule.toUpperCase().startsWith('FREQ=')
-        ? 'RRULE:$rrule'
-        : rrule;
-    if (!normalizedRrule.startsWith('RRULE:')) return const [];
+    final pattern = RepeatPattern.parse(rrule);
+    if (pattern.isNone) return const [];
 
     // Generate more occurrences than needed, then filter
     // This is more efficient than generating all possible occurrences
     final maxOccurrences = _calculateMaxOccurrencesNeeded(
       rangeStart,
       rangeEnd,
-      normalizedRrule,
+      pattern,
     );
     final allOccurrences = nextOccurrences(
       startTime,
-      normalizedRrule,
+      rrule,
       maxOccurrences,
     );
 
@@ -234,21 +193,22 @@ class RRuleUtil {
   static int _calculateMaxOccurrencesNeeded(
     DateTime rangeStart,
     DateTime rangeEnd,
-    String rrule,
+    RepeatPattern pattern,
   ) {
     final daysDifference = rangeEnd.difference(rangeStart).inDays;
 
-    if (rrule.contains('FREQ=DAILY')) {
-      return daysDifference + 1;
-    } else if (rrule.contains('FREQ=WEEKLY')) {
-      return (daysDifference / 7).ceil() * 7 + 7; // Add buffer
-    } else if (rrule.contains('FREQ=MONTHLY')) {
-      return (daysDifference / 30).ceil() + 2; // Add buffer
-    } else if (rrule.contains('FREQ=YEARLY')) {
-      return (daysDifference / 365).ceil() + 1;
+    switch (pattern.type) {
+      case RepeatType.daily:
+        return daysDifference + 1;
+      case RepeatType.weekly:
+        return (daysDifference / 7).ceil() * 7 + 7; // Add buffer
+      case RepeatType.monthly:
+        return (daysDifference / 30).ceil() + 2; // Add buffer
+      case RepeatType.yearly:
+        return (daysDifference / 365).ceil() + 1;
+      default:
+        return daysDifference + 1; // Default fallback
     }
-
-    return daysDifference + 1; // Default fallback
   }
 
   // Clear cache manually if needed
@@ -271,41 +231,6 @@ class RRuleUtil {
 
   static String humanize(String rrule) =>
       RepeatPattern.parse(rrule).toReadableString(null);
-
-  static String _weekdayCodeToCN(String code) {
-    const map = {
-      'MO': '周一',
-      'TU': '周二',
-      'WE': '周三',
-      'TH': '周四',
-      'FR': '周五',
-      'SA': '周六',
-      'SU': '周日',
-    };
-    return map[code] ?? code;
-  }
-
-  // Convert iCal weekday code (MO..SU) to Dart weekday int (Mon=1..Sun=7)
-  static int? _weekdayCodeToDart(String code) {
-    switch (code) {
-      case 'MO':
-        return DateTime.monday; // 1
-      case 'TU':
-        return DateTime.tuesday; // 2
-      case 'WE':
-        return DateTime.wednesday; // 3
-      case 'TH':
-        return DateTime.thursday; // 4
-      case 'FR':
-        return DateTime.friday; // 5
-      case 'SA':
-        return DateTime.saturday; // 6
-      case 'SU':
-        return DateTime.sunday; // 7
-      default:
-        return null;
-    }
-  }
 
   // Get the Monday of the week for the given date
   static DateTime _startOfWeek(DateTime date) {

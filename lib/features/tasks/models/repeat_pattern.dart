@@ -65,6 +65,72 @@ class RepeatPattern {
 
   bool get isWorkday => type == RepeatType.workday;
 
+  /// Convert weekday iCal code (MO..SU) to Dart weekday int (Mon=1..Sun=7)
+  static int? weekdayCodeToDart(String code) {
+    switch (code.toUpperCase()) {
+      case 'MO':
+        return 1;
+      case 'TU':
+        return 2;
+      case 'WE':
+        return 3;
+      case 'TH':
+        return 4;
+      case 'FR':
+        return 5;
+      case 'SA':
+        return 6;
+      case 'SU':
+        return 7;
+      default:
+        return null;
+    }
+  }
+
+  /// Convert Dart weekday int (Mon=1..Sun=7) to weekday iCal code (MO..SU)
+  static String weekdayDartToCode(int weekday) {
+    switch (weekday) {
+      case 1:
+        return 'MO';
+      case 2:
+        return 'TU';
+      case 3:
+        return 'WE';
+      case 4:
+        return 'TH';
+      case 5:
+        return 'FR';
+      case 6:
+        return 'SA';
+      case 7:
+        return 'SU';
+      default:
+        return '';
+    }
+  }
+
+  /// Convert Dart weekday int (Mon=1..Sun=7) to Chinese description (周一..周日)
+  static String weekdayToCN(int weekday) {
+    switch (weekday) {
+      case 1:
+        return '周一';
+      case 2:
+        return '周二';
+      case 3:
+        return '周三';
+      case 4:
+        return '周四';
+      case 5:
+        return '周五';
+      case 6:
+        return '周六';
+      case 7:
+        return '周日';
+      default:
+        return '';
+    }
+  }
+
   /// Parse from standard RRule string or CUSTOM string
   factory RepeatPattern.parse(String? rruleStr) {
     if (rruleStr == null || rruleStr.trim().isEmpty) {
@@ -104,26 +170,7 @@ class RepeatPattern {
             .where((e) => e.isNotEmpty)
             .toList();
         final List<int> weekdays = byday
-            .map((code) {
-              switch (code) {
-                case 'MO':
-                  return 1;
-                case 'TU':
-                  return 2;
-                case 'WE':
-                  return 3;
-                case 'TH':
-                  return 4;
-                case 'FR':
-                  return 5;
-                case 'SA':
-                  return 6;
-                case 'SU':
-                  return 7;
-                default:
-                  return null;
-              }
-            })
+            .map(weekdayCodeToDart)
             .whereType<int>()
             .toList();
         return RepeatPattern.weekly(weekdays, interval);
@@ -152,26 +199,7 @@ class RepeatPattern {
         return 'RRULE:FREQ=DAILY;INTERVAL=$interval';
       case RepeatType.weekly:
         final codes = weekdays
-            .map((w) {
-              switch (w) {
-                case 1:
-                  return 'MO';
-                case 2:
-                  return 'TU';
-                case 3:
-                  return 'WE';
-                case 4:
-                  return 'TH';
-                case 5:
-                  return 'FR';
-                case 6:
-                  return 'SA';
-                case 7:
-                  return 'SU';
-                default:
-                  return '';
-              }
-            })
+            .map(weekdayDartToCode)
             .where((e) => e.isNotEmpty)
             .join(',');
         return 'RRULE:FREQ=WEEKLY;INTERVAL=$interval;BYDAY=$codes';
@@ -196,12 +224,12 @@ class RepeatPattern {
       case RepeatType.weekly:
         if (weekdays.isEmpty) {
           final int defaultWd = baseDate?.weekday ?? DateTime.now().weekday;
-          return '每周 (${_weekdayToCN(defaultWd)})';
+          return '每周 (${weekdayToCN(defaultWd)})';
         }
         if (listEquals(weekdays, [1, 2, 3, 4, 5])) {
           return '每周工作日 (周一至周五)';
         }
-        final cn = weekdays.map(_weekdayToCN).join('、');
+        final cn = weekdays.map(weekdayToCN).join('、');
         return interval == 1 ? '每周（$cn）' : '每 $interval 周（$cn）';
       case RepeatType.monthly:
         final int dom = dayOfMonth ?? baseDate?.day ?? DateTime.now().day;
@@ -289,27 +317,6 @@ class RepeatPattern {
     }
 
     return null;
-  }
-
-  String _weekdayToCN(int weekday) {
-    switch (weekday) {
-      case 1:
-        return '周一';
-      case 2:
-        return '周二';
-      case 3:
-        return '周三';
-      case 4:
-        return '周四';
-      case 5:
-        return '周五';
-      case 6:
-        return '周六';
-      case 7:
-        return '周日';
-      default:
-        return '';
-    }
   }
 
   @override

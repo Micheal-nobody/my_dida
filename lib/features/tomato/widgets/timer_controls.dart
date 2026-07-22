@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
 class TimerControls extends StatelessWidget {
@@ -113,25 +114,12 @@ class TimerControls extends StatelessWidget {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await DialogUtils.showConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('放弃当前专注'),
-        content: const Text('确定要放弃本次专注吗？放弃将记录为未完成专注。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: context.theme.deleteButton,
-            ),
-            child: const Text('放弃'),
-          ),
-        ],
-      ),
+      title: '放弃当前专注',
+      content: '确定要放弃本次专注吗？放弃将记录为未完成专注。',
+      confirmText: '放弃',
+      isDestructive: true,
     );
     if (confirmed == true) {
       await provider.abandon();

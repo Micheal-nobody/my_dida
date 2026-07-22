@@ -6,6 +6,7 @@ import 'package:my_dida/features/tomato/widgets/tomato_charts.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_metric_card.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_preset_stats_section.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_record_tile.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
 class TomatoSummaryPage extends StatefulWidget {
@@ -303,26 +304,12 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
 
   // 确认删除历史记录
   Future<void> _confirmDelete(BuildContext context, TomatoRecord record) async {
-    final colorTheme = context.theme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await DialogUtils.showConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除专注记录'),
-        content: const Text('确定要永久删除这条专注历史记录吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colorTheme.deleteButton,
-            ),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+      title: '删除专注记录',
+      content: '确定要永久删除这条专注历史记录吗？',
+      confirmText: '删除',
+      isDestructive: true,
     );
     if (confirmed == true && mounted) {
       final provider = context.read<TomatoProvider>();

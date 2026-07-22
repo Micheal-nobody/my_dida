@@ -21,11 +21,6 @@ class AppConstants {
   static const ChecklistVO trashCheckList = ChecklistVO(id: -6, name: '垃圾桶');
   static const ChecklistVO defaultCheckList = ChecklistVO(id: 1, name: '收集箱');
 
-  // UI Constants
-  static const double defaultPadding = 16.0;
-  static const double smallPadding = 8.0;
-  static const double largePadding = 20.0;
-
   // Animation Durations
   static const Duration defaultAnimationDuration = Duration(milliseconds: 300);
 

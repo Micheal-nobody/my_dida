@@ -7,6 +7,7 @@ import 'package:my_dida/features/tomato/widgets/add_tomato_dialog.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_mini_control_bar.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_preset_card.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_settings_dialog.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
 class TomatoPage extends StatelessWidget {
@@ -136,25 +137,12 @@ class TomatoPage extends StatelessWidget {
     TomatoProvider provider,
     CustomTomato tomato,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await DialogUtils.showConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除番茄预设'),
-        content: Text('确定要删除自定义番茄钟“${tomato.name}”吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: context.theme.deleteButton,
-            ),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+      title: '删除番茄预设',
+      content: '确定要删除自定义番茄钟“${tomato.name}”吗？',
+      confirmText: '删除',
+      isDestructive: true,
     );
     if (confirmed == true) {
       await provider.deleteCustomTomato(tomato.id);

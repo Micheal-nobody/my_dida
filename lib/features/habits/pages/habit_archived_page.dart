@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
 class HabitArchivedPage extends StatelessWidget {
@@ -50,10 +51,10 @@ class HabitArchivedPage extends StatelessWidget {
                     IconButton(
                       icon: Icon(Icons.unarchive, color: colorTheme.success),
                       onPressed: () async {
-                        final confirmed = await _showConfirmDialog(
-                          context,
-                          '恢复习惯',
-                          '确定要恢复习惯"${habit.name}"吗？恢复后将重新进入主打卡列表中。',
+                        final confirmed = await DialogUtils.showConfirmDialog(
+                          context: context,
+                          title: '恢复习惯',
+                          content: '确定要恢复习惯"${habit.name}"吗？恢复后将重新进入主打卡列表中。',
                         );
                         if (confirmed == true) {
                           await habitProvider.unarchiveHabit(habit.id);
@@ -63,10 +64,11 @@ class HabitArchivedPage extends StatelessWidget {
                     IconButton(
                       icon: Icon(Icons.delete_forever, color: colorTheme.error),
                       onPressed: () async {
-                        final confirmed = await _showConfirmDialog(
-                          context,
-                          '彻底删除归档习惯',
-                          '确定要彻底删除已归档的习惯"${habit.name}"吗？所有历史数据都会消失！',
+                        final confirmed = await DialogUtils.showConfirmDialog(
+                          context: context,
+                          title: '彻底删除归档习惯',
+                          content: '确定要彻底删除已归档的习惯"${habit.name}"吗？所有历史数据都会消失！',
+                          isDestructive: true,
                         );
                         if (confirmed == true) {
                           await habitProvider.deleteHabit(habit.id);
@@ -82,26 +84,4 @@ class HabitArchivedPage extends StatelessWidget {
       ),
     );
   }
-
-  Future<bool?> _showConfirmDialog(
-    BuildContext context,
-    String title,
-    String content,
-  ) => showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(content),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('确定'),
-        ),
-      ],
-    ),
-  );
 }

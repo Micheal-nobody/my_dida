@@ -13,6 +13,7 @@ import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/add_task_bottom_sheet.dart';
 import 'package:my_dida/features/tasks/widgets/task/board_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
 class TaskPage extends StatefulWidget {
@@ -69,25 +70,12 @@ class _TaskPageState extends State<TaskPage> {
                 }
               } else if (value == 'delete_list') {
                 if (!currentChecklist.isToday && !currentChecklist.isInbox) {
-                  final confirmed = await showDialog<bool>(
+                  final confirmed = await DialogUtils.showConfirmDialog(
                     context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('删除清单'),
-                      content: Text('确认要删除清单 "${currentChecklist.name}" 吗？'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('取消'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text(
-                            '删除',
-                            style: TextStyle(color: colorTheme.error),
-                          ),
-                        ),
-                      ],
-                    ),
+                    title: '删除清单',
+                    content: '确认要删除清单 "${currentChecklist.name}" 吗？',
+                    confirmText: '删除',
+                    isDestructive: true,
                   );
                   if (confirmed == true && context.mounted) {
                     await checklistProvider.deleteChecklist(currentChecklist);
