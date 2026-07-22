@@ -23,7 +23,8 @@ class FlutterLocalTaskReminderScheduler implements TaskReminderSchedulerPort {
       title: plan.title,
       body: plan.body,
       scheduledDate: _notificationService.toTzDateTime(plan.triggerAt),
-      notificationDetails: _notificationService.buildTaskReminderNotificationDetails(),
+      notificationDetails: _notificationService
+          .buildTaskReminderNotificationDetails(),
       androidScheduleMode: scheduleMode,
       payload: plan.taskId.toString(),
     );

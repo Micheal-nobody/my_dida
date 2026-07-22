@@ -440,7 +440,10 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
   }
 
   @override
-  Future<int> createSubTask(Task parent, {String name = UIStrings.subTask}) async {
+  Future<int> createSubTask(
+    Task parent, {
+    String name = UIStrings.subTask,
+  }) async {
     final subTaskId = await _delegate.createSubTask(parent, name: name);
     final subTask = await _taskRepository.selectById(subTaskId);
     if (subTask != null) {
@@ -476,7 +479,11 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
   }
 
   @override
-  Future<void> updateStartTime(Task task, DateTime? newStartTime, {bool? isAllDay}) async {
+  Future<void> updateStartTime(
+    Task task,
+    DateTime? newStartTime, {
+    bool? isAllDay,
+  }) async {
     final oldTask = task.copyWith();
     await _delegate.updateStartTime(task, newStartTime, isAllDay: isAllDay);
     await _operationStack.addOperation(
@@ -489,7 +496,11 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
   }
 
   @override
-  Future<void> updateEndTime(Task task, DateTime? newEndTime, {bool? isAllDay}) async {
+  Future<void> updateEndTime(
+    Task task,
+    DateTime? newEndTime, {
+    bool? isAllDay,
+  }) async {
     final oldTask = task.copyWith();
     await _delegate.updateEndTime(task, newEndTime, isAllDay: isAllDay);
     await _operationStack.addOperation(
@@ -509,7 +520,12 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
     bool? isAllDay,
   }) async {
     final oldTask = task.copyWith();
-    await _delegate.updateTimeRange(task, newStartTime, newEndTime, isAllDay: isAllDay);
+    await _delegate.updateTimeRange(
+      task,
+      newStartTime,
+      newEndTime,
+      isAllDay: isAllDay,
+    );
     await _operationStack.addOperation(
       Operation.createUpdateTaskOperation(
         oldTask,
@@ -579,7 +595,10 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
   @override
   Future<void> deletePermanently(Task task) async {
     await _delegate.deletePermanently(task);
-    await _operationStack.deleteOperationsByTarget(OperationTarget.task, task.id);
+    await _operationStack.deleteOperationsByTarget(
+      OperationTarget.task,
+      task.id,
+    );
   }
 
   @override
@@ -619,4 +638,3 @@ class UndoableTaskLifecycleManager implements TaskLifecycleManager {
     return result;
   }
 }
-

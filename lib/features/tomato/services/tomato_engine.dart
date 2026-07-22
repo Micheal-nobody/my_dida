@@ -653,7 +653,8 @@ class TomatoEngineImpl with WidgetsBindingObserver implements TomatoEngine {
     DateTime triggerAt,
   ) async {
     try {
-      final canNotify = await _notificationService.ensureNotificationPermission();
+      final canNotify = await _notificationService
+          .ensureNotificationPermission();
       if (!canNotify) {
         return;
       }

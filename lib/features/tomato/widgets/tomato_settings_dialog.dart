@@ -7,10 +7,11 @@ class TomatoSettingsDialog extends StatefulWidget {
 
   const TomatoSettingsDialog({super.key, required this.provider});
 
-  static Future<void> show(BuildContext context, TomatoProvider provider) => showDialog(
-      context: context,
-      builder: (context) => TomatoSettingsDialog(provider: provider),
-    );
+  static Future<void> show(BuildContext context, TomatoProvider provider) =>
+      showDialog(
+        context: context,
+        builder: (context) => TomatoSettingsDialog(provider: provider),
+      );
 
   @override
   State<TomatoSettingsDialog> createState() => _TomatoSettingsDialogState();
@@ -37,80 +38,80 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-      title: const Text('番茄偏好设置'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildSlider(
-              context,
-              '短休时长',
-              _shortVal,
-              1,
-              20,
-              (val) => setState(() => _shortVal = val.round()),
-              '分钟',
-            ),
-            _buildSlider(
-              context,
-              '长休时长',
-              _longVal,
-              5,
-              45,
-              (val) => setState(() => _longVal = val.round()),
-              '分钟',
-            ),
-            _buildSlider(
-              context,
-              '长休间隔',
-              _intervalVal,
-              2,
-              8,
-              (val) => setState(() => _intervalVal = val.round()),
-              '个番茄',
-            ),
-            SwitchListTile(
-              title: const Text('自动开始休息', style: TextStyle(fontSize: 14)),
-              value: _autoBreakVal,
-              dense: true,
-              onChanged: (val) => setState(() => _autoBreakVal = val),
-            ),
-            SwitchListTile(
-              title: const Text('自动开始下轮专注', style: TextStyle(fontSize: 14)),
-              value: _autoFocusVal,
-              dense: true,
-              onChanged: (val) => setState(() => _autoFocusVal = val),
-            ),
-            SwitchListTile(
-              title: const Text('自动完成关联任务', style: TextStyle(fontSize: 14)),
-              value: _autoCompVal,
-              dense: true,
-              onChanged: (val) => setState(() => _autoCompVal = val),
-            ),
-          ],
-        ),
+    title: const Text('番茄偏好设置'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildSlider(
+            context,
+            '短休时长',
+            _shortVal,
+            1,
+            20,
+            (val) => setState(() => _shortVal = val.round()),
+            '分钟',
+          ),
+          _buildSlider(
+            context,
+            '长休时长',
+            _longVal,
+            5,
+            45,
+            (val) => setState(() => _longVal = val.round()),
+            '分钟',
+          ),
+          _buildSlider(
+            context,
+            '长休间隔',
+            _intervalVal,
+            2,
+            8,
+            (val) => setState(() => _intervalVal = val.round()),
+            '个番茄',
+          ),
+          SwitchListTile(
+            title: const Text('自动开始休息', style: TextStyle(fontSize: 14)),
+            value: _autoBreakVal,
+            dense: true,
+            onChanged: (val) => setState(() => _autoBreakVal = val),
+          ),
+          SwitchListTile(
+            title: const Text('自动开始下轮专注', style: TextStyle(fontSize: 14)),
+            value: _autoFocusVal,
+            dense: true,
+            onChanged: (val) => setState(() => _autoFocusVal = val),
+          ),
+          SwitchListTile(
+            title: const Text('自动完成关联任务', style: TextStyle(fontSize: 14)),
+            value: _autoCompVal,
+            dense: true,
+            onChanged: (val) => setState(() => _autoCompVal = val),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            widget.provider.updateSettings(
-              shortMin: _shortVal,
-              longMin: _longVal,
-              interval: _intervalVal,
-              autoBreak: _autoBreakVal,
-              autoFocus: _autoFocusVal,
-              autoComp: _autoCompVal,
-            );
-            Navigator.of(context).pop();
-          },
-          child: const Text('确定'),
-        ),
-      ],
-    );
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('取消'),
+      ),
+      ElevatedButton(
+        onPressed: () {
+          widget.provider.updateSettings(
+            shortMin: _shortVal,
+            longMin: _longVal,
+            interval: _intervalVal,
+            autoBreak: _autoBreakVal,
+            autoFocus: _autoFocusVal,
+            autoComp: _autoCompVal,
+          );
+          Navigator.of(context).pop();
+        },
+        child: const Text('确定'),
+      ),
+    ],
+  );
 
   Widget _buildSlider(
     BuildContext context,

@@ -154,10 +154,7 @@ void main() {
       expect(ticker.duration, 25 * 60);
 
       // 运行中更新设置
-      ticker.updateSettings(
-        focusMin: 30,
-        shortMin: 10,
-      );
+      ticker.updateSettings(focusMin: 30, shortMin: 10);
 
       // 当前状态和剩余时间不应改变
       expect(ticker.status, TomatoStatus.focus);

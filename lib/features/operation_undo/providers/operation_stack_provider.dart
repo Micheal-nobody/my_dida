@@ -260,7 +260,10 @@ class OperationStackProvider with ChangeNotifier {
   }
 
   /// 根据 Target 和 TargetId 获取最新的删除操作记录
-  Future<Operation?> getDeleteOperationByTargetId(OperationTarget target, int targetId) async {
+  Future<Operation?> getDeleteOperationByTargetId(
+    OperationTarget target,
+    int targetId,
+  ) async {
     try {
       return await _isar.operations
           .filter()
@@ -292,7 +295,10 @@ class OperationStackProvider with ChangeNotifier {
   }
 
   /// 根据 Target 和 TargetId 删除操作记录
-  Future<void> deleteOperationsByTarget(OperationTarget target, int targetId) async {
+  Future<void> deleteOperationsByTarget(
+    OperationTarget target,
+    int targetId,
+  ) async {
     try {
       await _isar.writeTxn(() async {
         final ops = await _isar.operations
@@ -303,7 +309,9 @@ class OperationStackProvider with ChangeNotifier {
         for (final op in ops) {
           await _isar.operations.delete(op.id);
         }
-        _operations.removeWhere((op) => op.target == target && op.targetId == targetId);
+        _operations.removeWhere(
+          (op) => op.target == target && op.targetId == targetId,
+        );
       });
       notifyListeners();
     } catch (e) {

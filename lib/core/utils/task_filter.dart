@@ -19,13 +19,16 @@ extension TaskFilters on List<Task> {
 }
 
 class TaskFilter {
-
   static List<Task> sortTasks(List<Task> tasks, TaskSortBy sortBy) {
     tasks.sort(sortBy.comparator);
     return tasks;
   }
 
-  static Map<String,List<Task>> groupTasks(List<Task> tasks,TaskGroupBy groupBy, List<ChecklistVO> allChecklists){
+  static Map<String, List<Task>> groupTasks(
+    List<Task> tasks,
+    TaskGroupBy groupBy,
+    List<ChecklistVO> allChecklists,
+  ) {
     // 3. 根据 groupBy 进行分组
     final Map<String, List<Task>> grouped = {};
 

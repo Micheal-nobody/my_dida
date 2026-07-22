@@ -212,10 +212,7 @@ void main() {
       expect(provider.status, TomatoStatus.focus);
 
       // 更新设置
-      await provider.updateSettings(
-        shortMin: 10,
-        longMin: 20,
-      );
+      await provider.updateSettings(shortMin: 10, longMin: 20);
 
       // provider 应该保持运行状态，且时间没有被重置
       expect(provider.isRunning, true);

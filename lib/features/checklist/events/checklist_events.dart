@@ -1,7 +1,5 @@
 class ChecklistDeletedEvent {
-  ChecklistDeletedEvent({
-    required this.checklistId,
-  });
+  ChecklistDeletedEvent({required this.checklistId});
   final int checklistId;
 }
 

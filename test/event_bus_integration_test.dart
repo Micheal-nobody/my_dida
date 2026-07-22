@@ -61,7 +61,9 @@ void main() {
     );
 
     getIt.registerSingleton<Isar>(isar);
-    getIt.registerSingleton<TaskReminderSchedulerPort>(NoopTaskReminderScheduler());
+    getIt.registerSingleton<TaskReminderSchedulerPort>(
+      NoopTaskReminderScheduler(),
+    );
     getIt.registerSingleton<TaskReminderService>(
       TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
     );

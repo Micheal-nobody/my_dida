@@ -36,7 +36,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     await getIt.reset();
 
-    tempDir = await Directory.systemTemp.createTemp('my_dida_tomato_engine_test_');
+    tempDir = await Directory.systemTemp.createTemp(
+      'my_dida_tomato_engine_test_',
+    );
     isar = await Isar.open(
       [
         TaskSchema,
@@ -175,7 +177,9 @@ void main() {
       engine.didChangeAppLifecycleState(AppLifecycleState.paused);
 
       // 3. 将上一次嘀嗒时间设定为 10 秒前，模拟在后台经过了 10 秒
-      engine.lastTickTimeForTesting = DateTime.now().subtract(const Duration(seconds: 10));
+      engine.lastTickTimeForTesting = DateTime.now().subtract(
+        const Duration(seconds: 10),
+      );
 
       // 4. 切回前台，应该立即触发时间补偿（减少 10 秒）
       engine.didChangeAppLifecycleState(AppLifecycleState.resumed);
@@ -183,7 +187,9 @@ void main() {
 
       // 5. 模拟在后台经过了超出剩余时长的时间（比如 30 分钟）
       engine.didChangeAppLifecycleState(AppLifecycleState.paused);
-      engine.lastTickTimeForTesting = DateTime.now().subtract(const Duration(minutes: 30));
+      engine.lastTickTimeForTesting = DateTime.now().subtract(
+        const Duration(minutes: 30),
+      );
 
       // 6. 切回前台，应该立即触发时间补偿，完成番茄钟并流转到休息状态
       engine.didChangeAppLifecycleState(AppLifecycleState.resumed);

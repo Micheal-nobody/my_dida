@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 约束与规范
 * **使用中文输出**：与用户的所有沟通、讨论、解答、`Git commit message` 都必须使用中文。
-* **版本目标管理 (Version Goal)**：未来所有的任务都将依赖于 `docs/version_goal/new_version` 文件夹下新版本的规划。每当完成一个次需求开发、Bug 修复或功能优化时，必须在该文件夹下的 `summary.md` 文件中记录当前版本修复的 bug、优化或新增的功能（仅记录产品/用户层面的变化，不包括任何关于具体代码实现的细节）。此项作为版本交付的必要前置约束。发布对应版本时，将直接把该版本对应 `summary.md` 文件中的内容作为版本发布的资源介绍。
+* **版本目标管理 (Version Goal)**：未来所有的任务都将依赖于 `docs/version_goal/new_version` 文件夹下新版本的规划。每当完成一个次需求开发、Bug 修复或功能优化时，必须在该文件夹下的 `summary.md` 文件中记录当前版本修复 of bug、优化或新增的功能（仅记录产品/用户层面的变化，不包括任何关于具体代码实现的细节）。此项作为版本交付的必要前置约束。发布对应版本时，将直接把该版本对应 `summary.md` 文件中的内容作为版本发布的资源介绍。
+* **EnterPlanMode 调用规范**：在需要进入计划模式时，调用 `EnterPlanMode` 工具必须**不传递任何参数**（特别是不要传入 `reason` 参数），否则会导致参数校验失败。
 
 ## 常用开发命令
 * 运行/构建应用 (多环境)：
@@ -31,6 +32,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 * **数据库与实体模型 (Database & Entities)**：使用 Isar 数据库 (`isar_community`)。实体定义位于各模块的 `models/` 目录中，依赖 build_runner 自动生成对应的 Isar 数据表结构文件 (`*.g.dart`)。
 * **路由管理 (Routing)**：使用 `go_router` 库，配置定义在 `lib/core/router/go_router.dart` 中。
 * **操作历史与撤销重做 (Undo/Redo System)**：通过操作栈控制用户的操作历史。引入 `DomainOperationReverter` 领域撤销委托接口，各业务模块（`tasks`、`habits`）注册具体实现至 `EntityRegistry`，由 `GenericOperationReverter` 实现真正的领域边界隔离。
+
+## Github 约束
+* 资源发布时遵循以下流程:
+1. 执行 `git commit .`
+2. 根据 `@docs/version_goal/new_version` 判断最新更新的版本号
+3. 修改 `new_version` 文件夹为最新的版本号
+4. 执行 `git commit .` `git push`
+5. 执行 `flutter build apk` 后将结果作为 release 发布到 GitHub
 
 ## Agent skills
 

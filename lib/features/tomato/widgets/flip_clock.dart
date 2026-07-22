@@ -123,13 +123,13 @@ class _FlipDigitState extends State<FlipDigit>
   }
 
   Widget _buildSingleCard(
-      int val,
-      TextStyle style,
-      Color bg,
-      Color fg,
-      double width,
-      double height,
-      ) {
+    int val,
+    TextStyle style,
+    Color bg,
+    Color fg,
+    double width,
+    double height,
+  ) {
     return Container(
       width: width,
       height: height,

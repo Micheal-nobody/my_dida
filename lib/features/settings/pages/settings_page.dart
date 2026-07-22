@@ -454,8 +454,8 @@ class SettingsPage extends StatelessWidget {
                         controller.text = result;
                       }
                     } on Object catch (_) {
-                      final String? directoryPath = await FilePicker
-                          .getDirectoryPath();
+                      final String? directoryPath =
+                          await FilePicker.getDirectoryPath();
                       if (directoryPath != null) {
                         controller.text =
                             '$directoryPath${Platform.pathSeparator}dida_backup.json';
@@ -512,111 +512,153 @@ class SettingsPage extends StatelessWidget {
     if (!context.mounted) return;
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    DataTransferFormat selectedFormat = DataTransferFormat.myDida;
 
     await showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('导入数据'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '警告：导入备份数据将会清空当前应用中所有的核心业务数据！此操作无法撤销。',
-              style: TextStyle(color: Colors.red),
-            ),
-            const SizedBox(height: Dimensions.paddingM),
-            const Text(
-              '备份文件路径：',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            const SizedBox(height: Dimensions.paddingXS),
-            Row(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('导入数据'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      hintText: '请输入备份文件绝对路径',
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingS,
-                        vertical: Dimensions.paddingXS,
-                      ),
-                    ),
-                    style: const TextStyle(fontSize: 13),
-                  ),
+                const Text(
+                  '警告：导入备份数据将会清空当前应用中所有的核心业务数据！此操作无法撤销。',
+                  style: TextStyle(color: Colors.red),
                 ),
-                const SizedBox(width: Dimensions.paddingS),
-                IconButton(
-                  icon: const Icon(Icons.folder_open),
-                  onPressed: () async {
-                    final result = await FilePicker.pickFiles(
-                      type: FileType.custom,
-                      allowedExtensions: ['json'],
-                    );
-                    if (result != null && result.files.single.path != null) {
-                      controller.text = result.files.single.path!;
+                const SizedBox(height: Dimensions.paddingM),
+                DropdownButtonFormField<DataTransferFormat>(
+                  value: selectedFormat,
+                  decoration: const InputDecoration(
+                    labelText: '导入格式',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingS,
+                      vertical: Dimensions.paddingXS,
+                    ),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: DataTransferFormat.myDida,
+                      child: Text('My Dida 备份 (JSON)'),
+                    ),
+                    DropdownMenuItem(
+                      value: DataTransferFormat.didaCsv,
+                      child: Text('滴答清单备份 (CSV)'),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() {
+                        selectedFormat = val;
+                        controller.clear();
+                      });
                     }
                   },
-                  tooltip: '选择备份文件',
+                ),
+                const SizedBox(height: Dimensions.paddingM),
+                const Text(
+                  '备份文件路径：',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                const SizedBox(height: Dimensions.paddingXS),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: controller,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          hintText: '请输入备份文件绝对路径',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: Dimensions.paddingS,
+                            vertical: Dimensions.paddingXS,
+                          ),
+                        ),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(width: Dimensions.paddingS),
+                    IconButton(
+                      icon: const Icon(Icons.folder_open),
+                      onPressed: () async {
+                        final result = await FilePicker.pickFiles(
+                          type: FileType.custom,
+                          allowedExtensions:
+                              selectedFormat == DataTransferFormat.myDida
+                              ? ['json']
+                              : ['csv'],
+                        );
+                        if (result != null &&
+                            result.files.single.path != null) {
+                          controller.text = result.files.single.path!;
+                        }
+                      },
+                      tooltip: '选择备份文件',
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final path = controller.text.trim();
-              if (path.isEmpty) {
-                scaffoldMessenger.showSnackBar(
-                  const SnackBar(content: Text('路径不能为空')),
-                );
-                return;
-              }
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('取消'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  final path = controller.text.trim();
+                  if (path.isEmpty) {
+                    scaffoldMessenger.showSnackBar(
+                      const SnackBar(content: Text('路径不能为空')),
+                    );
+                    return;
+                  }
 
-              final taskProvider = Provider.of<TaskProvider>(
-                context,
-                listen: false,
-              );
-              final tomatoProvider = Provider.of<TomatoProvider>(
-                context,
-                listen: false,
-              );
+                  final taskProvider = Provider.of<TaskProvider>(
+                    context,
+                    listen: false,
+                  );
+                  final tomatoProvider = Provider.of<TomatoProvider>(
+                    context,
+                    listen: false,
+                  );
 
-              Navigator.pop(dialogContext);
-              try {
-                await transferService.importData(path);
-                await checklistProvider.loadAllChecklistes();
-                checklistProvider.updateCurChecklist(
-                  AppConstants.todayCheckList,
-                );
-                await taskProvider.updateCurrentTasks(
-                  AppConstants.todayCheckList,
-                );
-                await tomatoProvider.loadCustomTomatoes();
+                  Navigator.pop(dialogContext);
+                  try {
+                    await transferService.importData(
+                      path,
+                      format: selectedFormat,
+                    );
+                    await checklistProvider.loadAllChecklistes();
+                    checklistProvider.updateCurChecklist(
+                      AppConstants.todayCheckList,
+                    );
+                    await taskProvider.updateCurrentTasks(
+                      AppConstants.todayCheckList,
+                    );
+                    await tomatoProvider.loadCustomTomatoes();
 
-                scaffoldMessenger.showSnackBar(
-                  const SnackBar(content: Text('数据导入成功，界面已更新')),
-                );
-              } on Object catch (e) {
-                scaffoldMessenger.showSnackBar(
-                  SnackBar(content: Text('数据导入失败：$e')),
-                );
-              }
-            },
-            child: const Text('确认导入并覆写'),
-          ),
-        ],
+                    scaffoldMessenger.showSnackBar(
+                      const SnackBar(content: Text('数据导入成功，界面已更新')),
+                    );
+                  } on Object catch (e) {
+                    scaffoldMessenger.showSnackBar(
+                      SnackBar(content: Text('数据导入失败：$e')),
+                    );
+                  }
+                },
+                child: const Text('确认导入并覆写'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

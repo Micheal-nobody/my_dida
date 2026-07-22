@@ -34,32 +34,34 @@ class TomatoProvider with ChangeNotifier {
     TomatoTicker? ticker,
     Isar? isar,
     TomatoEngine? engine,
-  })  : _isPrivateEngine = (engine == null &&
-            (tomatoRecordRepository != null ||
-                customTomatoRepository != null ||
-                eventBus != null ||
-                notificationService != null ||
-                checklistRepository != null ||
-                ticker != null ||
-                isar != null)),
-        _engine = engine ??
-            ((tomatoRecordRepository != null ||
-                    customTomatoRepository != null ||
-                    eventBus != null ||
-                    notificationService != null ||
-                    checklistRepository != null ||
-                    ticker != null ||
-                    isar != null)
-                ? TomatoEngineImpl(
-                    tomatoRecordRepository: tomatoRecordRepository,
-                    customTomatoRepository: customTomatoRepository,
-                    eventBus: eventBus,
-                    notificationService: notificationService,
-                    checklistRepository: checklistRepository,
-                    ticker: ticker,
-                    isar: isar,
-                  )
-                : getIt<TomatoEngine>()) {
+  }) : _isPrivateEngine =
+           (engine == null &&
+           (tomatoRecordRepository != null ||
+               customTomatoRepository != null ||
+               eventBus != null ||
+               notificationService != null ||
+               checklistRepository != null ||
+               ticker != null ||
+               isar != null)),
+       _engine =
+           engine ??
+           ((tomatoRecordRepository != null ||
+                   customTomatoRepository != null ||
+                   eventBus != null ||
+                   notificationService != null ||
+                   checklistRepository != null ||
+                   ticker != null ||
+                   isar != null)
+               ? TomatoEngineImpl(
+                   tomatoRecordRepository: tomatoRecordRepository,
+                   customTomatoRepository: customTomatoRepository,
+                   eventBus: eventBus,
+                   notificationService: notificationService,
+                   checklistRepository: checklistRepository,
+                   ticker: ticker,
+                   isar: isar,
+                 )
+               : getIt<TomatoEngine>()) {
     _subscription = _engine.stateChanges.listen((_) {
       notifyListeners();
     });
@@ -158,16 +160,15 @@ class TomatoProvider with ChangeNotifier {
     bool? autoBreak,
     bool? autoFocus,
     bool? autoComp,
-  }) =>
-      _engine.updateSettings(
-        focusMin: focusMin,
-        shortMin: shortMin,
-        longMin: longMin,
-        interval: interval,
-        autoBreak: autoBreak,
-        autoFocus: autoFocus,
-        autoComp: autoComp,
-      );
+  }) => _engine.updateSettings(
+    focusMin: focusMin,
+    shortMin: shortMin,
+    longMin: longMin,
+    interval: interval,
+    autoBreak: autoBreak,
+    autoFocus: autoFocus,
+    autoComp: autoComp,
+  );
 
   Future<Map<String, dynamic>> getSummaryData(DateTime date) =>
       _engine.getSummaryData(date);
