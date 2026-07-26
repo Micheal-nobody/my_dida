@@ -6,10 +6,8 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
-import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
-import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -28,7 +26,6 @@ class TaskTestHarness {
   final Directory tempDir;
 
   TaskRepository get taskRepository => getIt<TaskRepository>();
-  OperationStackProvider get operationStack => getIt<OperationStackProvider>();
   TaskReminderSchedulerPort get taskReminderScheduler =>
       getIt<TaskReminderSchedulerPort>();
 
@@ -49,13 +46,7 @@ class TaskTestHarness {
 
     final tempDir = await Directory.systemTemp.createTemp('my_dida_task_test_');
     final isar = await Isar.open(
-      [
-        TaskSchema,
-        HabitSchema,
-        OperationSchema,
-        ChecklistSchema,
-        SidebarConfigSchema,
-      ],
+      [TaskSchema, HabitSchema, ChecklistSchema, SidebarConfigSchema],
       directory: tempDir.path,
       name: 'task_test_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -66,7 +57,7 @@ class TaskTestHarness {
         AttachmentServiceImpl(documentsDirectoryProvider: () async => tempDir),
       )
       ..registerSingleton<TaskRepository>(TaskRepository())
-      ..registerSingleton<OperationStackProvider>(OperationStackProvider())
+      ..registerSingleton<ChecklistRepository>(ChecklistRepository())
       ..registerSingleton<TaskReminderSchedulerPort>(
         taskReminderScheduler ?? NoopTaskReminderScheduler(),
       )
@@ -74,19 +65,21 @@ class TaskTestHarness {
         TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
       )
       ..registerSingleton<ActiveReminderManager>(
-        ActiveReminderManager(taskRepository: getIt<TaskRepository>()),
+        ActiveReminderManager(
+          taskRepository: getIt<TaskRepository>(),
+          taskReminderService: getIt<TaskReminderService>(),
+        ),
       )
       ..registerSingleton<TaskCalendarProjectionService>(
         TaskCalendarProjectionService(),
       )
       ..registerSingleton<TaskLifecycleManager>(
-        UndoableTaskLifecycleManager(
-          TaskLifecycleManagerImpl(
-            taskRepository: getIt<TaskRepository>(),
-            taskReminderService: getIt<TaskReminderService>(),
-          ),
-          getIt<TaskRepository>(),
-          getIt<OperationStackProvider>(),
+        TaskLifecycleManager(
+          taskRepository: getIt<TaskRepository>(),
+          taskReminderService: getIt<TaskReminderService>(),
+          checklistExists: (checklistId) async =>
+              await getIt<ChecklistRepository>().selectById(checklistId) !=
+              null,
         ),
       );
 

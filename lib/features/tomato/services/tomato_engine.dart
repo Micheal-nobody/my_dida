@@ -25,43 +25,75 @@ abstract class TomatoEngine {
 
   // 状态属性只读暴露
   int get duration;
+
   int get totalDuration;
+
   TomatoStatus get status;
+
   bool get isRunning;
+
   bool get isPaused;
+
   int get completedTomatoCount;
+
   DateTime? get startTime;
+
   Task? get associatedTask;
+
   CustomTomato? get activeCustomTomato;
+
   List<CustomTomato> get customTomatoes;
+
   bool get isWakelockEnabled;
+
   int get immersivePageIndex;
 
   // Ticker 级别配置只读暴露
   int get focusMinutes;
+
   int get shortBreakMinutes;
+
   int get longBreakMinutes;
+
   int get longBreakInterval;
+
   bool get autoStartBreak;
+
   bool get autoStartFocus;
+
   bool get autoCompletedTask;
 
   // 控制指令方法
   void start();
+
   void pause();
+
   void resume();
+
   Future<void> abandon();
+
   void skipBreak();
+
   void selectFocus();
+
   void selectShortBreak();
+
   void selectLongBreak();
+
   void setAssociatedTask(Task? task);
+
   void setActiveCustomTomato(CustomTomato? tomato);
+
   Future<void> loadCustomTomatoes();
+
   Future<void> addCustomTomato(String name, int focusMinutes);
+
   Future<void> deleteCustomTomato(int id);
+
   Future<int> getCustomTomatoTodayMinutes(int customTomatoId);
+
   Future<Map<String, dynamic>> getCustomTomatoTotalStats(int customTomatoId);
+
   Future<void> updateSettings({
     int? focusMin,
     int? shortMin,
@@ -71,13 +103,19 @@ abstract class TomatoEngine {
     bool? autoFocus,
     bool? autoComp,
   });
+
   Future<void> updateWakelockEnabled(bool enabled);
+
   Future<void> updateImmersivePageIndex(int index);
 
   Future<Map<String, dynamic>> getSummaryData(DateTime date);
+
   Future<List<TomatoRecord>> getWeeklyRecords(DateTime date);
+
   Future<List<TomatoRecord>> getMonthlyRecords(DateTime date);
+
   Future<List<TomatoRecord>> getAllRecords();
+
   Future<void> deleteRecord(int id);
 
   void dispose();

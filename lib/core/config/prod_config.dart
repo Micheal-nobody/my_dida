@@ -14,5 +14,5 @@ class ProdConfig implements AppConfig {
   bool get enablePerformanceMonitor => false;
 
   @override
-  String get dbName => 'mydida_prod';
+  String get dbName => 'mydida_prod_pre2';
 }

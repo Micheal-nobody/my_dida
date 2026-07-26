@@ -4,4 +4,6 @@ abstract class TaskReminderSchedulerPort {
   Future<void> schedule(TaskReminderPlan plan);
 
   Future<void> cancelByTaskId(int taskId);
+
+  Future<void> cancelAll();
 }

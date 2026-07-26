@@ -14,6 +14,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
     this.useFullWidthButtons = false,
     super.key,
   });
+
   final String title;
   final Widget child;
   final VoidCallback? onReset;

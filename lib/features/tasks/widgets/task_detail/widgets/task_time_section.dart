@@ -144,15 +144,13 @@ class TaskTimeSection extends StatelessWidget {
     );
 
     if (result.rrule != task.rrule) {
-      await taskProvider.execute(UpdateRRule(task, result.rrule));
+      await taskProvider.updateRRule(task, result.rrule);
     }
-    await taskProvider.execute(
-      UpdateTimeRange(
-        task,
-        newStartTime,
-        newEndTime,
-        isAllDay: result.isAllDay,
-      ),
+    await taskProvider.updateTimeRange(
+      task,
+      newStartTime,
+      newEndTime,
+      isAllDay: result.isAllDay,
     );
   }
 

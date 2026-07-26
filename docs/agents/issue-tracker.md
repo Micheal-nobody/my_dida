@@ -17,7 +17,11 @@ Infer the repo from `git remote -v` — `gh` does this automatically when run in
 
 **PRs as a request surface: no.**
 
-When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents.
+When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:
+
+- **Read a PR**: `gh pr view <number> --comments` and `gh pr diff <number>`.
+- **List external PRs for triage**: use `gh pr list`, retaining external contributors only.
+- **Comment / label / close**: use `gh pr comment`, `gh pr edit`, and `gh pr close`.
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either — resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
@@ -28,3 +32,14 @@ Create a GitHub issue.
 ## When a skill says "fetch the relevant ticket"
 
 Run `gh issue view <number> --comments`.
+
+## Wayfinding operations
+
+Used by `/wayfinder`. The map is one issue with child issues as tickets.
+
+- Label maps with `wayfinder:map`.
+- Link tickets through GitHub sub-issues, falling back to a task list when unavailable.
+- Use `wayfinder:<type>` labels for `research`, `prototype`, `grilling`, and `task`.
+- Represent blocking with native issue dependencies, falling back to a `Blocked by:` line.
+- Claim work using `gh issue edit <number> --add-assignee @me`.
+- Resolve by commenting with the answer, closing the ticket, and updating the map.

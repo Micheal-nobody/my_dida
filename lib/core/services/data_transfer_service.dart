@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
@@ -416,6 +417,7 @@ class DataTransferService {
 
 class FileNotFoundException implements Exception {
   FileNotFoundException(this.message);
+
   final String message;
 
   @override

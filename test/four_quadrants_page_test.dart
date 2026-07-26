@@ -11,14 +11,14 @@ import 'package:provider/provider.dart';
 class FakeTaskProvider extends ChangeNotifier implements TaskProvider {
   FakeTaskProvider(this._mockTasks);
   final List<Task> _mockTasks;
-  final List<dynamic> executedOperations = [];
+  final List<(Task, bool)> completionUpdates = [];
 
   @override
   Stream<List<Task>> watchAllTasks() => Stream.value(_mockTasks);
 
   @override
-  Future<void> execute(dynamic operation) async {
-    executedOperations.add(operation);
+  Future<void> updateTaskIsDone(Task task, bool value) async {
+    completionUpdates.add((task, value));
   }
 
   @override
@@ -85,11 +85,9 @@ void main() {
     await tester.tap(checkboxFinder);
     await tester.pumpAndSettle();
 
-    // 校验 TaskProvider 的 execute 是否被调用，以切换状态
-    expect(fakeTaskProvider.executedOperations.length, 1);
-    final op = fakeTaskProvider.executedOperations.first;
-    expect(op, isA<UpdateTaskIsDone>());
-    expect((op as UpdateTaskIsDone).task.name, '高优先级任务');
-    expect(op.value, true); // 原始状态是未完成，点击后变为已完成
+    expect(fakeTaskProvider.completionUpdates.length, 1);
+    final update = fakeTaskProvider.completionUpdates.first;
+    expect(update.$1.name, '高优先级任务');
+    expect(update.$2, true); // 原始状态是未完成，点击后变为已完成
   });
 }

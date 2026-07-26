@@ -189,12 +189,10 @@ class _VirtualizedCalendarTimeAreaState
                 context,
                 listen: false,
               );
-              await taskProvider.execute(
-                UpdateStartTime(
-                  details.data,
-                  _dragPreviewTime,
-                  isAllDay: false,
-                ),
+              await taskProvider.updateStartTime(
+                details.data,
+                _dragPreviewTime,
+                isAllDay: false,
               );
             }
             _clearDragPreview();

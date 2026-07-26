@@ -11,11 +11,9 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_command.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
-
-export 'package:my_dida/features/tasks/models/task_command.dart';
 
 enum TaskViewMode {
   list,
@@ -117,8 +115,7 @@ enum TaskSortBy {
   }
 }
 
-final int Function(Task a, Task b) _pinFirstComparator =
-    (Task a, Task b) {
+final int Function(Task a, Task b) _pinFirstComparator = (Task a, Task b) {
   if (a.isPinned == b.isPinned) return 0;
   return a.isPinned ? -1 : 1;
 };
@@ -275,7 +272,7 @@ class TaskProvider with ChangeNotifier {
   }
 
   Future<void> loadAllTasks() async {
-    _tasks = await _taskRepository.selectAll();
+    _tasks = await _taskRepository.getAllData();
     notifyListeners();
   }
 
@@ -305,18 +302,18 @@ class TaskProvider with ChangeNotifier {
     if (_cachedGlobalTags != null) {
       return _cachedGlobalTags!;
     }
-    final allTasks = await _taskRepository.selectAll();
+    final allTasks = await _taskRepository.getAllData();
     final tags = allTasks.expand((t) => t.tags).toSet().toList()..sort();
     _cachedGlobalTags = tags;
     return tags;
   }
 
-  Future<Task?> getTaskById(int id) => _taskRepository.selectById(id);
+  Future<Task?> getTaskById(int id) => _taskRepository.selectActiveById(id);
 
   Future<List<Task>> getTasksByIds(List<int> ids) async {
     final tasks = <Task>[];
     for (final id in ids) {
-      final task = await _taskRepository.selectById(id);
+      final task = await _taskRepository.selectActiveById(id);
       if (task != null) {
         tasks.add(task);
       }
@@ -465,7 +462,7 @@ class TaskProvider with ChangeNotifier {
   }
 
   Future<List<Task>> searchIncompleteTasks(String query) async {
-    final allTasks = await _taskRepository.selectAll();
+    final allTasks = await _taskRepository.getAllData();
     final incompleteTasks = allTasks.where((task) => !task.isDone).toList()
       ..sort((a, b) => b.id.compareTo(a.id));
 
@@ -490,7 +487,7 @@ class TaskProvider with ChangeNotifier {
     required bool searchInSubtasks,
     required bool searchInNotes,
   }) async {
-    final allTasks = await _taskRepository.selectAll();
+    final allTasks = await _taskRepository.getAllData();
     allTasks.sort((a, b) => b.id.compareTo(a.id));
 
     if (query.isEmpty) {
@@ -533,22 +530,26 @@ class TaskProvider with ChangeNotifier {
     }).toList();
   }
 
-  Future<void> deleteTask(Task task) async {
+  Future<TaskMutationResult> deleteTask(Task task) async {
     try {
       _cachedGlobalTags = null;
       if (currentChecklist != null && currentChecklist!.isTrash) {
-        await _taskLifecycleManager.deletePermanently(task);
-        return;
+        return _taskLifecycleManager.deletePermanently(task);
       }
-      await _taskLifecycleManager.deleteTask(task);
+      return _taskLifecycleManager.deleteTask(task);
     } catch (e) {
       throw TaskException('Failed to delete task: ${e.toString()}');
     }
   }
 
-  Future<void> restoreTask(Task task) async {
+  Future<TaskMutationResult> restoreTask(Task task) async {
     _cachedGlobalTags = null;
-    await _taskLifecycleManager.restoreTask(task);
+    return _taskLifecycleManager.restoreTask(task);
+  }
+
+  Future<TaskMutationResult> emptyTrash() async {
+    _cachedGlobalTags = null;
+    return _taskLifecycleManager.emptyTrash();
   }
 
   Future<void> associateMainTask(Task subTask, Task mainTask) async {
@@ -594,66 +595,4 @@ class TaskProvider with ChangeNotifier {
   // ==================================================================
   // 刷新与重载辅助方法
   // ==================================================================
-
-  Future<dynamic> execute(TaskCommand op) async {
-    if (op is AddTask) {
-      return addTask(op.task);
-    } else if (op is UpdateTaskIsDone) {
-      await updateTaskIsDone(op.task, op.value);
-    } else if (op is UpdatePriority) {
-      await updatePriority(op.task, op.newPriority);
-    } else if (op is UpdateTags) {
-      await updateTags(op.task, op.newTags);
-    } else if (op is UpdateTitle) {
-      await updateTitle(op.task, op.newTitle);
-    } else if (op is UpdateDescription) {
-      await updateDescription(op.task, op.newDesc);
-    } else if (op is ToggleCheckpoint) {
-      await toggleCheckpoint(op.task, op.index, op.value);
-    } else if (op is RenameCheckpoint) {
-      await renameCheckpoint(op.task, op.index, op.newName);
-    } else if (op is AddCheckpoint) {
-      await addCheckpoint(op.task);
-    } else if (op is RemoveCheckpoint) {
-      await removeCheckpoint(op.task, op.index);
-    } else if (op is CreateSubTask) {
-      return createSubTask(op.task, name: op.name);
-    } else if (op is DeleteSubTask) {
-      await deleteSubTask(op.task, op.subTaskId);
-    } else if (op is UpdateChecklist) {
-      await updateChecklist(op.task, op.newChecklistId);
-    } else if (op is UpdateStartTime) {
-      await updateStartTime(op.task, op.newStartTime, isAllDay: op.isAllDay);
-    } else if (op is UpdateEndTime) {
-      await updateEndTime(op.task, op.newEndTime, isAllDay: op.isAllDay);
-    } else if (op is UpdateTimeRange) {
-      await updateTimeRange(
-        op.task,
-        op.newStartTime,
-        op.newEndTime,
-        isAllDay: op.isAllDay,
-      );
-    } else if (op is ClearTaskSchedule) {
-      await clearTaskSchedule(op.task);
-    } else if (op is UpdateRRule) {
-      await updateRRule(op.task, op.rrule);
-    } else if (op is UpdateTaskReminder) {
-      await updateTaskReminder(
-        op.task,
-        enabled: op.enabled,
-        offsetMinutes: op.offsetMinutes,
-        reminderOffsets: op.reminderOffsets,
-      );
-    } else if (op is DeleteTask) {
-      await deleteTask(op.task);
-    } else if (op is RestoreTask) {
-      await restoreTask(op.task);
-    } else if (op is AssociateMainTask) {
-      await associateMainTask(op.task, op.mainTask);
-    } else if (op is CopyTask) {
-      await copyTask(op.task);
-    } else if (op is TogglePin) {
-      await togglePin(op.task);
-    }
-  }
 }

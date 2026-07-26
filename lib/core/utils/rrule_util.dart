@@ -1,5 +1,3 @@
-// No Flutter imports needed
-
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 
 class RRuleUtil {
@@ -122,7 +120,11 @@ class RRuleUtil {
         DateTime monthCursor = DateTime(cursor.year, cursor.month, dom);
         // If the first candidate is before startTime, move forward
         if (monthCursor.isBefore(startTime)) {
-          monthCursor = DateTime(cursor.year, cursor.month + pattern.interval, dom);
+          monthCursor = DateTime(
+            cursor.year,
+            cursor.month + pattern.interval,
+            dom,
+          );
         }
         while (results.length < count) {
           // Handle overflow days (e.g., Feb 30) by clamping to last day of month
@@ -178,11 +180,7 @@ class RRuleUtil {
       rangeEnd,
       pattern,
     );
-    final allOccurrences = nextOccurrences(
-      startTime,
-      rrule,
-      maxOccurrences,
-    );
+    final allOccurrences = nextOccurrences(startTime, rrule, maxOccurrences);
 
     return allOccurrences
         .where((date) => !date.isBefore(rangeStart) && !date.isAfter(rangeEnd))

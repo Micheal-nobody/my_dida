@@ -30,17 +30,18 @@ class TaskDateTimePicker {
     final endTime = timeInfo.getFinalEndTime();
 
     if (timeInfo.rrule != task.rrule) {
-      await taskProvider.execute(UpdateRRule(task, timeInfo.rrule));
+      await taskProvider.updateRRule(task, timeInfo.rrule);
     }
-    await taskProvider.execute(
-      UpdateTimeRange(task, startTime, endTime, isAllDay: timeInfo.isAllDay),
+    await taskProvider.updateTimeRange(
+      task,
+      startTime,
+      endTime,
+      isAllDay: timeInfo.isAllDay,
     );
-    await taskProvider.execute(
-      UpdateTaskReminder(
-        task,
-        enabled: timeInfo.notificationEnabled,
-        reminderOffsets: timeInfo.reminderOffsets,
-      ),
+    await taskProvider.updateTaskReminder(
+      task,
+      enabled: timeInfo.notificationEnabled,
+      reminderOffsets: timeInfo.reminderOffsets,
     );
     onUpdated?.call();
   }

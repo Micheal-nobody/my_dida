@@ -138,7 +138,7 @@ class FourQuadrantsPage extends StatelessWidget {
         logger.i(
           'Dragged task "${task.name}" to quadrant with priority $priority',
         );
-        await taskProvider.execute(UpdatePriority(task, priority));
+        await taskProvider.updatePriority(task, priority);
       },
       builder: (context, candidateData, rejectedData) {
         final isOver = candidateData.isNotEmpty;
@@ -258,8 +258,9 @@ class FourQuadrantsPage extends StatelessWidget {
                                 GestureDetector(
                                   key: ValueKey('task_checkbox_${task.name}'),
                                   onTap: () async {
-                                    await taskProvider.execute(
-                                      UpdateTaskIsDone(task, !task.isDone),
+                                    await taskProvider.updateTaskIsDone(
+                                      task,
+                                      !task.isDone,
                                     );
                                   },
                                   child: Container(

@@ -10,6 +10,7 @@ class HabitWeekSummarySection extends StatelessWidget {
     required this.provider,
     super.key,
   });
+
   final List<HabitCheckInRecord> allRecords;
   final HabitProvider provider;
 

@@ -18,6 +18,7 @@ class CalendarPageProvider extends ChangeNotifier {
 
   final Isar _isar = getIt<Isar>();
   CalendarPageConfig _config = CalendarPageConfig();
+
   CalendarPageConfig get config => _config;
 
   // 依赖的 Provider
@@ -26,6 +27,7 @@ class CalendarPageProvider extends ChangeNotifier {
 
   // 选中日期状态
   DateTime _selectedDate = DateTime.now();
+
   DateTime get selectedDate => _selectedDate;
 
   // 数据投影结果映射

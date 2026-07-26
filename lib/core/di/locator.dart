@@ -11,20 +11,11 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
-import 'package:my_dida/features/checklist/services/checklist_operation_reverter.dart';
-import 'package:my_dida/features/checklist/widgets/operation_checklist_renderer.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
-import 'package:my_dida/features/habits/services/habit_operation_reverter.dart';
-import 'package:my_dida/features/habits/widgets/operation_habit_renderer.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
-import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
-import 'package:my_dida/features/operation_undo/services/operation_data_renderer.dart';
-import 'package:my_dida/features/operation_undo/services/operation_reverter.dart';
-import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -37,10 +28,8 @@ import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
-import 'package:my_dida/features/tasks/services/task_operation_reverter.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
-import 'package:my_dida/features/tasks/widgets/operation_task_renderer.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
 import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
@@ -81,24 +70,6 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerSingleton<HabitCheckInRecordRepository>(
       HabitCheckInRecordRepository(),
     )
-    // 注册多态实体还原注册器并绑定各领域撤销实现
-    ..registerSingleton<EntityRegistry>(
-      EntityRegistry()
-        ..register(OperationTarget.task, TaskOperationReverter())
-        ..register(OperationTarget.habit, HabitOperationReverter())
-        ..register(OperationTarget.checklist, ChecklistOperationReverter()),
-    )
-    // 注册并配置多态数据渲染器注册表
-    ..registerSingleton<OperationRendererRegistry>(
-      OperationRendererRegistry()
-        ..register(OperationTarget.task, TaskOperationDataRenderer())
-        ..register(OperationTarget.habit, HabitOperationDataRenderer())
-        ..register(OperationTarget.checklist, ChecklistOperationDataRenderer()),
-    )
-    // 注册泛化撤销实例适配器（取代原本两个 instanceName 子类）
-    ..registerSingleton<OperationReverter>(GenericOperationReverter())
-    // 注册操作栈管理器
-    ..registerSingleton<OperationStackProvider>(OperationStackProvider())
     ..registerSingleton<TaskReminderSchedulerPort>(
       FlutterLocalTaskReminderScheduler(),
     )
@@ -106,7 +77,10 @@ Future<void> setupLocator(AppConfig config) async {
       TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
     )
     ..registerSingleton<ActiveReminderManager>(
-      ActiveReminderManager(taskRepository: getIt<TaskRepository>()),
+      ActiveReminderManager(
+        taskRepository: getIt<TaskRepository>(),
+        taskReminderService: getIt<TaskReminderService>(),
+      ),
     )
     ..registerSingleton<ActiveReminderMessageService>(
       ActiveReminderMessageService(
@@ -117,35 +91,23 @@ Future<void> setupLocator(AppConfig config) async {
       TaskCalendarProjectionService(),
     )
     ..registerSingleton<TaskLifecycleManager>(
-      UndoableTaskLifecycleManager(
-        TaskLifecycleManagerImpl(
-          taskRepository: getIt<TaskRepository>(),
-          taskReminderService: getIt<TaskReminderService>(),
-        ),
-        getIt<TaskRepository>(),
-        getIt<OperationStackProvider>(),
+      TaskLifecycleManager(
+        taskRepository: getIt<TaskRepository>(),
+        taskReminderService: getIt<TaskReminderService>(),
+        checklistExists: (checklistId) async =>
+            await getIt<ChecklistRepository>().selectById(checklistId) != null,
       ),
     )
     ..registerSingleton<HabitLifecycleManager>(
-      UndoableHabitLifecycleManager(
-        HabitLifecycleManagerImpl(
-          habitRepository: getIt<HabitRepository>(),
-          recordRepository: getIt<HabitCheckInRecordRepository>(),
-        ),
-        getIt<HabitRepository>(),
-        getIt<HabitCheckInRecordRepository>(),
-        getIt<OperationStackProvider>(),
+      HabitLifecycleManager(
+        habitRepository: getIt<HabitRepository>(),
+        recordRepository: getIt<HabitCheckInRecordRepository>(),
       ),
     )
     ..registerSingleton<ChecklistLifecycleManager>(
-      UndoableChecklistLifecycleManager(
-        ChecklistLifecycleManagerImpl(
-          checklistRepository: getIt<ChecklistRepository>(),
-          messageService: getIt<AppMessageService>(),
-        ),
-        getIt<ChecklistRepository>(),
-        getIt<TaskRepository>(),
-        getIt<OperationStackProvider>(),
+      ChecklistLifecycleManager(
+        checklistRepository: getIt<ChecklistRepository>(),
+        messageService: getIt<AppMessageService>(),
       ),
     )
     ..registerSingleton<TomatoEngine>(TomatoEngineImpl())
@@ -153,6 +115,7 @@ Future<void> setupLocator(AppConfig config) async {
 
   // 注册并立即拉起任务事件协同监听器
   getIt.registerSingleton<TaskEventListener>(TaskEventListener());
+  await getIt<TaskEventListener>().reconcileChecklistReferences();
 
   logger.i('初始化 Isar 完成！');
   getIt<ActiveReminderMessageService>().initialize();
@@ -197,7 +160,6 @@ Future<Isar> initializeIsar(AppConfig config) async {
       TaskSchema,
       ChecklistSchema,
       HabitSchema,
-      OperationSchema,
       SidebarConfigSchema,
       TomatoRecordSchema,
       CalendarPageConfigSchema,

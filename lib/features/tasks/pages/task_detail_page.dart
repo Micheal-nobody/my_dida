@@ -8,8 +8,8 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/task_detail/tag_picker_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_description_editor.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/tag_picker_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/checkpoint_item_widget.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/sub_task_section.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_bottom_bar.dart';
@@ -131,7 +131,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       return;
     }
 
-    await _taskProvider.execute(UpdateDescription(task, normalizedValue));
+    await _taskProvider.updateDescription(task, normalizedValue);
     _lastSavedDescription = normalizedValue;
   }
 
@@ -215,9 +215,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                         key: ValueKey('title_${task.id}'),
                         value: task.name,
                         onSubmit: (updated) async {
-                          await _taskProvider.execute(
-                            UpdateTitle(task, updated),
-                          );
+                          await _taskProvider.updateTitle(task, updated);
                         },
                         style: const TextStyle(
                           fontSize: 20,
@@ -255,18 +253,23 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                               index: entry.key,
                               checkpoint: entry.value,
                               onToggle: (isDone) async {
-                                await _taskProvider.execute(
-                                  ToggleCheckpoint(task, entry.key, isDone),
+                                await _taskProvider.toggleCheckpoint(
+                                  task,
+                                  entry.key,
+                                  isDone,
                                 );
                               },
                               onRename: (newName) async {
-                                await _taskProvider.execute(
-                                  RenameCheckpoint(task, entry.key, newName),
+                                await _taskProvider.renameCheckpoint(
+                                  task,
+                                  entry.key,
+                                  newName,
                                 );
                               },
                               onDelete: () async {
-                                await _taskProvider.execute(
-                                  RemoveCheckpoint(task, entry.key),
+                                await _taskProvider.removeCheckpoint(
+                                  task,
+                                  entry.key,
                                 );
                               },
                             ),
@@ -312,8 +315,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                               allTags: allTags,
                                             );
                                         if (newTags != null) {
-                                          await _taskProvider.execute(
-                                            UpdateTags(task, newTags),
+                                          await _taskProvider.updateTags(
+                                            task,
+                                            newTags,
                                           );
                                         }
                                       }
@@ -330,14 +334,10 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                         onOpenSubTask: _navigateToSubTask,
                         getSubTasks: (ids) => _taskProvider.getTasksByIds(ids),
                         onToggleSubTask: (subTask, isDone) async {
-                          await _taskProvider.execute(
-                            UpdateTaskIsDone(subTask, isDone),
-                          );
+                          await _taskProvider.updateTaskIsDone(subTask, isDone);
                         },
                         onDeleteSubTask: (subTask) async {
-                          await _taskProvider.execute(
-                            DeleteSubTask(task, subTask.id),
-                          );
+                          await _taskProvider.deleteSubTask(task, subTask.id);
                         },
                       ),
                       const SizedBox(height: 20),

@@ -37,4 +37,7 @@ class FlutterLocalTaskReminderScheduler implements TaskReminderSchedulerPort {
       await _notificationService.plugin.cancel(id: taskId * 10 + i);
     }
   }
+
+  @override
+  Future<void> cancelAll() => _notificationService.plugin.cancelAll();
 }

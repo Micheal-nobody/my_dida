@@ -7,7 +7,6 @@ import 'package:my_dida/features/habits/pages/habit_archived_page.dart';
 import 'package:my_dida/features/habits/pages/habit_data_summary_page.dart';
 import 'package:my_dida/features/habits/pages/habit_manage_page.dart';
 import 'package:my_dida/features/habits/pages/habits_page.dart';
-import 'package:my_dida/features/operation_undo/pages/operation_page.dart';
 import 'package:my_dida/features/settings/pages/settings_page.dart';
 import 'package:my_dida/features/settings/pages/sidebar_settings_page.dart';
 import 'package:my_dida/features/settings/pages/smart_lists_settings_page.dart';
@@ -23,6 +22,34 @@ import 'package:my_dida/shared/widgets/dynamic_calendar_icon.dart';
 import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
+//TODO: 根据 Dida 导出的数据确定项目缺少的功能
 
 final GoRouter goRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
@@ -188,15 +215,6 @@ final GoRouter goRouter = GoRouter(
               path: '/pomodoro',
               pageBuilder: (context, state) =>
                   const NoTransitionPage(child: TomatoPage()),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/operations',
-              pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: OperationPage()),
             ),
           ],
         ),

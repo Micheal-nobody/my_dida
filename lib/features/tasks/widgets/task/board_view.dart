@@ -217,23 +217,23 @@ class BoardView extends StatelessWidget {
                       confirmDismiss: (direction) async {
                         if (direction == DismissDirection.startToEnd) {
                           if (isTrashList) {
-                            await taskProvider.execute(RestoreTask(task));
+                            await taskProvider.restoreTask(task);
                             messageService.showSuccess('任务已还原');
                             return false;
                           }
-                          await taskProvider.execute(
-                            UpdateTaskIsDone(task, true),
-                          );
+                          await taskProvider.updateTaskIsDone(task, true);
                           return false;
                         } else if (direction == DismissDirection.endToStart) {
-                          return DialogUtils.showDeleteTaskConfirmDialog(context);
+                          return DialogUtils.showDeleteTaskConfirmDialog(
+                            context,
+                          );
                         }
                         return false;
                       },
                       onDismissed: (direction) async {
                         if (direction == DismissDirection.endToStart) {
                           try {
-                            await taskProvider.execute(DeleteTask(task));
+                            await taskProvider.deleteTask(task);
                             messageService.showSuccess(
                               isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
                             );
@@ -250,12 +250,10 @@ class BoardView extends StatelessWidget {
                         checklistColor: task.getChecklist(allChecklists).color,
                         onToggleDone: (value) {
                           if (isTrashList) {
-                            taskProvider.execute(RestoreTask(task));
+                            taskProvider.restoreTask(task);
                             messageService.showSuccess('任务已还原');
                           } else {
-                            taskProvider.execute(
-                              UpdateTaskIsDone(task, value!),
-                            );
+                            taskProvider.updateTaskIsDone(task, value!);
                           }
                         },
                         onTap: () {

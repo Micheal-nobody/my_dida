@@ -176,8 +176,10 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                 targetDate.month,
                 targetDate.day,
               );
-              await taskProvider.execute(
-                UpdateStartTime(details.data, newTime, isAllDay: true),
+              await taskProvider.updateStartTime(
+                details.data,
+                newTime,
+                isAllDay: true,
               );
             },
             onWillAcceptWithDetails: (details) => true,

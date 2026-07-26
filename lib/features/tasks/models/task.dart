@@ -61,6 +61,7 @@ class Task extends RevertibleEntity {
     this.description = '',
     this.isDone = false,
     this.isPinned = false,
+    this.deletedAt,
 
     this.checkpoints = const [],
 
@@ -114,6 +115,10 @@ class Task extends RevertibleEntity {
       description: json['description']?.toString() ?? '',
       isDone: json['isDone'] == true,
       isPinned: json['isPinned'] == true,
+      deletedAt:
+          json['deletedAt'] != null && json['deletedAt'].toString().isNotEmpty
+          ? DateTime.parse(json['deletedAt'].toString())
+          : null,
       checkpoints: cpList,
       startTime:
           json['startTime'] != null && json['startTime'].toString().isNotEmpty
@@ -170,6 +175,10 @@ class Task extends RevertibleEntity {
   /// 是否置顶
   bool isPinned;
 
+  /// 非空时表示任务位于垃圾箱；同一任务树使用相同时间标识同批删除。
+  @Index()
+  DateTime? deletedAt;
+
   /// 检查点
   List<CheckPoint> checkpoints;
 
@@ -221,7 +230,7 @@ class Task extends RevertibleEntity {
   // toString 方法
   @override
   String toString() =>
-      'Task{id: $id, name: $name, description: $description, isDone: $isDone, isPinned: $isPinned, checkpoints: $checkpoints,isAllDay: $isAllDay, startTime: $startTime, endTime: $endTime, parentTaskId: $parentTaskId, subTaskIds: $subTaskIds, checklistId: $checklistId, rruleString: $rruleString, notificationEnabled: $notificationEnabled, reminderOffsetMinutes: $reminderOffsetMinutes, priority: $priority, tags: $tags}';
+      'Task{id: $id, name: $name, description: $description, isDone: $isDone, isPinned: $isPinned, deletedAt: $deletedAt, checkpoints: $checkpoints,isAllDay: $isAllDay, startTime: $startTime, endTime: $endTime, parentTaskId: $parentTaskId, subTaskIds: $subTaskIds, checklistId: $checklistId, rruleString: $rruleString, notificationEnabled: $notificationEnabled, reminderOffsetMinutes: $reminderOffsetMinutes, priority: $priority, tags: $tags}';
 
   /// 深度复制 Task 实例
   Task copyWith({
@@ -230,6 +239,8 @@ class Task extends RevertibleEntity {
     String? description,
     bool? isDone,
     bool? isPinned,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
     List<CheckPoint>? checkpoints,
     DateTime? startTime,
     DateTime? endTime,
@@ -249,6 +260,7 @@ class Task extends RevertibleEntity {
       description: description ?? this.description,
       isDone: isDone ?? this.isDone,
       isPinned: isPinned ?? this.isPinned,
+      deletedAt: clearDeletedAt ? null : deletedAt ?? this.deletedAt,
       checkpoints:
           checkpoints ??
           this.checkpoints
@@ -282,6 +294,7 @@ class Task extends RevertibleEntity {
     'description': description,
     'isDone': isDone,
     'isPinned': isPinned,
+    'deletedAt': deletedAt?.toIso8601String(),
     'isAllDay': isAllDay,
     'startTime': startTime?.toIso8601String(),
     'endTime': endTime?.toIso8601String(),

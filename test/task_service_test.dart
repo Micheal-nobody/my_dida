@@ -1,14 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
-import 'package:my_dida/features/tasks/services/task_operation_reverter.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_date_time_picker.dart';
@@ -18,6 +14,12 @@ import 'test_support/task_test_harness.dart';
 
 class RecordingTaskReminderScheduler implements TaskReminderSchedulerPort {
   final List<TaskReminderPlan> scheduledPlans = [];
+
+  @override
+  Future<void> cancelAll() async {
+    scheduledPlans.clear();
+  }
+
   final List<int> canceledTaskIds = [];
 
   @override
@@ -50,24 +52,20 @@ void main() {
       await Future.delayed(Duration.zero);
 
       expect(
-        () => provider.execute(AddTask(Task(name: '   ', isAllDay: false))),
+        () => provider.addTask(Task(name: '   ', isAllDay: false)),
         throwsA(isA<Exception>()),
       );
 
-      final parent =
-          await provider.execute(AddTask(Task(name: 'Parent', isAllDay: false)))
-              as Task;
+      final parent = await provider.addTask(
+        Task(name: 'Parent', isAllDay: false),
+      );
       await Future.delayed(const Duration(milliseconds: 50));
 
       expect(provider.currentTasks, isNotEmpty);
 
-      final child =
-          await provider.execute(
-                AddTask(
-                  Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
-                ),
-              )
-              as Task;
+      final child = await provider.addTask(
+        Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
+      );
 
       final reloadedParent = await harness.taskRepository.selectById(parent.id);
       expect(child.parentTaskId, parent.id);
@@ -78,19 +76,15 @@ void main() {
       final provider = harness.createProvider();
       final startTime = DateTime.now().add(const Duration(days: 2));
 
-      final task =
-          await provider.execute(
-                AddTask(
-                  Task(
-                    name: 'Reminder',
-                    isAllDay: false,
-                    startTime: startTime,
-                    notificationEnabled: true,
-                    reminderOffsetMinutes: 30,
-                  ),
-                ),
-              )
-              as Task;
+      final task = await provider.addTask(
+        Task(
+          name: 'Reminder',
+          isAllDay: false,
+          startTime: startTime,
+          notificationEnabled: true,
+          reminderOffsetMinutes: 30,
+        ),
+      );
 
       expect(task.notificationEnabled, isTrue);
       expect(task.reminderOffsetMinutes, 30);
@@ -102,40 +96,36 @@ void main() {
       );
     });
 
-    test('deleteTask removes subtree and cleans parent reference', () async {
+    test('deleteTask soft-deletes subtree and preserves hierarchy', () async {
       final provider = harness.createProvider();
 
-      final parent =
-          await provider.execute(AddTask(Task(name: 'Parent', isAllDay: false)))
-              as Task;
-      final child =
-          await provider.execute(
-                AddTask(
-                  Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
-                ),
-              )
-              as Task;
+      final parent = await provider.addTask(
+        Task(name: 'Parent', isAllDay: false),
+      );
+      final child = await provider.addTask(
+        Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
+      );
 
-      await provider.execute(DeleteTask(child));
+      await provider.deleteTask(child);
 
       final reloadedParent = await harness.taskRepository.selectById(parent.id);
       final deletedChild = await harness.taskRepository.selectById(child.id);
-      expect(deletedChild, isNull);
-      expect(reloadedParent?.subTaskIds, isNot(contains(child.id)));
+      expect(deletedChild?.deletedAt, isNotNull);
+      expect(reloadedParent?.subTaskIds, contains(child.id));
       expect(scheduler.canceledTaskIds, contains(child.id));
     });
 
     test('copyTask copies nested subtasks', () async {
       final provider = harness.createProvider();
 
-      final parent =
-          await provider.execute(AddTask(Task(name: 'Parent', isAllDay: false)))
-              as Task;
-      await provider.execute(
-        AddTask(Task(name: 'Child', isAllDay: false, parentTaskId: parent.id)),
+      final parent = await provider.addTask(
+        Task(name: 'Parent', isAllDay: false),
+      );
+      await provider.addTask(
+        Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
       );
 
-      await provider.execute(CopyTask(parent));
+      await provider.copyTask(parent);
 
       final allTasks = await harness.taskRepository.selectAll();
       final copiedParent = allTasks.firstWhere(
@@ -155,21 +145,17 @@ void main() {
         final provider = harness.createProvider();
         final startTime = DateTime.now().add(const Duration(days: 2));
 
-        final task =
-            await provider.execute(
-                  AddTask(
-                    Task(
-                      name: 'Reminder',
-                      isAllDay: false,
-                      startTime: startTime,
-                      notificationEnabled: true,
-                      reminderOffsetMinutes: 15,
-                    ),
-                  ),
-                )
-                as Task;
+        final task = await provider.addTask(
+          Task(
+            name: 'Reminder',
+            isAllDay: false,
+            startTime: startTime,
+            notificationEnabled: true,
+            reminderOffsetMinutes: 15,
+          ),
+        );
 
-        await provider.execute(UpdateTaskReminder(task, enabled: false));
+        await provider.updateTaskReminder(task, enabled: false);
 
         final reloaded = await harness.taskRepository.selectById(task.id);
         expect(reloaded?.notificationEnabled, isFalse);
@@ -182,19 +168,15 @@ void main() {
       final provider = harness.createProvider();
       final startTime = DateTime.now().add(const Duration(days: 2));
 
-      final task =
-          await provider.execute(
-                AddTask(
-                  Task(
-                    name: 'Multi-Reminder Task',
-                    isAllDay: false,
-                    startTime: startTime,
-                    notificationEnabled: true,
-                    reminderOffsets: [0, 5, 15],
-                  ),
-                ),
-              )
-              as Task;
+      final task = await provider.addTask(
+        Task(
+          name: 'Multi-Reminder Task',
+          isAllDay: false,
+          startTime: startTime,
+          notificationEnabled: true,
+          reminderOffsets: [0, 5, 15],
+        ),
+      );
 
       expect(task.notificationEnabled, isTrue);
       expect(task.reminderOffsets, [0, 5, 15]);
@@ -204,8 +186,10 @@ void main() {
       expect(scheduler.scheduledPlans[2].notificationId, task.id * 10 + 2);
 
       // Update task reminder with new list of offsets
-      await provider.execute(
-        UpdateTaskReminder(task, enabled: true, reminderOffsets: [30, 60]),
+      await provider.updateTaskReminder(
+        task,
+        enabled: true,
+        reminderOffsets: [30, 60],
       );
 
       final reloaded = await harness.taskRepository.selectById(task.id);
@@ -220,21 +204,17 @@ void main() {
         final provider = harness.createProvider();
         final startTime = DateTime.now().add(const Duration(days: 2));
 
-        final task =
-            await provider.execute(
-                  AddTask(
-                    Task(
-                      name: 'Scheduled',
-                      isAllDay: false,
-                      startTime: startTime,
-                      notificationEnabled: true,
-                      reminderOffsetMinutes: 20,
-                    ),
-                  ),
-                )
-                as Task;
+        final task = await provider.addTask(
+          Task(
+            name: 'Scheduled',
+            isAllDay: false,
+            startTime: startTime,
+            notificationEnabled: true,
+            reminderOffsetMinutes: 20,
+          ),
+        );
 
-        await provider.execute(ClearTaskSchedule(task));
+        await provider.clearTaskSchedule(task);
 
         final reloaded = await harness.taskRepository.selectById(task.id);
         expect(reloaded?.startTime, isNull);
@@ -251,23 +231,19 @@ void main() {
         final provider = harness.createProvider();
         final startTime = DateTime.now().add(const Duration(days: 2));
 
-        final currentTask =
-            await provider.execute(
-                  AddTask(
-                    Task(
-                      name: 'Recurring',
-                      isAllDay: false,
-                      startTime: startTime,
-                      notificationEnabled: true,
-                      reminderOffsetMinutes: 10,
-                      rrule: RepeatPattern.parse('FREQ=DAILY'),
-                    ),
-                  ),
-                )
-                as Task;
+        final currentTask = await provider.addTask(
+          Task(
+            name: 'Recurring',
+            isAllDay: false,
+            startTime: startTime,
+            notificationEnabled: true,
+            reminderOffsetMinutes: 10,
+            rrule: RepeatPattern.parse('FREQ=DAILY'),
+          ),
+        );
 
         final initialScheduleCount = scheduler.scheduledPlans.length;
-        await provider.execute(UpdateTaskIsDone(currentTask, true));
+        await provider.updateTaskIsDone(currentTask, true);
 
         final allTasks = await harness.taskRepository.selectAll();
         final nextTask = allTasks
@@ -294,17 +270,13 @@ void main() {
         final provider = harness.createProvider();
         final startTime = DateTime.now().add(const Duration(days: 2));
 
-        final task =
-            await provider.execute(
-                  AddTask(
-                    Task(
-                      name: 'Test Picker Reminder',
-                      isAllDay: false,
-                      startTime: startTime,
-                    ),
-                  ),
-                )
-                as Task;
+        final task = await provider.addTask(
+          Task(
+            name: 'Test Picker Reminder',
+            isAllDay: false,
+            startTime: startTime,
+          ),
+        );
 
         // Simulate picker workflow by constructing a TaskTimeInfo with notification enabled
         final timeInfo = TaskTimeInfo.fromTask(task);
@@ -314,20 +286,16 @@ void main() {
         // Call showForTask's database-updating part manually through provider commands as showForTask does,
         // but since showForTask has context dependencies, we test the operations it invokes:
         // UpdateTimeRange, UpdateTaskReminder, and UpdateRRule.
-        await provider.execute(
-          UpdateTimeRange(
-            task,
-            timeInfo.getFinalStartTime(),
-            timeInfo.getFinalEndTime(),
-            isAllDay: timeInfo.isAllDay,
-          ),
+        await provider.updateTimeRange(
+          task,
+          timeInfo.getFinalStartTime(),
+          timeInfo.getFinalEndTime(),
+          isAllDay: timeInfo.isAllDay,
         );
-        await provider.execute(
-          UpdateTaskReminder(
-            task,
-            enabled: timeInfo.notificationEnabled,
-            reminderOffsets: timeInfo.reminderOffsets,
-          ),
+        await provider.updateTaskReminder(
+          task,
+          enabled: timeInfo.notificationEnabled,
+          reminderOffsets: timeInfo.reminderOffsets,
         );
 
         final reloaded = await harness.taskRepository.selectById(task.id);
@@ -338,79 +306,30 @@ void main() {
       },
     );
 
-    test(
-      'TaskOperationReverter revertAdd cancels reminder and revertDelete/revertUpdate schedules reminder',
-      () async {
-        final provider = harness.createProvider();
-        final startTime = DateTime.now().add(const Duration(days: 2));
-
-        final task =
-            await provider.execute(
-                  AddTask(
-                    Task(
-                      name: 'ReverTest',
-                      isAllDay: false,
-                      startTime: startTime,
-                      notificationEnabled: true,
-                      reminderOffsetMinutes: 15,
-                    ),
-                  ),
-                )
-                as Task;
-
-        expect(scheduler.scheduledPlans, isNotEmpty);
-        final initialScheduledLength = scheduler.scheduledPlans.length;
-
-        // 1. 测试 revertAdd 取消提醒
-        final reverter = TaskOperationReverter();
-        final initialCanceledLength = scheduler.canceledTaskIds.length;
-        await reverter.revertAdd(task.id);
-        expect(scheduler.canceledTaskIds.length, initialCanceledLength + 1);
-        expect(scheduler.canceledTaskIds.last, task.id);
-
-        // 2. 测试 revertDelete 恢复提醒
-        final taskJson = jsonEncode(task.toJson());
-        await reverter.revertDelete(task.id, taskJson);
-        expect(scheduler.scheduledPlans.length, initialScheduledLength + 1);
-        expect(scheduler.scheduledPlans.last.taskId, task.id);
-
-        // 3. 测试 revertUpdate 恢复/修改提醒
-        final updatedTask = task.copyWith(name: 'Updated ReverTest');
-        final updatedTaskJson = jsonEncode(updatedTask.toJson());
-        await reverter.revertUpdate(task.id, updatedTaskJson, 'Revert update');
-        expect(scheduler.scheduledPlans.length, initialScheduledLength + 2);
-        expect(scheduler.scheduledPlans.last.title, 'Updated ReverTest');
-      },
-    );
-
     test('updating task title or description syncs system reminders', () async {
       final provider = harness.createProvider();
       final startTime = DateTime.now().add(const Duration(days: 2));
 
-      final task =
-          await provider.execute(
-                AddTask(
-                  Task(
-                    name: 'Original Title',
-                    description: 'Original Description',
-                    isAllDay: false,
-                    startTime: startTime,
-                    notificationEnabled: true,
-                    reminderOffsetMinutes: 15,
-                  ),
-                ),
-              )
-              as Task;
+      final task = await provider.addTask(
+        Task(
+          name: 'Original Title',
+          description: 'Original Description',
+          isAllDay: false,
+          startTime: startTime,
+          notificationEnabled: true,
+          reminderOffsetMinutes: 15,
+        ),
+      );
 
       expect(scheduler.scheduledPlans.last.title, 'Original Title');
       expect(scheduler.scheduledPlans.last.body, 'Original Description');
 
       // 1. 修改 Title，应该同步提醒
-      await provider.execute(UpdateTitle(task, 'New Title'));
+      await provider.updateTitle(task, 'New Title');
       expect(scheduler.scheduledPlans.last.title, 'New Title');
 
       // 2. 修改 Description，应该同步提醒
-      await provider.execute(UpdateDescription(task, 'New Description'));
+      await provider.updateDescription(task, 'New Description');
       expect(scheduler.scheduledPlans.last.body, 'New Description');
     });
 
@@ -420,19 +339,15 @@ void main() {
         final provider = harness.createProvider();
         final startTime = DateTime.now().add(const Duration(days: 2));
 
-        final task =
-            await provider.execute(
-                  AddTask(
-                    Task(
-                      name: 'Tomato Task',
-                      isAllDay: false,
-                      startTime: startTime,
-                      notificationEnabled: true,
-                      reminderOffsetMinutes: 15,
-                    ),
-                  ),
-                )
-                as Task;
+        final task = await provider.addTask(
+          Task(
+            name: 'Tomato Task',
+            isAllDay: false,
+            startTime: startTime,
+            notificationEnabled: true,
+            reminderOffsetMinutes: 15,
+          ),
+        );
 
         final initialCanceledCount = scheduler.canceledTaskIds.length;
 

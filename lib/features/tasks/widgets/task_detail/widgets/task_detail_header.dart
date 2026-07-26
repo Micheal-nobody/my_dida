@@ -70,9 +70,7 @@ class TaskDetailHeader extends StatelessWidget {
                         initialValue: updatedTask.checklistId,
                         tooltip: '选择清单',
                         onSelected: (val) async {
-                          await taskProvider.execute(
-                            UpdateChecklist(updatedTask, val),
-                          );
+                          await taskProvider.updateChecklist(updatedTask, val);
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -136,9 +134,7 @@ class TaskDetailHeader extends StatelessWidget {
                     initialValue: updatedTask.priority,
                     tooltip: '选择优先级',
                     onSelected: (val) async {
-                      await taskProvider.execute(
-                        UpdatePriority(updatedTask, val),
-                      );
+                      await taskProvider.updatePriority(updatedTask, val);
                     },
 
                     child: Container(
@@ -205,11 +201,11 @@ class TaskDetailHeader extends StatelessWidget {
                           AssociateMainTaskDialog.show(context, updatedTask);
                           break;
                         case 'pin':
-                          await taskProvider.execute(TogglePin(updatedTask));
+                          await taskProvider.togglePin(updatedTask);
                           break;
                         case 'delete':
                           onDelete?.call();
-                          await taskProvider.execute(DeleteTask(updatedTask));
+                          await taskProvider.deleteTask(updatedTask);
                           if (context.mounted) {
                             Navigator.of(context).pop();
                           }
@@ -279,8 +275,9 @@ class TaskDetailHeader extends StatelessWidget {
                   const SizedBox(width: 12),
                   GestureDetector(
                     onTap: () async {
-                      await taskProvider.execute(
-                        UpdateTaskIsDone(updatedTask, !updatedTask.isDone),
+                      await taskProvider.updateTaskIsDone(
+                        updatedTask,
+                        !updatedTask.isDone,
                       );
                     },
                     child: Container(

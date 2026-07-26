@@ -13,6 +13,7 @@ class SearchFilterChips extends StatelessWidget {
     required this.onSearchInNotesChanged,
     super.key,
   });
+
   final TaskVisibleRange statusFilter;
   final Function(TaskVisibleRange status) onStatusFilterChanged;
   final bool searchInText;

@@ -83,7 +83,7 @@ class CalendarTaskListBottom extends StatelessWidget {
                       checklistName: task.getChecklistName(allChecklists),
                       checklistColor: task.getChecklist(allChecklists).color,
                       onToggleDone: (value) {
-                        taskProvider.execute(UpdateTaskIsDone(task, value!));
+                        taskProvider.updateTaskIsDone(task, value!);
                       },
                       onTap: () {
                         TaskDetailPage.show(context, task);

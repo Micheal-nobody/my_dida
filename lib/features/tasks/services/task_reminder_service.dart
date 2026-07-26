@@ -47,6 +47,13 @@ class TaskReminderService {
     await _scheduler.cancelByTaskId(taskId);
   }
 
+  Future<void> reconcile(Iterable<Task> activeTasks) async {
+    await _scheduler.cancelAll();
+    for (final task in activeTasks) {
+      await syncReminder(task);
+    }
+  }
+
   List<TaskReminderPlan> _buildPlans(Task task, {DateTime? now}) {
     final List<TaskReminderPlan> plans = [];
     final comparisonTime = now ?? DateTime.now();

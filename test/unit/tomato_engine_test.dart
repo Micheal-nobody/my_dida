@@ -9,7 +9,6 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
@@ -43,7 +42,6 @@ void main() {
       [
         TaskSchema,
         HabitSchema,
-        OperationSchema,
         ChecklistSchema,
         SidebarConfigSchema,
         TomatoRecordSchema,

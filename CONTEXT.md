@@ -17,6 +17,9 @@
 * **任务 (Task)**：用户需要完成的具体待办事项。
   * 对应实体：`lib/features/tasks/models/task.dart`
   * 属性包括：标题、描述、开始/截止时间、重复规则（基于 RRule）、优先级、关联清单 ID，以及关联的提醒计划。
+* **任务变更 (Task Mutation)**：用户对任务发起的一次完整业务意图，例如完成、调整日程、移动清单或删除；同一意图引起的所有任务状态变化在业务上视为一个整体。
+  * 避免使用：任务命令 (Task Command)、任务生命周期操作 (Task Lifecycle Operation)。
+* **任务垃圾箱 (Task Trash)**：保存已软删除任务及其任务树的临时区域。恢复任务时恢复同一次删除涉及的任务树；原清单不存在时恢复到收集箱。
 * **清单 (Checklist)**：任务的分组容器，用户可以自定义清单来归类任务（例如“工作”、“生活”）。
   * 对应实体：`lib/features/checklist/models/checklist.dart`
 * **智能清单 (SmartList) 与清单值对象 (ChecklistVO)**：智能清单用于按照特定业务逻辑动态过滤任务（如“今天”、“明天”、“最近7天”、“所有”、“已完成”、“垃圾箱”、“收集箱”）。它在底层通过负数 ID 区分，但在 UI 交互与数据层中，通过 `ChecklistVO` 值对象对物理清单与智能清单进行统一封装和表达。
@@ -32,8 +35,6 @@
   * 对应实体：`lib/features/tomato/models/tomato_record.dart`
 * **自定义番茄 (CustomTomato)**：用户配置的个性化番茄钟模板，包含自定义名称与专注时间。
   * 对应实体：`lib/features/tomato/models/custom_tomato.dart`
-* **操作 (Operation)**：记录用户对任务、习惯或清单进行增、删、改等敏感操作的历史快照，用于支持撤销与重做。
-  * 对应实体：`lib/features/operation_undo/models/operation.dart`
 * **提醒计划 (TaskReminderPlan)**：定义任务在何时以何种方式向用户发送通知的配置值对象。
   * 对应 VO：`lib/features/tasks/models/task_reminder_plan.dart`
 
@@ -68,16 +69,10 @@
   - `ui/`：全局提示等 UI 交互辅助服务。
 * `lib/shared/`：跨业务模块复用的公共 UI 小部件（如公共选择组件、自定义日期选择器）和实体基类。
 
-### 4.2 撤销与重做设计 (Undo/Redo System)
-由 `OperationStackProvider` 统一管理用户的操作历史。系统通过将用户对任务、习惯、清单的敏感操作序列化为 `Operation` 实体并持久化存储在 Isar 中。
-为了实现撤销逻辑与具体业务实体以及 UI 表现的完全解耦，系统采用了双重注册机制：
-* **还原解耦 (`EntityRegistry`)**：定义了通用撤销委托接口 `DomainOperationReverter`。各业务模块只需向 `EntityRegistry` 注册对应的撤销逻辑实现，统一的 `GenericOperationReverter` 即可通过泛型反射自动分发执行还原（如 `TaskOperationReverter`）。
-* **渲染解耦 (`OperationRendererRegistry`)**：定义了数据渲染器接口 `OperationDataRenderer`。各业务模块向注册表注册其渲染卡片逻辑，撤销历史列表在呈现快照时动态获取并渲染，避免了撤销历史 UI 直接硬编码依赖各个业务实体的细节。
-
-### 4.3 提醒服务的端口与适配器模式 (Ports and Adapters)
+### 4.2 提醒服务的端口与适配器模式 (Ports and Adapters)
 `TaskReminderService`（业务逻辑）不直接依赖具体的本地通知组件，而是面向 `TaskReminderSchedulerPort` 接口（端口）进行编程。具体的提醒发送行为由 `FlutterLocalTaskReminderScheduler`（适配器）来实现，该设计极大地提高了业务逻辑的可测试性，并隔离了平台底层插件。
 
-### 4.4 领域事件总线模式 (Event Bus)
+### 4.3 领域事件总线模式 (Event Bus)
 系统设计了全局的 `EventBus` 总线实现解耦式的模块联动通信。当某个业务模块发生关键状态变更时（例如关联番茄钟的完成状态、清单的删除与恢复等），模块不会同步调用其他业务模块的逻辑，而是异步发出领域事件（例如 `ChecklistDeletedEvent`），由对应的领域协同监听器（如 `TaskEventListener`）进行统一捕获并做出相应的状态调整。这确保了核心模块之间具有极高的自闭合度。
 
 ---
@@ -86,5 +81,5 @@
 有关详细的底层技术方案与决策动机，请参阅架构决策记录目录：
 * [ADR-0001: 使用 Isar 数据库进行本地结构化存储](docs/adr/0001-use-isar-database-for-local-storage.md)
 * [ADR-0002: 使用 Provider 进行应用级与页面级状态管理](docs/adr/0002-state-management-via-provider.md)
-* [ADR-0003: 采用基于命令模式的操作栈实现撤销重做系统](docs/adr/0003-command-pattern-for-undoredo-operation-stack.md)
+* [ADR-0003（已废弃）: 采用基于命令模式的操作栈实现撤销重做系统](docs/adr/0003-command-pattern-for-undoredo-operation-stack.md)
 * [ADR-0004: 通过调度器端口解耦任务定时提醒与底层通知服务](docs/adr/0004-decoupled-reminders-via-scheduler-port.md)

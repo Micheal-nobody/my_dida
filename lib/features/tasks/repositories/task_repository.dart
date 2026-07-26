@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
@@ -22,12 +19,23 @@ class TaskRepository extends BaseRepository<Task> {
   }
 
   // 获取所有数据
-  Future<List<Task>> getAllData() async => collection.where().findAll();
+  Future<List<Task>> getAllData() async =>
+      collection.where().filter().deletedAtIsNull().findAll();
+
+  Future<Task?> selectActiveById(int id) => collection
+      .where()
+      .filter()
+      .idEqualTo(id)
+      .and()
+      .deletedAtIsNull()
+      .findFirst();
 
   // 获取启用了通知提醒且未完成的任务
   Future<List<Task>> getActiveReminderTasks() async => collection
       .where()
       .filter()
+      .deletedAtIsNull()
+      .and()
       .isDoneEqualTo(false)
       .and()
       .notificationEnabledEqualTo(true)
@@ -39,9 +47,14 @@ class TaskRepository extends BaseRepository<Task> {
     return collection
         .where()
         .filter()
-        .startTimeBetween(todayRange.start, todayRange.end) // Between 是闭区间！
-        .or()
-        .endTimeBetween(todayRange.start, todayRange.end)
+        .deletedAtIsNull()
+        .and()
+        .group(
+          (q) => q
+              .startTimeBetween(todayRange.start, todayRange.end)
+              .or()
+              .endTimeBetween(todayRange.start, todayRange.end),
+        )
         .findAll();
   }
 
@@ -55,11 +68,16 @@ class TaskRepository extends BaseRepository<Task> {
     return collection
         .where()
         .filter()
-        .startTimeBetween(dateRange.start, dateRange.end)
-        .or()
-        .endTimeBetween(dateRange.start, dateRange.end)
-        .or()
-        .startTimeIsNull() // Include tasks without specific times
+        .deletedAtIsNull()
+        .and()
+        .group(
+          (q) => q
+              .startTimeBetween(dateRange.start, dateRange.end)
+              .or()
+              .endTimeBetween(dateRange.start, dateRange.end)
+              .or()
+              .startTimeIsNull(),
+        )
         .findAll();
   }
 
@@ -83,6 +101,8 @@ class TaskRepository extends BaseRepository<Task> {
     return collection
         .where()
         .filter()
+        .deletedAtIsNull()
+        .and()
         .isDoneEqualTo(false)
         .and()
         .group(
@@ -102,8 +122,13 @@ class TaskRepository extends BaseRepository<Task> {
     });
   }
 
-  Future<List<Task>> getTasksByChecklistId(int id) async =>
-      collection.where().checklistIdEqualTo(id).findAll();
+  Future<List<Task>> getTasksByChecklistId(int id) async => collection
+      .where()
+      .filter()
+      .checklistIdEqualTo(id)
+      .and()
+      .deletedAtIsNull()
+      .findAll();
 
   Future<void> updateTaskIsDone(Task task, bool value) async {
     await _isar.writeTxn(() async {
@@ -118,23 +143,38 @@ class TaskRepository extends BaseRepository<Task> {
     return collection
         .where()
         .filter()
-        .startTimeBetween(dateRange.start, dateRange.end)
-        .or()
-        .endTimeBetween(dateRange.start, dateRange.end)
+        .deletedAtIsNull()
+        .and()
+        .group(
+          (q) => q
+              .startTimeBetween(dateRange.start, dateRange.end)
+              .or()
+              .endTimeBetween(dateRange.start, dateRange.end),
+        )
         .findAll();
   }
 
-  Stream<List<Task>> watchByChecklistId(int id) =>
-      collection.where().checklistIdEqualTo(id).watch(fireImmediately: true);
+  Stream<List<Task>> watchByChecklistId(int id) => collection
+      .where()
+      .filter()
+      .checklistIdEqualTo(id)
+      .and()
+      .deletedAtIsNull()
+      .watch(fireImmediately: true);
 
   Stream<List<Task>> watchTodayTasks() {
     final todayRange = DateTimeUtils.getTodayRange();
     return collection
         .where()
         .filter()
-        .startTimeBetween(todayRange.start, todayRange.end)
-        .or()
-        .endTimeBetween(todayRange.start, todayRange.end)
+        .deletedAtIsNull()
+        .and()
+        .group(
+          (q) => q
+              .startTimeBetween(todayRange.start, todayRange.end)
+              .or()
+              .endTimeBetween(todayRange.start, todayRange.end),
+        )
         .watch(fireImmediately: true);
   }
 
@@ -144,6 +184,8 @@ class TaskRepository extends BaseRepository<Task> {
     return collection
         .where()
         .filter()
+        .deletedAtIsNull()
+        .and()
         .isDoneEqualTo(false)
         .and()
         .group(
@@ -162,6 +204,8 @@ class TaskRepository extends BaseRepository<Task> {
     return collection
         .where()
         .filter()
+        .deletedAtIsNull()
+        .and()
         .isDoneEqualTo(false)
         .and()
         .group(
@@ -176,34 +220,31 @@ class TaskRepository extends BaseRepository<Task> {
   Stream<List<Task>> watchAllIncompleteTasks() => collection
       .where()
       .filter()
+      .deletedAtIsNull()
+      .and()
       .isDoneEqualTo(false)
       .watch(fireImmediately: true);
 
   Stream<List<Task>> watchAllCompletedTasks() => collection
       .where()
       .filter()
+      .deletedAtIsNull()
+      .and()
       .isDoneEqualTo(true)
       .watch(fireImmediately: true);
 
-  Stream<List<Task>> watchTrashTasks() => _isar.operations
+  Stream<List<Task>> watchTrashTasks() => collection
       .where()
       .filter()
-      .typeEqualTo(OperationType.delete)
-      .and()
-      .targetEqualTo(OperationTarget.task)
-      .watch(fireImmediately: true)
-      .map(
-        (ops) => ops.map((op) {
-          if (op.previousData == null) {
-            return Task(name: '未知任务', isAllDay: false);
-          }
-          final task = Task.fromJson(jsonDecode(op.previousData!))..id = op.id;
-          return task;
-        }).toList(),
-      );
+      .deletedAtIsNotNull()
+      .sortByDeletedAtDesc()
+      .watch(fireImmediately: true);
 
-  Stream<List<Task>> watchAllTasks() =>
-      collection.where().watch(fireImmediately: true);
+  Stream<List<Task>> watchAllTasks() => collection
+      .where()
+      .filter()
+      .deletedAtIsNull()
+      .watch(fireImmediately: true);
 
   Future<int> getTasksCount({
     DateTime? start,
@@ -214,6 +255,8 @@ class TaskRepository extends BaseRepository<Task> {
     QueryBuilder<Task, Task, QAfterFilterCondition> query = collection
         .where()
         .filter()
+        .deletedAtIsNull()
+        .and()
         .idGreaterThan(0);
     if (isDone != null) {
       query = query.isDoneEqualTo(isDone);
@@ -263,11 +306,129 @@ class TaskRepository extends BaseRepository<Task> {
 
   Future<int> getAllCompletedTasksCount() async => getTasksCount(isDone: true);
 
-  Future<int> getTrashTasksCount() async => _isar.operations
-      .where()
-      .filter()
-      .typeEqualTo(OperationType.delete)
-      .and()
-      .targetEqualTo(OperationTarget.task)
-      .count();
+  Future<int> getTrashTasksCount() async =>
+      collection.where().filter().deletedAtIsNotNull().count();
+
+  Future<List<Task>> softDeleteTree(int rootTaskId, DateTime deletedAt) async {
+    final affected = <Task>[];
+    await _isar.writeTxn(() async {
+      Future<void> mark(int taskId) async {
+        final task = await collection.get(taskId);
+        if (task == null || task.deletedAt != null) {
+          return;
+        }
+        task.deletedAt = deletedAt;
+        affected.add(task);
+        for (final subTaskId in task.subTaskIds) {
+          await mark(subTaskId);
+        }
+      }
+
+      await mark(rootTaskId);
+      if (affected.isNotEmpty) {
+        await collection.putAll(affected);
+      }
+    });
+    return affected;
+  }
+
+  Future<List<Task>> restoreTree(
+    int rootTaskId, {
+    required Future<bool> Function(int checklistId) checklistExists,
+  }) async {
+    final root = await collection.get(rootTaskId);
+    final deletionMarker = root?.deletedAt;
+    if (root == null || deletionMarker == null) {
+      return const [];
+    }
+
+    final affected = <Task>[];
+    await _isar.writeTxn(() async {
+      Future<void> restore(int taskId) async {
+        final task = await collection.get(taskId);
+        if (task == null || task.deletedAt != deletionMarker) {
+          return;
+        }
+        task.deletedAt = null;
+        final checklistId = task.checklistId;
+        if (checklistId == null || !await checklistExists(checklistId)) {
+          task.checklistId = 1;
+        }
+        affected.add(task);
+        for (final subTaskId in task.subTaskIds) {
+          await restore(subTaskId);
+        }
+      }
+
+      await restore(rootTaskId);
+      if (affected.isNotEmpty) {
+        await collection.putAll(affected);
+      }
+    });
+    return affected;
+  }
+
+  Future<List<Task>> deleteTreePermanently(int rootTaskId) async {
+    final removed = <Task>[];
+    await _isar.writeTxn(() async {
+      Future<void> collect(int taskId) async {
+        final task = await collection.get(taskId);
+        if (task == null) {
+          return;
+        }
+        removed.add(task);
+        for (final subTaskId in task.subTaskIds) {
+          await collect(subTaskId);
+        }
+      }
+
+      await collect(rootTaskId);
+      if (removed.isEmpty) {
+        return;
+      }
+      final root = removed.first;
+      if (root.parentTaskId != null) {
+        final parent = await collection.get(root.parentTaskId!);
+        if (parent != null) {
+          parent.subTaskIds = List<int>.from(parent.subTaskIds)
+            ..remove(rootTaskId);
+          await collection.put(parent);
+        }
+      }
+      await collection.deleteAll(removed.map((task) => task.id).toList());
+    });
+    return removed;
+  }
+
+  Future<List<Task>> emptyTrash() async {
+    final trashed = await collection
+        .where()
+        .filter()
+        .deletedAtIsNotNull()
+        .findAll();
+    await _isar.writeTxn(() async {
+      await collection.deleteAll(trashed.map((task) => task.id).toList());
+    });
+    return trashed;
+  }
+
+  Future<void> repairInvalidChecklistReferences(
+    Set<int> validChecklistIds,
+  ) async {
+    final tasks = await collection.where().filter().deletedAtIsNull().findAll();
+    final invalid = tasks
+        .where(
+          (task) =>
+              task.checklistId == null ||
+              !validChecklistIds.contains(task.checklistId),
+        )
+        .toList();
+    if (invalid.isEmpty) {
+      return;
+    }
+    for (final task in invalid) {
+      task.checklistId = 1;
+    }
+    await _isar.writeTxn(() async => collection.putAll(invalid));
+  }
 }

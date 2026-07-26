@@ -49,13 +49,13 @@ void main() {
         startTime: DateTime(2026, 4, 12, 9),
       );
 
-      await provider.execute(AddTask(task));
+      await provider.addTask(task);
       final allTasksInDb = await harness.taskRepository.getAllData();
       print('DEBUG: allTasksInDb: $allTasksInDb');
       await _waitForTasks(provider, 1);
       final created = provider.currentTasks.single;
 
-      await provider.execute(UpdateTitle(created, 'Updated'));
+      await provider.updateTitle(created, 'Updated');
       await _waitForTaskCondition(
         provider,
         (tasks) => tasks.isNotEmpty && tasks.first.name == 'Updated',
@@ -83,22 +83,18 @@ void main() {
       () async {
         await Future.delayed(Duration.zero);
 
-        await provider.execute(
-          AddTask(
-            Task(
-              name: 'Visible',
-              isAllDay: false,
-              startTime: DateTime(2026, 4, 12, 9),
-            ),
+        await provider.addTask(
+          Task(
+            name: 'Visible',
+            isAllDay: false,
+            startTime: DateTime(2026, 4, 12, 9),
           ),
         );
-        await provider.execute(
-          AddTask(
-            Task(
-              name: 'Future',
-              isAllDay: false,
-              startTime: DateTime(2026, 4, 20, 9),
-            ),
+        await provider.addTask(
+          Task(
+            name: 'Future',
+            isAllDay: false,
+            startTime: DateTime(2026, 4, 20, 9),
           ),
         );
 
@@ -144,15 +140,13 @@ void main() {
       final tomorrow = now.add(const Duration(days: 1));
 
       // Add a today task
-      await provider.execute(
-        AddTask(Task(name: 'Today Task', isAllDay: false, startTime: now)),
+      await provider.addTask(
+        Task(name: 'Today Task', isAllDay: false, startTime: now),
       );
 
       // Add a tomorrow task
-      await provider.execute(
-        AddTask(
-          Task(name: 'Tomorrow Task', isAllDay: false, startTime: tomorrow),
-        ),
+      await provider.addTask(
+        Task(name: 'Tomorrow Task', isAllDay: false, startTime: tomorrow),
       );
 
       final counts = await provider.getSmartListCounts();
@@ -165,7 +159,7 @@ void main() {
       // Toggle done on Today Task
       final tasks = await harness.taskRepository.getAllData();
       final todayTask = tasks.firstWhere((t) => t.name == 'Today Task');
-      await provider.execute(UpdateTaskIsDone(todayTask, true));
+      await provider.updateTaskIsDone(todayTask, true);
 
       final counts2 = await provider.getSmartListCounts();
       expect(counts2[-1], 0); // Today now has 0 incomplete
@@ -173,7 +167,7 @@ void main() {
 
       // Delete tomorrow task (enters Trash)
       final tomorrowTask = tasks.firstWhere((t) => t.name == 'Tomorrow Task');
-      await provider.execute(DeleteTask(tomorrowTask));
+      await provider.deleteTask(tomorrowTask);
 
       final counts3 = await provider.getSmartListCounts();
       expect(counts3[-2], 0); // Tomorrow now has 0
@@ -194,8 +188,8 @@ void main() {
         isAllDay: false,
         tags: ['Life', 'Coding'],
       );
-      await provider.execute(AddTask(task1));
-      await provider.execute(AddTask(task2));
+      await provider.addTask(task1);
+      await provider.addTask(task2);
 
       // Fetch global tags - should be sorted alphabetically
       final tags = await provider.getGlobalTags();
@@ -204,14 +198,14 @@ void main() {
       // updateTags should incrementally update cache
       final tasks = await harness.taskRepository.getAllData();
       final t1 = tasks.firstWhere((t) => t.name == 'Task 1');
-      await provider.execute(UpdateTags(t1, ['Work', 'Coding', 'Urgent']));
+      await provider.updateTags(t1, ['Work', 'Coding', 'Urgent']);
 
       final tags2 = await provider.getGlobalTags();
       expect(tags2, ['Coding', 'Life', 'Urgent', 'Work']);
 
       // deleteTask should clear the cache and trigger a reload
       final t2 = tasks.firstWhere((t) => t.name == 'Task 2');
-      await provider.execute(DeleteTask(t2));
+      await provider.deleteTask(t2);
 
       final tags3 = await provider.getGlobalTags();
       expect(tags3, [

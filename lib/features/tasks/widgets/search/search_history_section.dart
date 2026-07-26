@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 
 class SearchHistorySection extends StatelessWidget {
@@ -10,6 +9,7 @@ class SearchHistorySection extends StatelessWidget {
     required this.onClearHistoryTapped,
     super.key,
   });
+
   final List<String> history;
   final Function(String item) onHistoryItemTapped;
   final Function(String item) onHistoryItemRemoved;

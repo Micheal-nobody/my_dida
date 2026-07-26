@@ -143,7 +143,7 @@ class TaskRemindDialog extends StatelessWidget {
                       context,
                       listen: false,
                     );
-                    await taskProvider.execute(UpdateTaskIsDone(task, true));
+                    await taskProvider.updateTaskIsDone(task, true);
                     if (context.mounted) {
                       Navigator.pop(context);
                     }

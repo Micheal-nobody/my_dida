@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 
 class SearchHighlightedText extends StatelessWidget {
@@ -10,6 +9,7 @@ class SearchHighlightedText extends StatelessWidget {
     this.style,
     this.highlightStyle,
   });
+
   final String text;
   final String highlight;
   final TextStyle? style;

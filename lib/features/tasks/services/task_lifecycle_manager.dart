@@ -7,160 +7,28 @@ import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_command.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
-abstract class TaskLifecycleManager {
-  Future<dynamic> execute(TaskCommand op);
-
-  Future<Task> addTask(Task newTask);
-
-  Future<void> updateTaskIsDone(Task task, bool value);
-
-  Future<void> updatePriority(Task task, TaskPriority newPriority);
-
-  Future<void> updateTags(Task task, List<String> newTags);
-
-  Future<void> updateTitle(Task task, String newTitle);
-
-  Future<void> updateDescription(Task task, String newDesc);
-
-  Future<void> toggleCheckpoint(Task task, int index, bool value);
-
-  Future<void> renameCheckpoint(Task task, int index, String newName);
-
-  Future<void> addCheckpoint(Task task);
-
-  Future<void> removeCheckpoint(Task task, int index);
-
-  Future<int> createSubTask(Task parent, {String name});
-
-  Future<void> deleteSubTask(Task parent, int subTaskId);
-
-  Future<void> updateChecklist(Task task, int? newChecklistId);
-
-  Future<void> updateStartTime(
-    Task task,
-    DateTime? newStartTime, {
-    bool? isAllDay,
-  });
-
-  Future<void> updateEndTime(Task task, DateTime? newEndTime, {bool? isAllDay});
-
-  Future<void> updateTimeRange(
-    Task task,
-    DateTime? newStartTime,
-    DateTime? newEndTime, {
-    bool? isAllDay,
-  });
-
-  Future<void> clearTaskSchedule(Task task);
-
-  Future<void> updateRRule(Task task, RepeatPattern? rrule);
-
-  Future<void> updateTaskReminder(
-    Task task, {
-    required bool enabled,
-    int? offsetMinutes,
-    List<int>? reminderOffsets,
-  });
-
-  Future<void> deleteTask(Task task);
-
-  Future<void> deletePermanently(Task task);
-
-  Future<void> restoreTask(Task task);
-
-  Future<void> associateMainTask(Task subTask, Task mainTask);
-
-  Future<Task?> copyTask(Task originalTask);
-
-  Future<void> togglePin(Task task);
-}
-
-class TaskLifecycleManagerImpl implements TaskLifecycleManager {
-  TaskLifecycleManagerImpl({
+class TaskLifecycleManager {
+  TaskLifecycleManager({
     TaskRepository? taskRepository,
     TaskReminderService? taskReminderService,
     AttachmentService? attachmentService,
+    Future<bool> Function(int checklistId)? checklistExists,
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _taskReminderService =
            taskReminderService ?? getIt<TaskReminderService>(),
-       _attachmentService = attachmentService ?? getIt<AttachmentService>();
+       _attachmentService = attachmentService ?? getIt<AttachmentService>(),
+       _checklistExists = checklistExists ?? ((_) async => true);
 
   final TaskRepository _taskRepository;
   final TaskReminderService _taskReminderService;
   final AttachmentService _attachmentService;
-
-  @override
-  Future<dynamic> execute(TaskCommand op) async {
-    if (op is AddTask) {
-      return addTask(op.task);
-    } else if (op is UpdateTaskIsDone) {
-      await updateTaskIsDone(op.task, op.value);
-    } else if (op is UpdatePriority) {
-      await updatePriority(op.task, op.newPriority);
-    } else if (op is UpdateTags) {
-      await updateTags(op.task, op.newTags);
-    } else if (op is UpdateTitle) {
-      await updateTitle(op.task, op.newTitle);
-    } else if (op is UpdateDescription) {
-      await updateDescription(op.task, op.newDesc);
-    } else if (op is ToggleCheckpoint) {
-      await toggleCheckpoint(op.task, op.index, op.value);
-    } else if (op is RenameCheckpoint) {
-      await renameCheckpoint(op.task, op.index, op.newName);
-    } else if (op is AddCheckpoint) {
-      await addCheckpoint(op.task);
-    } else if (op is RemoveCheckpoint) {
-      await removeCheckpoint(op.task, op.index);
-    } else if (op is CreateSubTask) {
-      return createSubTask(op.task, name: op.name);
-    } else if (op is DeleteSubTask) {
-      await deleteSubTask(op.task, op.subTaskId);
-    } else if (op is UpdateChecklist) {
-      await updateChecklist(op.task, op.newChecklistId);
-    } else if (op is UpdateStartTime) {
-      await updateStartTime(op.task, op.newStartTime, isAllDay: op.isAllDay);
-    } else if (op is UpdateEndTime) {
-      await updateEndTime(op.task, op.newEndTime, isAllDay: op.isAllDay);
-    } else if (op is UpdateTimeRange) {
-      await updateTimeRange(
-        op.task,
-        op.newStartTime,
-        op.newEndTime,
-        isAllDay: op.isAllDay,
-      );
-    } else if (op is ClearTaskSchedule) {
-      await clearTaskSchedule(op.task);
-    } else if (op is UpdateRRule) {
-      await updateRRule(op.task, op.rrule);
-    } else if (op is UpdateTaskReminder) {
-      await updateTaskReminder(
-        op.task,
-        enabled: op.enabled,
-        offsetMinutes: op.offsetMinutes,
-        reminderOffsets: op.reminderOffsets,
-      );
-    } else if (op is DeleteTask) {
-      await deleteTask(op.task);
-    } else if (op is DeletePermanently) {
-      await deletePermanently(op.task);
-    } else if (op is RestoreTask) {
-      await restoreTask(op.task);
-    } else if (op is AssociateMainTask) {
-      await associateMainTask(op.task, op.mainTask);
-    } else if (op is CopyTask) {
-      await copyTask(op.task);
-    } else if (op is TogglePin) {
-      await togglePin(op.task);
-    }
-  }
-
-  @override
+  final Future<bool> Function(int checklistId) _checklistExists;
   Future<void> updatePriority(Task task, TaskPriority newPriority) async {
     try {
       await _updateTaskHelper(
@@ -173,7 +41,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateTags(Task task, List<String> newTags) async {
     try {
       await _updateTaskHelper(
@@ -186,7 +53,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<Task> addTask(Task newTask) async {
     final task = await _createTask(
       name: newTask.name,
@@ -207,7 +73,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     return task;
   }
 
-  @override
   Future<void> updateTaskIsDone(Task task, bool value) async {
     try {
       await _taskRepository.updateTaskIsDone(task, value);
@@ -222,7 +87,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateTitle(Task task, String newTitle) async {
     try {
       TaskValidator.validateTaskName(newTitle);
@@ -237,7 +101,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateDescription(Task task, String newDesc) async {
     try {
       TaskValidator.validateTaskDescription(newDesc);
@@ -253,7 +116,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> toggleCheckpoint(Task task, int index, bool value) async {
     try {
       await _updateTaskHelper(
@@ -270,7 +132,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> renameCheckpoint(Task task, int index, String newName) async {
     try {
       TaskValidator.validateCheckpointName(newName);
@@ -291,7 +152,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> addCheckpoint(Task task) async {
     try {
       await _updateTaskHelper(
@@ -308,7 +168,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> removeCheckpoint(Task task, int index) async {
     try {
       await _updateTaskHelper(
@@ -325,7 +184,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<int> createSubTask(
     Task parent, {
     String name = UIStrings.subTask,
@@ -338,7 +196,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     return task.id;
   }
 
-  @override
   Future<void> deleteSubTask(Task parent, int subTaskId) async {
     try {
       final subTask = await _taskRepository.selectById(subTaskId);
@@ -347,13 +204,12 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
         await _taskRepository.update(parent..subTaskIds = newIds);
         return;
       }
-      await _doDeleteTask(subTask);
+      await deleteTask(subTask);
     } catch (e) {
       throw TaskException('Failed to delete sub task: ${e.toString()}');
     }
   }
 
-  @override
   Future<void> updateChecklist(Task task, int? newChecklistId) async {
     try {
       TaskValidator.validateChecklistId(newChecklistId);
@@ -369,7 +225,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateStartTime(
     Task task,
     DateTime? newStartTime, {
@@ -378,7 +233,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     await updateTimeRange(task, newStartTime, task.endTime, isAllDay: isAllDay);
   }
 
-  @override
   Future<void> updateEndTime(
     Task task,
     DateTime? newEndTime, {
@@ -387,7 +241,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     await updateTimeRange(task, task.startTime, newEndTime, isAllDay: isAllDay);
   }
 
-  @override
   Future<void> updateTimeRange(
     Task task,
     DateTime? newStartTime,
@@ -443,7 +296,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> clearTaskSchedule(Task task) async {
     try {
       await _updateTaskHelper(
@@ -465,7 +317,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateRRule(Task task, RepeatPattern? rrule) async {
     try {
       TaskValidator.validateRRule(rrule);
@@ -480,7 +331,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateTaskReminder(
     Task task, {
     required bool enabled,
@@ -520,31 +370,97 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
-  Future<void> deleteTask(Task task) async {
+  Future<TaskMutationResult> deleteTask(Task task) async {
     try {
-      await _doDeleteTask(task);
+      final affected = await _taskRepository.softDeleteTree(
+        task.id,
+        DateTime.now(),
+      );
+      final warnings = <TaskMutationWarning>[];
+      for (final deletedTask in affected) {
+        try {
+          await _taskReminderService.cancelReminder(deletedTask.id);
+        } catch (error) {
+          warnings.add(
+            TaskMutationWarning(
+              type: TaskMutationWarningType.reminderSync,
+              message: '任务“${deletedTask.name}”的提醒取消失败：$error',
+            ),
+          );
+        }
+      }
+      return TaskMutationResult(
+        primaryTask: affected.isEmpty ? null : affected.first,
+        affectedTasks: affected,
+        warnings: warnings,
+      );
     } catch (e) {
       throw TaskException('Failed to delete task: ${e.toString()}');
     }
   }
 
-  @override
-  Future<void> deletePermanently(Task task) async {
-    try {
-      // 任务被永久删除（不再处于可撤销状态），清理其全部物理附件
-      await _attachmentService.deleteAllAttachments(task.id);
-    } catch (e) {
-      throw TaskException('Failed to delete task permanently: ${e.toString()}');
+  Future<TaskMutationResult> deletePermanently(Task task) async {
+    final removed = await _taskRepository.deleteTreePermanently(task.id);
+    final warnings = await _cleanupAttachments(removed);
+    return TaskMutationResult(
+      primaryTask: removed.isEmpty ? null : removed.first,
+      affectedTasks: removed,
+      warnings: warnings,
+    );
+  }
+
+  Future<TaskMutationResult> emptyTrash() async {
+    final removed = await _taskRepository.emptyTrash();
+    return TaskMutationResult(
+      affectedTasks: removed,
+      warnings: await _cleanupAttachments(removed),
+    );
+  }
+
+  Future<List<TaskMutationWarning>> _cleanupAttachments(
+    List<Task> removed,
+  ) async {
+    final warnings = <TaskMutationWarning>[];
+    for (final removedTask in removed) {
+      try {
+        await _attachmentService.deleteAllAttachments(removedTask.id);
+      } catch (error) {
+        warnings.add(
+          TaskMutationWarning(
+            type: TaskMutationWarningType.attachmentCleanup,
+            message: '任务“${removedTask.name}”的附件清理失败：$error',
+          ),
+        );
+      }
     }
+    return warnings;
   }
 
-  @override
-  Future<void> restoreTask(Task task) async {
-    // 基础实现中无业务。撤销状态将由 Undo 装饰器拦截处理。
+  Future<TaskMutationResult> restoreTask(Task task) async {
+    final restored = await _taskRepository.restoreTree(
+      task.id,
+      checklistExists: _checklistExists,
+    );
+    final warnings = <TaskMutationWarning>[];
+    for (final restoredTask in restored) {
+      try {
+        await _syncTaskReminder(restoredTask);
+      } catch (error) {
+        warnings.add(
+          TaskMutationWarning(
+            type: TaskMutationWarningType.reminderSync,
+            message: '任务“${restoredTask.name}”的提醒恢复失败：$error',
+          ),
+        );
+      }
+    }
+    return TaskMutationResult(
+      primaryTask: restored.isEmpty ? null : restored.first,
+      affectedTasks: restored,
+      warnings: warnings,
+    );
   }
 
-  @override
   Future<void> associateMainTask(Task subTask, Task mainTask) async {
     try {
       if (subTask.parentTaskId != null && subTask.parentTaskId != mainTask.id) {
@@ -563,7 +479,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<Task?> copyTask(Task originalTask) async {
     try {
       final latest = await _taskRepository.selectById(originalTask.id);
@@ -576,13 +491,14 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     }
   }
 
-  @override
   Future<void> togglePin(Task task) async {
     try {
       await _updateTaskHelper(
         task: task,
         mutate: (draft) => draft.isPinned = !draft.isPinned,
-        description: task.isPinned ? '取消了任务"${task.name}"的置顶' : '置顶了任务"${task.name}"',
+        description: task.isPinned
+            ? '取消了任务"${task.name}"的置顶'
+            : '置顶了任务"${task.name}"',
       );
     } catch (e) {
       throw TaskException('Failed to toggle pin: ${e.toString()}');
@@ -650,24 +566,6 @@ class TaskLifecycleManagerImpl implements TaskLifecycleManager {
     } catch (e) {
       throw TaskException('Failed to create task: ${e.toString()}');
     }
-  }
-
-  Future<void> _doDeleteTask(Task task) async {
-    if (task.parentTaskId != null) {
-      await _updateParentTaskSubIds(task.parentTaskId!, task.id, isAdd: false);
-    }
-
-    for (final subTaskId in task.subTaskIds) {
-      final subTask = await _taskRepository.selectById(subTaskId);
-      if (subTask != null) {
-        await _doDeleteTask(subTask);
-      } else {
-        await _taskRepository.deleteById(subTaskId);
-      }
-    }
-
-    await _taskRepository.deleteById(task.id);
-    await _taskReminderService.cancelReminder(task.id);
   }
 
   Future<void> _updateTaskHelper({

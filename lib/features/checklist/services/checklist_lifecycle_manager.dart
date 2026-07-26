@@ -6,16 +6,8 @@ import 'package:my_dida/features/checklist/events/checklist_events.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 
-abstract class ChecklistLifecycleManager {
-  Future<Checklist> createChecklist(String name, int colorValue);
-
-  Future<void> updateChecklist(Checklist checklist);
-
-  Future<void> deleteChecklist(int id, {required String name});
-}
-
-class ChecklistLifecycleManagerImpl implements ChecklistLifecycleManager {
-  ChecklistLifecycleManagerImpl({
+class ChecklistLifecycleManager {
+  ChecklistLifecycleManager({
     ChecklistRepository? checklistRepository,
     AppMessageService? messageService,
     EventBus? eventBus,
@@ -28,7 +20,6 @@ class ChecklistLifecycleManagerImpl implements ChecklistLifecycleManager {
   final AppMessageService _messageService;
   final EventBus _eventBus;
 
-  @override
   Future<Checklist> createChecklist(String name, int colorValue) async {
     try {
       if (name.trim().isEmpty) {
@@ -47,7 +38,6 @@ class ChecklistLifecycleManagerImpl implements ChecklistLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateChecklist(Checklist checklist) async {
     try {
       if (checklist.name.trim().isEmpty) {
@@ -63,7 +53,6 @@ class ChecklistLifecycleManagerImpl implements ChecklistLifecycleManager {
     }
   }
 
-  @override
   Future<void> deleteChecklist(int id, {required String name}) async {
     try {
       final checklist = await _checklistRepository.selectById(id);

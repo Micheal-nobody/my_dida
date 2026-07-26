@@ -267,7 +267,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     logger.i('newTask == $newTask');
 
-    await context.read<TaskProvider>().execute(AddTask(newTask));
+    await context.read<TaskProvider>().addTask(newTask);
 
     if (context.mounted) {
       Navigator.pop(context);

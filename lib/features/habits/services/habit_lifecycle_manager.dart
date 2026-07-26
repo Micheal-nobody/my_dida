@@ -5,32 +5,8 @@ import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 
-abstract class HabitLifecycleManager {
-  Future<void> addHabit(Habit habit);
-
-  Future<void> updateHabit(Habit habit);
-
-  Future<void> deleteHabit(int id);
-
-  Future<void> checkIn(Habit habit, {double? value});
-
-  Future<void> skipToday(Habit habit);
-
-  Future<void> resetTodayCheckInCounts();
-
-  Future<void> undoLastCheckIn(Habit habit);
-
-  Future<void> undoAllCheckIns(Habit habit);
-
-  Future<void> archiveHabit(int id);
-
-  Future<void> unarchiveHabit(int id);
-
-  Future<void> reorderHabits(List<Habit> reorderedHabits);
-}
-
-class HabitLifecycleManagerImpl implements HabitLifecycleManager {
-  HabitLifecycleManagerImpl({
+class HabitLifecycleManager {
+  HabitLifecycleManager({
     HabitRepository? habitRepository,
     HabitCheckInRecordRepository? recordRepository,
   }) : _habitRepository = habitRepository ?? getIt<HabitRepository>(),
@@ -39,8 +15,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
 
   final HabitRepository _habitRepository;
   final HabitCheckInRecordRepository _recordRepository;
-
-  @override
   Future<void> addHabit(Habit habit) async {
     try {
       await _habitRepository.addHabit(habit);
@@ -49,7 +23,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> updateHabit(Habit habit) async {
     try {
       final oldHabit = await _habitRepository.getHabitById(habit.id);
@@ -63,7 +36,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> deleteHabit(int id) async {
     try {
       final habit = await _habitRepository.getHabitById(id);
@@ -78,7 +50,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> checkIn(Habit habit, {double? value}) async {
     try {
       final double increment = value ?? 1.0;
@@ -100,7 +71,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> skipToday(Habit habit) async {
     try {
       habit.isTodaySkipped = true;
@@ -117,7 +87,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> resetTodayCheckInCounts() async {
     try {
       final habits = await _habitRepository.getAllHabits();
@@ -132,7 +101,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> undoLastCheckIn(Habit habit) async {
     try {
       if (habit.currentCheckInCount > 0) {
@@ -172,7 +140,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> undoAllCheckIns(Habit habit) async {
     try {
       final int removedCount = habit.currentCheckInCount;
@@ -204,7 +171,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> archiveHabit(int id) async {
     try {
       final habit = await _habitRepository.getHabitById(id);
@@ -217,7 +183,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> unarchiveHabit(int id) async {
     try {
       final habit = await _habitRepository.getHabitById(id);
@@ -230,7 +195,6 @@ class HabitLifecycleManagerImpl implements HabitLifecycleManager {
     }
   }
 
-  @override
   Future<void> reorderHabits(List<Habit> reorderedHabits) async {
     try {
       for (int i = 0; i < reorderedHabits.length; i++) {

@@ -9,16 +9,12 @@ import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
-import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
-import 'package:my_dida/features/operation_undo/services/undoable_managers.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 void main() {
   late Isar isar;
   late Directory tempDir;
   late HabitRepository habitRepository;
-  late OperationStackProvider operationStack;
   late HabitLifecycleManager lifecycleManager;
 
   setUp(() async {
@@ -27,13 +23,7 @@ void main() {
 
     tempDir = await Directory.systemTemp.createTemp('my_dida_habit_test_');
     isar = await Isar.open(
-      [
-        ChecklistSchema,
-        HabitSchema,
-        OperationSchema,
-        TaskSchema,
-        HabitCheckInRecordSchema,
-      ],
+      [ChecklistSchema, HabitSchema, TaskSchema, HabitCheckInRecordSchema],
       directory: tempDir.path,
       name: 'habit_test_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -46,18 +36,9 @@ void main() {
     final recordRepository = HabitCheckInRecordRepository();
     getIt.registerSingleton<HabitCheckInRecordRepository>(recordRepository);
 
-    operationStack = OperationStackProvider();
-    getIt.registerSingleton<OperationStackProvider>(operationStack);
-    await operationStack.initialize();
-
-    lifecycleManager = UndoableHabitLifecycleManager(
-      HabitLifecycleManagerImpl(
-        habitRepository: habitRepository,
-        recordRepository: recordRepository,
-      ),
-      habitRepository,
-      recordRepository,
-      operationStack,
+    lifecycleManager = HabitLifecycleManager(
+      habitRepository: habitRepository,
+      recordRepository: recordRepository,
     );
   });
 
@@ -87,10 +68,6 @@ void main() {
       final habits = await habitRepository.getAllHabits();
       expect(habits.length, 1);
       expect(habits.first.name, 'Exercise');
-
-      expect(operationStack.operations.length, 1);
-      expect(operationStack.operations.first.type, OperationType.add);
-      expect(operationStack.operations.first.target, OperationTarget.habit);
     });
 
     test(
@@ -114,13 +91,6 @@ void main() {
 
         final reloaded = await habitRepository.getHabitById(habit.id);
         expect(reloaded?.name, 'Updated Habit');
-
-        expect(
-          operationStack.operations.length,
-          1,
-        ); // Only update operation is added
-        expect(operationStack.operations.first.type, OperationType.update);
-        expect(operationStack.operations.first.description, contains('更新了习惯'));
       },
     );
 
@@ -141,9 +111,6 @@ void main() {
 
       final habits = await habitRepository.getAllHabits();
       expect(habits.isEmpty, isTrue);
-
-      expect(operationStack.operations.length, 1);
-      expect(operationStack.operations.first.type, OperationType.delete);
     });
 
     test('checkIn increments counts and records checkIn operation', () async {
@@ -164,13 +131,6 @@ void main() {
       final reloaded = await habitRepository.getHabitById(habit.id);
       expect(reloaded?.currentCheckInCount, 1);
       expect(reloaded?.totalCheckInCount, 11);
-
-      expect(operationStack.operations.length, 1);
-      expect(operationStack.operations.first.type, OperationType.update);
-      expect(
-        operationStack.operations.first.description,
-        contains('完成了习惯"Meditation"的打卡'),
-      );
     });
 
     test('skipToday updates habit in repository', () async {

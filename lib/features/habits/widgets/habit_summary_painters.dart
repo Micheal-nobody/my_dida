@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 class WeekBarChartPainter extends CustomPainter {
   const WeekBarChartPainter({required this.rates});
+
   final List<double> rates;
 
   @override
@@ -72,6 +73,7 @@ class WeekBarChartPainter extends CustomPainter {
 
 class HeatmapGridPainter extends CustomPainter {
   const HeatmapGridPainter({required this.counts});
+
   final List<int> counts;
 
   @override

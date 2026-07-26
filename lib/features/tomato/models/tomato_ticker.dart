@@ -7,6 +7,7 @@ abstract class TomatoEvent {}
 /// 计时滴答事件，携带当前剩余秒数
 class TomatoTickEvent extends TomatoEvent {
   TomatoTickEvent(this.remainingSeconds);
+
   final int remainingSeconds;
 }
 
@@ -17,6 +18,7 @@ class TomatoFocusCompleteEvent extends TomatoEvent {
     required this.endTime,
     required this.durationMinutes,
   });
+
   final DateTime startTime;
   final DateTime endTime;
   final int durationMinutes;
@@ -25,6 +27,7 @@ class TomatoFocusCompleteEvent extends TomatoEvent {
 /// 休息（短休/长休）完成事件
 class TomatoBreakCompleteEvent extends TomatoEvent {
   TomatoBreakCompleteEvent({required this.startTime, required this.endTime});
+
   final DateTime startTime;
   final DateTime endTime;
 }
@@ -36,6 +39,7 @@ class TomatoAbandonEvent extends TomatoEvent {
     required this.endTime,
     required this.durationMinutes,
   });
+
   final DateTime startTime;
   final DateTime endTime;
   final int durationMinutes;
@@ -44,6 +48,7 @@ class TomatoAbandonEvent extends TomatoEvent {
 /// 状态流转事件
 class TomatoStatusChangedEvent extends TomatoEvent {
   TomatoStatusChangedEvent(this.oldStatus, this.newStatus);
+
   final TomatoStatus oldStatus;
   final TomatoStatus newStatus;
 }

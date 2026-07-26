@@ -4,6 +4,11 @@ import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dar
 
 class NoopTaskReminderScheduler implements TaskReminderSchedulerPort {
   @override
+  Future<void> cancelAll() async {
+    logger.d('NoopTaskReminderScheduler.cancelAll');
+  }
+
+  @override
   Future<void> cancelByTaskId(int taskId) async {
     logger.d('NoopTaskReminderScheduler.cancelByTaskId: $taskId');
   }

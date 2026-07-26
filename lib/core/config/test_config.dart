@@ -14,5 +14,5 @@ class TestConfig implements AppConfig {
   bool get enablePerformanceMonitor => true;
 
   @override
-  String get dbName => 'mydida_test';
+  String get dbName => 'mydida_test_pre2';
 }

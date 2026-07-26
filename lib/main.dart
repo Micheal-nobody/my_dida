@@ -14,7 +14,6 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
-import 'package:my_dida/features/operation_undo/providers/operation_stack_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -36,10 +35,7 @@ void mainCommon(AppConfig config) async {
 
   // 初始化本地通知
   await getIt<NotificationService>().initialize();
-
-  // 初始化操作栈
-  final operationStack = getIt<OperationStackProvider>();
-  await operationStack.initialize();
+  await _reconcileTaskReminders();
 
   // 异步清理孤儿附件目录，不阻塞启动
   unawaited(_runAttachmentCleanup());
@@ -57,7 +53,6 @@ void mainCommon(AppConfig config) async {
         ChangeNotifierProvider(create: (context) => ChecklistProvider()),
         ChangeNotifierProvider(create: (context) => HabitProvider()),
         ChangeNotifierProvider(create: (context) => TomatoProvider()),
-        ChangeNotifierProvider.value(value: operationStack),
         ChangeNotifierProvider.value(value: getIt<SidebarConfigProvider>()),
 
         // 使用 ChangeNotifierProxyProvider
@@ -113,13 +108,14 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final TaskNotificationNavigationService _navigationService;
   late final StreamSubscription<int> _taskSelectionSubscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _navigationService = getIt<TaskNotificationNavigationService>();
     _taskSelectionSubscription = _navigationService.taskSelections.listen(
       _openTaskDetailRoute,
@@ -137,9 +133,17 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _taskSelectionSubscription.cancel();
     getIt<ActiveReminderManager>().stopForegroundCheck();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_reconcileTaskReminders());
+    }
   }
 
   void _openTaskDetailRoute(int taskId) {
@@ -180,5 +184,13 @@ Future<void> _runAttachmentCleanup() async {
     await getIt<AttachmentService>().cleanupOrphans(taskIds);
   } catch (e) {
     logger.e('启动扫描清理孤儿附件目录异常: $e');
+  }
+}
+
+Future<void> _reconcileTaskReminders() async {
+  try {
+    await getIt<ActiveReminderManager>().reconcileScheduledReminders();
+  } catch (e) {
+    logger.e('任务提醒对账失败: $e');
   }
 }

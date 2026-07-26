@@ -46,9 +46,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                       allTags: allTags,
                     );
                     if (newTags != null) {
-                      await taskProvider.execute(
-                        UpdateTags(updatedTask, newTags),
-                      );
+                      await taskProvider.updateTags(updatedTask, newTags);
                     }
                   }
                 },
@@ -60,7 +58,7 @@ class TaskDetailBottomBar extends StatelessWidget {
               // 新建检查点
               IconButton(
                 onPressed: () async {
-                  await taskProvider.execute(AddCheckpoint(updatedTask));
+                  await taskProvider.addCheckpoint(updatedTask);
                 },
                 icon: const Icon(Icons.checklist, color: Colors.orange),
                 tooltip: '新建检查点',

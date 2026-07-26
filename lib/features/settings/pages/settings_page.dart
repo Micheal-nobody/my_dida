@@ -729,6 +729,7 @@ class SettingsPage extends StatelessWidget {
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key});
+
   final String title;
 
   @override

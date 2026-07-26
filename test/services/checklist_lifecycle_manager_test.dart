@@ -9,7 +9,6 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
-import 'package:my_dida/features/operation_undo/models/operation.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
@@ -47,7 +46,7 @@ void main() {
 
     tempDir = await Directory.systemTemp.createTemp('my_dida_checklist_test_');
     isar = await Isar.open(
-      [ChecklistSchema, HabitSchema, OperationSchema, TaskSchema],
+      [ChecklistSchema, HabitSchema, TaskSchema],
       directory: tempDir.path,
       name: 'checklist_test_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -75,7 +74,7 @@ void main() {
     );
     getIt.registerSingleton<TaskEventListener>(taskEventListener);
 
-    lifecycleManager = ChecklistLifecycleManagerImpl(
+    lifecycleManager = ChecklistLifecycleManager(
       checklistRepository: checklistRepository,
       messageService: messageService,
       eventBus: eventBus,
