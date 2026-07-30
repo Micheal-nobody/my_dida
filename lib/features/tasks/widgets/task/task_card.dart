@@ -11,6 +11,8 @@ class TaskCard extends StatelessWidget {
     this.onToggleDone,
     this.onTap,
     this.children = const [],
+    this.isFirst = true,
+    this.isLast = true,
     super.key,
   });
 
@@ -20,6 +22,8 @@ class TaskCard extends StatelessWidget {
   final void Function(bool?)? onToggleDone;
   final VoidCallback? onTap;
   final List<Task> children;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +32,14 @@ class TaskCard extends StatelessWidget {
     final colorTheme = context.theme;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: isFirst ? const Radius.circular(12) : Radius.zero,
+          bottom: isLast ? const Radius.circular(12) : Radius.zero,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
         child: Row(
@@ -38,6 +49,7 @@ class TaskCard extends StatelessWidget {
               Container(width: 4, color: checklistColor),
             Expanded(
               child: ListTile(
+                titleAlignment: ListTileTitleAlignment.titleHeight,
                 // 任务完成状态，复选框边框颜色与优先级一致
                 leading: SizedBox(
                   width: 24,

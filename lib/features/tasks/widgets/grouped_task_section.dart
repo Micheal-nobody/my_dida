@@ -58,9 +58,13 @@ class GroupedTaskSection extends StatelessWidget {
           ],
         ),
         children: tasks
+            .asMap()
+            .entries
             .map(
-              (task) => Dismissible(
-                key: Key('list_${task.id}'),
+              (entry) => Dismissible(
+                // 分组内的相邻任务卡共享边缘，仅首尾保留外侧圆角。
+                // 索引在滑动背景和卡片之间共用，避免排序后样式错位。
+                key: Key('list_${entry.value.id}'),
                 background: Container(
                   alignment: Alignment.centerLeft,
                   padding: const EdgeInsets.only(left: Dimensions.paddingL),
@@ -86,11 +90,11 @@ class GroupedTaskSection extends StatelessWidget {
                 confirmDismiss: (direction) async {
                   if (direction == DismissDirection.startToEnd) {
                     if (isTrashList) {
-                      await taskProvider.restoreTask(task);
+                      await taskProvider.restoreTask(entry.value);
                       messageService.showSuccess('任务已还原');
                       return false;
                     }
-                    await taskProvider.updateTaskIsDone(task, true);
+                    await taskProvider.updateTaskIsDone(entry.value, true);
                     return false;
                   } else if (direction == DismissDirection.endToStart) {
                     return DialogUtils.showDeleteTaskConfirmDialog(context);
@@ -100,7 +104,7 @@ class GroupedTaskSection extends StatelessWidget {
                 onDismissed: (direction) async {
                   if (direction == DismissDirection.endToStart) {
                     try {
-                      await taskProvider.deleteTask(task);
+                      await taskProvider.deleteTask(entry.value);
                       messageService.showSuccess(
                         isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
                       );
@@ -112,22 +116,24 @@ class GroupedTaskSection extends StatelessWidget {
                   }
                 },
                 child: TaskCard(
-                  task: task,
-                  checklistName: task.getChecklistName(allChecklists),
-                  checklistColor: task.getChecklist(allChecklists).color,
+                  task: entry.value,
+                  checklistName: entry.value.getChecklistName(allChecklists),
+                  checklistColor: entry.value.getChecklist(allChecklists).color,
+                  isFirst: entry.key == 0,
+                  isLast: entry.key == tasks.length - 1,
                   onToggleDone: (value) {
                     if (isTrashList) {
-                      taskProvider.restoreTask(task);
+                      taskProvider.restoreTask(entry.value);
                       messageService.showSuccess('任务已还原');
                     } else {
-                      taskProvider.updateTaskIsDone(task, value!);
+                      taskProvider.updateTaskIsDone(entry.value, value!);
                     }
                   },
                   onTap: () {
                     if (isTrashList) {
                       messageService.showInfo('垃圾桶中的任务无法直接查看详情');
                     } else {
-                      TaskDetailPage.show(context, task);
+                      TaskDetailPage.show(context, entry.value);
                     }
                   },
                 ),

@@ -3,8 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/shell_scaffold_key.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
-import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
@@ -159,6 +159,8 @@ class _TaskPageState extends State<TaskPage> {
             currentChecklist: currentChecklist,
             isTodayTasks: isTodayTasks,
             physicalGroups: physicalGroups,
+            onSwipeRightOnBlank: () =>
+                shellScaffoldKey.currentState?.openDrawer(),
           );
         },
       ),

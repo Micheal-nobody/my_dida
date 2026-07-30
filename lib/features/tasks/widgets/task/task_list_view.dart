@@ -13,6 +13,7 @@ class TaskListView extends StatelessWidget {
     required this.allChecklists,
     required this.currentChecklist,
     required this.isTodayTasks,
+    required this.onSwipeRightOnBlank,
     this.physicalGroups = const [],
     super.key,
   });
@@ -21,6 +22,7 @@ class TaskListView extends StatelessWidget {
   final List<ChecklistVO> allChecklists;
   final ChecklistVO currentChecklist;
   final bool isTodayTasks;
+  final VoidCallback onSwipeRightOnBlank;
   final List<TaskColumnGroup> physicalGroups;
 
   @override
@@ -37,69 +39,111 @@ class TaskListView extends StatelessWidget {
             ),
           )
           .toList();
-      return sections.isEmpty
-          ? const Center(child: Text('暂无任务'))
-          : ListView(children: sections);
+      return CustomScrollView(
+        slivers: [
+          if (sections.isNotEmpty) SliverList.list(children: sections),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: TaskAreaBlankSpace(
+              onSwipeRight: onSwipeRightOnBlank,
+              child: sections.isEmpty
+                  ? const Center(child: Text('暂无任务'))
+                  : null,
+            ),
+          ),
+        ],
+      );
     }
 
     final provider = context.watch<TaskProvider>();
-    return ListView(
-      children: [
-        for (final group in physicalGroups)
-          DragTarget<Task>(
-            onWillAcceptWithDetails: (details) =>
-                provider.canDragCurrentTasks &&
-                details.data.parentTaskId == null,
-            onAcceptWithDetails: (details) => provider.moveTopLevelTask(
-              details.data,
-              targetColumnId: group.columnId,
-              targetIndex: group.tasks.length,
-            ),
-            builder: (context, candidates, rejected) => ExpansionTile(
-              key: ValueKey('list_group_${group.columnId}'),
-              initiallyExpanded: true,
-              title: Text('${group.title}  ${group.tasks.length}'),
-              children: [
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: group.tasks.length,
-                  itemBuilder: (context, index) {
-                    final task = group.tasks[index];
-                    final card = TaskCard(
-                      key: ValueKey('list_task_${task.id}'),
-                      task: task,
-                      children: provider.childrenOf(task),
-                      checklistName: currentChecklist.name,
-                      checklistColor: currentChecklist.color,
-                      onToggleDone: (value) =>
-                          provider.updateTaskIsDone(task, value ?? false),
-                      onTap: () => TaskDetailPage.show(context, task),
-                    );
-                    if (!provider.canDragCurrentTasks) return card;
-                    return DragTarget<Task>(
-                      onAcceptWithDetails: (details) =>
-                          provider.moveTopLevelTask(
-                            details.data,
-                            targetColumnId: group.columnId,
-                            targetIndex: index,
-                          ),
-                      builder: (context, candidates, rejected) =>
-                          LongPressDraggable<Task>(
-                            key: ValueKey('list_drag_${task.id}'),
-                            data: task,
-                            feedback: Material(
-                              child: SizedBox(width: 320, child: card),
-                            ),
-                            child: card,
-                          ),
-                    );
-                  },
+    return CustomScrollView(
+      slivers: [
+        SliverList.list(
+          children: [
+            for (final group in physicalGroups)
+              DragTarget<Task>(
+                onWillAcceptWithDetails: (details) =>
+                    provider.canDragCurrentTasks &&
+                    details.data.parentTaskId == null,
+                onAcceptWithDetails: (details) => provider.moveTopLevelTask(
+                  details.data,
+                  targetColumnId: group.columnId,
+                  targetIndex: group.tasks.length,
                 ),
-              ],
-            ),
-          ),
+                builder: (context, candidates, rejected) => ExpansionTile(
+                  key: ValueKey('list_group_${group.columnId}'),
+                  initiallyExpanded: true,
+                  title: Text('${group.title}  ${group.tasks.length}'),
+                  children: [
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: group.tasks.length,
+                      itemBuilder: (context, index) {
+                        final task = group.tasks[index];
+                        final card = TaskCard(
+                          key: ValueKey('list_task_${task.id}'),
+                          task: task,
+                          children: provider.childrenOf(task),
+                          checklistName: currentChecklist.name,
+                          checklistColor: currentChecklist.color,
+                          isFirst: index == 0,
+                          isLast: index == group.tasks.length - 1,
+                          onToggleDone: (value) =>
+                              provider.updateTaskIsDone(task, value ?? false),
+                          onTap: () => TaskDetailPage.show(context, task),
+                        );
+                        if (!provider.canDragCurrentTasks) return card;
+                        return DragTarget<Task>(
+                          onAcceptWithDetails: (details) =>
+                              provider.moveTopLevelTask(
+                                details.data,
+                                targetColumnId: group.columnId,
+                                targetIndex: index,
+                              ),
+                          builder: (context, candidates, rejected) =>
+                              LongPressDraggable<Task>(
+                                key: ValueKey('list_drag_${task.id}'),
+                                data: task,
+                                feedback: Material(
+                                  child: SizedBox(width: 320, child: card),
+                                ),
+                                child: card,
+                              ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: TaskAreaBlankSpace(onSwipeRight: onSwipeRightOnBlank),
+        ),
       ],
     );
   }
+}
+
+class TaskAreaBlankSpace extends StatelessWidget {
+  const TaskAreaBlankSpace({required this.onSwipeRight, this.child, super.key});
+
+  static const double _minimumSwipeVelocity = 200;
+
+  final VoidCallback onSwipeRight;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: const ValueKey('task_area_blank_swipe'),
+    behavior: HitTestBehavior.opaque,
+    onHorizontalDragEnd: (details) {
+      if ((details.primaryVelocity ?? 0) > _minimumSwipeVelocity) {
+        onSwipeRight();
+      }
+    },
+    child: child ?? const SizedBox.expand(),
+  );
 }
