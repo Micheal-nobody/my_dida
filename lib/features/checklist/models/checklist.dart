@@ -9,6 +9,8 @@ enum ChecklistRole { normal, inbox }
 
 enum ChecklistViewMode { list, kanban }
 
+enum ChecklistSortMode { custom, dueDate, priority, title }
+
 /// 任务所属的家庭
 @Collection()
 class Checklist extends RevertibleEntity {
@@ -20,6 +22,7 @@ class Checklist extends RevertibleEntity {
     this.folderId,
     this.role = ChecklistRole.normal,
     this.viewMode = ChecklistViewMode.list,
+    this.sortMode = ChecklistSortMode.custom,
     this.sortOrder = 0,
   }) : name = name.trim();
 
@@ -29,6 +32,7 @@ class Checklist extends RevertibleEntity {
     folderId: json['folderId'] as int?,
     role: ChecklistRole.values[json['role'] as int? ?? 0],
     viewMode: ChecklistViewMode.values[json['viewMode'] as int? ?? 0],
+    sortMode: ChecklistSortMode.values[json['sortMode'] as int? ?? 0],
     sortOrder: json['sortOrder'] as int? ?? 0,
   )..id = json['id'] as int;
 
@@ -43,6 +47,8 @@ class Checklist extends RevertibleEntity {
   ChecklistRole role;
   @enumerated
   ChecklistViewMode viewMode;
+  @enumerated
+  ChecklistSortMode sortMode;
   int sortOrder;
 
   @ignore
@@ -60,6 +66,7 @@ class Checklist extends RevertibleEntity {
     'folderId': folderId,
     'role': role.index,
     'viewMode': viewMode.index,
+    'sortMode': sortMode.index,
     'sortOrder': sortOrder,
   };
 }

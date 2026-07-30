@@ -5,6 +5,7 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/events/checklist_events.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
+import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
 
 class ChecklistLifecycleManager {
   ChecklistLifecycleManager({
@@ -31,7 +32,21 @@ class ChecklistLifecycleManager {
           await _checklistRepository.nameExists(name)) {
         throw const ChecklistException('清单名称已存在或属于收集箱保留名称');
       }
-      final checklist = Checklist(name: name, colorValue: colorValue);
+      final rootChecklists = (await _checklistRepository.getAllData())
+          .where(
+            (item) => item.folderId == null && item.role != ChecklistRole.inbox,
+          )
+          .toList();
+      final checklist = Checklist(
+        name: name,
+        colorValue: colorValue,
+        sortOrder: rootChecklists.isEmpty
+            ? 0
+            : rootChecklists
+                      .map((item) => item.sortOrder)
+                      .reduce((a, b) => a > b ? a : b) +
+                  ChecklistOrganizationManager.orderGap,
+      );
       final id = await _checklistRepository.insert(checklist);
 
       checklist.id = id;

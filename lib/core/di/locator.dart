@@ -13,6 +13,7 @@ import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
+import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
@@ -111,6 +112,9 @@ Future<void> setupLocator(AppConfig config) async {
         checklistRepository: getIt<ChecklistRepository>(),
         messageService: getIt<AppMessageService>(),
       ),
+    )
+    ..registerSingleton<ChecklistOrganizationManager>(
+      ChecklistOrganizationManager(),
     )
     ..registerSingleton<TomatoEngine>(TomatoEngineImpl())
     ..registerSingleton<DataTransferService>(DataTransferService());

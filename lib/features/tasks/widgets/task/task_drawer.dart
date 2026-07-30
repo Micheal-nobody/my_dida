@@ -10,6 +10,7 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
+import 'package:my_dida/features/checklist/widgets/checklist_organization_dialog.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -100,6 +101,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
                           if (config.showCustomLists) ...[
                             _buildCustomListsGroup(
                               context,
+                              checklistProvider,
                               userDefinedChecklists,
                               customCounts,
                               currentChecklist,
@@ -453,6 +455,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
   // Custom User Lists
   Widget _buildCustomListsGroup(
     BuildContext context,
+    ChecklistProvider provider,
     List<ChecklistVO> checklists,
     Map<int, int> counts,
     ChecklistVO currentChecklist,
@@ -464,6 +467,21 @@ class _TodoDrawerState extends State<TodoDrawer> {
       children: [
         Row(
           children: [
+            IconButton(
+              tooltip: '管理清单组织',
+              icon: Icon(
+                Icons.tune_rounded,
+                color: colorTheme.textSecondary,
+                size: 20,
+              ),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => ChangeNotifierProvider.value(
+                  value: provider,
+                  child: const ChecklistOrganizationDialog(),
+                ),
+              ),
+            ),
             IconButton(
               icon: Icon(
                 _isListsExpanded
@@ -506,7 +524,12 @@ class _TodoDrawerState extends State<TodoDrawer> {
                 style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
               ),
             ),
-          for (final checklist in checklists)
+          for (final checklist in checklists.where((vo) {
+            final entity = provider.physicalChecklists
+                .where((item) => item.id == vo.id)
+                .firstOrNull;
+            return entity?.folderId == null;
+          }))
             _buildCustomChecklistTile(
               checklist: checklist,
               count: counts[checklist.id] ?? 0,
@@ -514,6 +537,38 @@ class _TodoDrawerState extends State<TodoDrawer> {
               onTap: () => _switchChecklist(checklist),
               colorTheme: colorTheme,
             ),
+          for (final folder in provider.folders) ...[
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 8, right: 4),
+              leading: IconButton(
+                icon: Icon(
+                  folder.isCollapsed
+                      ? Icons.chevron_right_rounded
+                      : Icons.expand_more_rounded,
+                ),
+                onPressed: () => provider.toggleFolder(folder),
+              ),
+              title: Text(
+                folder.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (!folder.isCollapsed)
+              for (final entity in provider.physicalChecklists.where(
+                (item) => item.folderId == folder.id,
+              ))
+                Padding(
+                  padding: const EdgeInsets.only(left: 20),
+                  child: _buildCustomChecklistTile(
+                    checklist: provider.convertToVO(entity),
+                    count: counts[entity.id] ?? 0,
+                    selected: currentChecklist.id == entity.id,
+                    onTap: () => _switchChecklist(provider.convertToVO(entity)),
+                    colorTheme: colorTheme,
+                  ),
+                ),
+          ],
         ],
       ],
     );
