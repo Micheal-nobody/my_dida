@@ -90,47 +90,15 @@ class _CalendarPageState extends State<CalendarPage> {
     });
   }
 
-  List<int> _getActiveHours(CalendarPageProvider provider) {
-    final config = provider.config;
-    if (!config.isTimeFolded) {
-      return List.generate(24, (i) => i);
-    }
-
-    final activeHours = <int>{};
-    for (final date in provider.visibleDates) {
-      final normalizedDate = DateTime(date.year, date.month, date.day);
-      final tasks = provider.tasksForDates[normalizedDate] ?? [];
-      for (final task in tasks) {
-        if (task.scheduleAnchor != null && !task.isAllDay) {
-          activeHours.add(task.scheduleAnchor!.hour);
-        }
-      }
-      final habits = provider.habitsForDates[normalizedDate] ?? [];
-      for (final habit in habits) {
-        activeHours.add(habit.remindTime.hour);
-      }
-    }
-
-    if (activeHours.isEmpty) {
-      return List.generate(10, (i) => 9 + i);
-    }
-
-    final sorted = activeHours.toList()..sort();
-    return sorted;
-  }
-
-  Widget _buildTimeAxisViewport(List<int> activeHours) => ClipRect(
+  Widget _buildTimeAxisViewport() => ClipRect(
     child: IgnorePointer(
       child: Transform.translate(
         offset: Offset(0, -_timeContentScrollOffset),
         child: OverflowBox(
           minHeight: 0.0,
-          maxHeight: activeHours.length * 60.0,
+          maxHeight: 24 * 60.0,
           alignment: Alignment.topCenter,
-          child: TimeAxisColumn(
-            previewTime: _dragPreviewTime,
-            hours: activeHours,
-          ),
+          child: TimeAxisColumn(previewTime: _dragPreviewTime),
         ),
       ),
     ),
@@ -141,8 +109,6 @@ class _CalendarPageState extends State<CalendarPage> {
     final calendarPageProvider = Provider.of<CalendarPageProvider>(context);
     final config = calendarPageProvider.config;
     final selectedDate = calendarPageProvider.selectedDate;
-    final activeHours = _getActiveHours(calendarPageProvider);
-    final dynamicTimeAreaHeight = activeHours.length * 60.0;
 
     final colorTheme = context.theme;
 
@@ -311,28 +277,6 @@ class _CalendarPageState extends State<CalendarPage> {
                   onDateSelected: calendarPageProvider.setSelectedDate,
                   dayBuilder: _buildCalendarDay,
                 ),
-                GestureDetector(
-                  onTap: () {
-                    calendarPageProvider.updateConfig(
-                      isTimeFolded: !config.isTimeFolded,
-                    );
-                  },
-                  child: Container(
-                    height: 12,
-                    width: double.infinity,
-                    color: colorTheme.surface,
-                    child: Center(
-                      child: Container(
-                        width: 32,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: colorTheme.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
                 Expanded(
                   child: CalendarTaskListBottom(
                     selectedDate: selectedDate,
@@ -366,16 +310,15 @@ class _CalendarPageState extends State<CalendarPage> {
                     children: [
                       SizedBox(
                         width: _timeAxisWidth,
-                        child: _buildTimeAxisViewport(activeHours),
+                        child: _buildTimeAxisViewport(),
                       ),
                       const SizedBox(width: _timeAxisGap),
                       Expanded(
                         child: CalendarScrollableContent(
-                          timeAreaHeight: dynamicTimeAreaHeight,
+                          timeAreaHeight: 24 * 60.0,
                           onDragPreviewChanged: _handleDragPreviewChanged,
                           onScrollOffsetChanged:
                               _handleTimeContentScrollOffsetChanged,
-                          hours: activeHours,
                         ),
                       ),
                     ],

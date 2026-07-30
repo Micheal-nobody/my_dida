@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
@@ -17,13 +17,11 @@ class VirtualizedCalendarTimeArea extends StatefulWidget {
   const VirtualizedCalendarTimeArea({
     required this.onDragPreviewChanged,
     required this.timeAreaHeight,
-    this.hours,
     super.key,
   });
 
   final ValueChanged<DateTime?> onDragPreviewChanged;
   final double timeAreaHeight;
-  final List<int>? hours;
 
   @override
   State<VirtualizedCalendarTimeArea> createState() =>
@@ -38,10 +36,7 @@ class _VirtualizedCalendarTimeAreaState
   static const double _timedEntryHeight = 18.0;
   DateTime? _dragPreviewTime;
 
-  double get _hourHeight {
-    final activeHoursCount = widget.hours?.length ?? 24;
-    return widget.timeAreaHeight / activeHoursCount;
-  }
+  double get _hourHeight => widget.timeAreaHeight / 24;
 
   @override
   void dispose() {
@@ -55,7 +50,6 @@ class _VirtualizedCalendarTimeAreaState
   DateTime _calculateTimeFromPosition(
     Offset globalPosition,
     DateTime targetDate,
-    List<int> activeHours,
   ) {
     final renderBox =
         _containerKey.currentContext?.findRenderObject() as RenderBox?;
@@ -66,18 +60,17 @@ class _VirtualizedCalendarTimeAreaState
     final localPosition = renderBox.globalToLocal(globalPosition);
     final relativeY = localPosition.dy.clamp(0.0, widget.timeAreaHeight);
 
-    final totalActiveMinutes = activeHours.length * 60;
-    final mappedMinutes =
-        ((relativeY / widget.timeAreaHeight) * totalActiveMinutes).round();
+    const totalMinutes = 24 * 60;
+    final mappedMinutes = ((relativeY / widget.timeAreaHeight) * totalMinutes)
+        .round();
 
     final snappedMinutes =
         ((mappedMinutes / _snapGranularityMinutes).round() *
                 _snapGranularityMinutes)
-            .clamp(0, totalActiveMinutes - 1);
+            .clamp(0, totalMinutes - 1);
 
-    final hourIndex = (snappedMinutes ~/ 60).clamp(0, activeHours.length - 1);
+    final hour = snappedMinutes ~/ 60;
     final minute = snappedMinutes % 60;
-    final hour = activeHours[hourIndex];
 
     return DateTime(
       targetDate.year,
@@ -105,17 +98,9 @@ class _VirtualizedCalendarTimeAreaState
     return visibleDates[columnIndex];
   }
 
-  void _updateDragPreview(
-    Offset globalPosition,
-    List<DateTime> visibleDates,
-    List<int> activeHours,
-  ) {
+  void _updateDragPreview(Offset globalPosition, List<DateTime> visibleDates) {
     final targetDate = _calculateTargetDate(globalPosition, visibleDates);
-    final previewTime = _calculateTimeFromPosition(
-      globalPosition,
-      targetDate,
-      activeHours,
-    );
+    final previewTime = _calculateTimeFromPosition(globalPosition, targetDate);
     if (_dragPreviewTime == previewTime) {
       return;
     }
@@ -167,24 +152,20 @@ class _VirtualizedCalendarTimeAreaState
     return Selector<TaskProvider, List<Task>>(
       selector: (_, taskProvider) => taskProvider.tasks,
       builder: (context, _, child) {
-        final activeHours = widget.hours ?? List<int>.generate(24, (i) => i);
         double? previewLineTop;
         if (_dragPreviewTime != null) {
-          final hourIndex = activeHours.indexOf(_dragPreviewTime!.hour);
-          if (hourIndex != -1) {
-            final previewTop =
-                (hourIndex * _hourHeight) +
-                (_dragPreviewTime!.minute / 60) * _hourHeight;
-            previewLineTop = (previewTop - 1).clamp(
-              0.0,
-              widget.timeAreaHeight - 2,
-            );
-          }
+          final previewTop =
+              (_dragPreviewTime!.hour * _hourHeight) +
+              (_dragPreviewTime!.minute / 60) * _hourHeight;
+          previewLineTop = (previewTop - 1).clamp(
+            0.0,
+            widget.timeAreaHeight - 2,
+          );
         }
 
         return DragTarget<Task>(
           onMove: (details) {
-            _updateDragPreview(details.offset, visibleDates, activeHours);
+            _updateDragPreview(details.offset, visibleDates);
           },
           onLeave: (_) => _clearDragPreview(),
           onAcceptWithDetails: (details) async {
@@ -243,10 +224,9 @@ class _VirtualizedCalendarTimeAreaState
                 child: Stack(
                   children: [
                     Column(
-                      children: List.generate(activeHours.length, (index) {
-                        final actualHour = activeHours[index];
+                      children: List.generate(24, (hour) {
                         return _buildHourRow(
-                          actualHour,
+                          hour,
                           availableWidth,
                           visibleDates,
                           tasksForDates,

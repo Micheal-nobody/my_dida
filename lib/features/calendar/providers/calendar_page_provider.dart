@@ -121,7 +121,6 @@ class CalendarPageProvider extends ChangeNotifier {
     CalendarVisibleMode? visibleMode,
     List<int>? visibleChecklistIds,
     CalendarViewMode? viewMode,
-    bool? isTimeFolded,
   }) async {
     if (showCompletedTasks != null) {
       _config.showCompletedTasks = showCompletedTasks;
@@ -131,7 +130,9 @@ class CalendarPageProvider extends ChangeNotifier {
       _config.visibleChecklistIds = visibleChecklistIds;
     }
     if (viewMode != null) _config.viewMode = viewMode;
-    if (isTimeFolded != null) _config.isTimeFolded = isTimeFolded;
+
+    // 配置本身就是页面状态，不应等待后续数据投影完成才刷新 UI。
+    notifyListeners();
 
     await _isar.writeTxn(() async {
       await _isar.calendarPageConfigs.put(_config);

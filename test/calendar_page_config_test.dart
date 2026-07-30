@@ -8,6 +8,5 @@ void main() {
     expect(config.visibleMode, CalendarVisibleMode.all);
     expect(config.visibleChecklistIds, isEmpty);
     expect(config.viewMode, CalendarViewMode.threeDay);
-    expect(config.isTimeFolded, false);
   });
 }

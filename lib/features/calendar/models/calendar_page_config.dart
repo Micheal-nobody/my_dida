@@ -5,7 +5,7 @@ part 'calendar_page_config.g.dart';
 
 enum CalendarVisibleMode { all, custom }
 
-enum CalendarViewMode { month, week, agenda, threeDay }
+enum CalendarViewMode { month, week, threeDay }
 
 @Collection()
 class CalendarPageConfig extends BaseEntity {
@@ -14,7 +14,6 @@ class CalendarPageConfig extends BaseEntity {
     this.visibleMode = CalendarVisibleMode.all,
     this.visibleChecklistIds = const [],
     this.viewMode = CalendarViewMode.threeDay,
-    this.isTimeFolded = false,
   });
 
   bool showCompletedTasks;
@@ -23,5 +22,4 @@ class CalendarPageConfig extends BaseEntity {
   List<int> visibleChecklistIds;
   @Enumerated(EnumType.name)
   CalendarViewMode viewMode;
-  bool isTimeFolded;
 }

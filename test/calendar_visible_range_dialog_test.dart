@@ -20,7 +20,6 @@ class FakeCalendarPageProvider extends ChangeNotifier
     CalendarVisibleMode? visibleMode,
     List<int>? visibleChecklistIds,
     CalendarViewMode? viewMode,
-    bool? isTimeFolded,
   }) async {
     if (showCompletedTasks != null) {
       config.showCompletedTasks = showCompletedTasks;
@@ -30,7 +29,6 @@ class FakeCalendarPageProvider extends ChangeNotifier
       config.visibleChecklistIds = visibleChecklistIds;
     }
     if (viewMode != null) config.viewMode = viewMode;
-    if (isTimeFolded != null) config.isTimeFolded = isTimeFolded;
     notifyListeners();
   }
 

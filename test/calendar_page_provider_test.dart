@@ -43,7 +43,6 @@ void main() {
       expect(provider.config.visibleMode, CalendarVisibleMode.all);
       expect(provider.config.visibleChecklistIds, isEmpty);
       expect(provider.config.viewMode, CalendarViewMode.threeDay);
-      expect(provider.config.isTimeFolded, false);
     });
 
     test('Should update config and persist it in Isar', () async {
@@ -55,14 +54,12 @@ void main() {
         visibleMode: CalendarVisibleMode.custom,
         visibleChecklistIds: [1, 2, 3],
         viewMode: CalendarViewMode.week,
-        isTimeFolded: true,
       );
 
       expect(provider.config.showCompletedTasks, false);
       expect(provider.config.visibleMode, CalendarVisibleMode.custom);
       expect(provider.config.visibleChecklistIds, [1, 2, 3]);
       expect(provider.config.viewMode, CalendarViewMode.week);
-      expect(provider.config.isTimeFolded, true);
 
       // Verify it's persisted in the database
       final persisted = await isar.calendarPageConfigs.where().findFirst();
@@ -71,7 +68,18 @@ void main() {
       expect(persisted.visibleMode, CalendarVisibleMode.custom);
       expect(persisted.visibleChecklistIds, [1, 2, 3]);
       expect(persisted.viewMode, CalendarViewMode.week);
-      expect(persisted.isTimeFolded, true);
+    });
+
+    test('切换到月视图时应立即通知页面刷新', () async {
+      final provider = CalendarPageProvider();
+      await Future.delayed(const Duration(milliseconds: 100));
+      var notificationCount = 0;
+      provider.addListener(() => notificationCount++);
+
+      await provider.updateConfig(viewMode: CalendarViewMode.month);
+
+      expect(provider.config.viewMode, CalendarViewMode.month);
+      expect(notificationCount, 1);
     });
   });
 }

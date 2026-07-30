@@ -38,7 +38,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
     final colorTheme = context.theme;
 
     return Drawer(
-      backgroundColor: colorTheme.background,
       child: SafeArea(
         child: Column(
           children: [

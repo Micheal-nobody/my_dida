@@ -12,7 +12,6 @@ class TimeAxisColumn extends StatelessWidget {
     this.labelColor,
     this.labelStyle,
     this.previewTime,
-    this.hours,
   });
 
   final double width;
@@ -23,7 +22,6 @@ class TimeAxisColumn extends StatelessWidget {
   final Color? labelColor;
   final TextStyle? labelStyle;
   final DateTime? previewTime;
-  final List<int>? hours;
 
   String _formatPreviewTime(DateTime time) {
     final hour = time.hour.toString().padLeft(2, '0');
@@ -35,16 +33,13 @@ class TimeAxisColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorTheme = context.theme;
     final activeHighlightColor = highlightColor ?? colorTheme.primary;
-    final activeHours =
-        hours ?? List<int>.generate(hourCount, (index) => index);
-    final labels = activeHours
-        .map((h) => h.toString().padLeft(2, '0'))
-        .toList();
-    final totalHeight = hourHeight * activeHours.length;
+    final hours = List<int>.generate(hourCount, (index) => index);
+    final labels = hours.map((h) => h.toString().padLeft(2, '0')).toList();
+    final totalHeight = hourHeight * hours.length;
 
     double? previewTop;
     if (previewTime != null) {
-      final hourIndex = activeHours.indexOf(previewTime!.hour);
+      final hourIndex = hours.indexOf(previewTime!.hour);
       if (hourIndex != -1) {
         previewTop =
             (hourIndex * hourHeight) + (previewTime!.minute / 60) * hourHeight;
@@ -70,7 +65,7 @@ class TimeAxisColumn extends StatelessWidget {
             children: labels.asMap().entries.map((entry) {
               final idx = entry.key;
               final time = entry.value;
-              final hour = activeHours[idx];
+              final hour = hours[idx];
               final isHighlighted = highlightedHours.contains(hour);
 
               return Container(

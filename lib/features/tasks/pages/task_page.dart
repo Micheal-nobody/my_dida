@@ -149,7 +149,7 @@ class _TaskPageState extends State<TaskPage> {
 
           if (!currentChecklist.isSmartList &&
               currentChecklist.viewMode == ChecklistViewMode.kanban) {
-            return BoardView(
+            return KanbanView(
               groups: physicalGroups,
               currentChecklist: currentChecklist,
             );

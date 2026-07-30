@@ -8,14 +8,12 @@ class CalendarScrollableContent extends StatefulWidget {
     required this.timeAreaHeight,
     this.onDragPreviewChanged,
     this.onScrollOffsetChanged,
-    this.hours,
     super.key,
   });
 
   final double timeAreaHeight;
   final ValueChanged<DateTime?>? onDragPreviewChanged;
   final ValueChanged<double>? onScrollOffsetChanged;
-  final List<int>? hours;
 
   @override
   State<CalendarScrollableContent> createState() =>
@@ -83,7 +81,6 @@ class _CalendarScrollableContentState extends State<CalendarScrollableContent> {
                           onDragPreviewChanged:
                               widget.onDragPreviewChanged ?? (_) {},
                           timeAreaHeight: widget.timeAreaHeight,
-                          hours: widget.hours,
                         ),
                       ),
                     ],

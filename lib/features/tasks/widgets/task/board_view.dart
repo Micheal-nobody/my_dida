@@ -6,8 +6,8 @@ import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
-class BoardView extends StatefulWidget {
-  const BoardView({
+class KanbanView extends StatefulWidget {
+  const KanbanView({
     required this.groups,
     required this.currentChecklist,
     super.key,
@@ -16,10 +16,10 @@ class BoardView extends StatefulWidget {
   final ChecklistVO currentChecklist;
 
   @override
-  State<BoardView> createState() => _BoardViewState();
+  State<KanbanView> createState() => _KanbanViewState();
 }
 
-class _BoardViewState extends State<BoardView> {
+class _KanbanViewState extends State<KanbanView> {
   final PageController _controller = PageController();
   int _page = 0;
   DateTime _lastEdgeSwitch = DateTime.fromMillisecondsSinceEpoch(0);
