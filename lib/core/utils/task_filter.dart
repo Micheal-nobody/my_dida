@@ -86,13 +86,13 @@ class TaskFilter {
       grouped['无日期'] = [];
 
       for (final t in tasks) {
-        if (t.startTime == null) {
+        if (t.scheduleAnchor == null) {
           grouped['无日期']!.add(t);
         } else {
           final date = DateTime(
-            t.startTime!.year,
-            t.startTime!.month,
-            t.startTime!.day,
+            t.scheduleAnchor!.year,
+            t.scheduleAnchor!.month,
+            t.scheduleAnchor!.day,
           );
           if (date.isBefore(today)) {
             if (!t.isDone) {

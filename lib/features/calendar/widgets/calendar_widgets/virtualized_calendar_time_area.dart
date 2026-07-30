@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/di/locator.dart';
+import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -189,11 +193,38 @@ class _VirtualizedCalendarTimeAreaState
                 context,
                 listen: false,
               );
-              await taskProvider.updateStartTime(
-                details.data,
-                _dragPreviewTime,
-                isAllDay: false,
+              final task = details.data;
+              final old = TaskSchedule.fromTask(task);
+              final nextTime = task.time.scheduleKind == TaskScheduleKind.range
+                  ? TaskTime(
+                      startTime: _dragPreviewTime,
+                      endTime: _dragPreviewTime!.add(
+                        task.time.endTime!.difference(task.time.startTime!),
+                      ),
+                      timezone: task.time.timezone,
+                      isFloating: task.time.isFloating,
+                    )
+                  : TaskTime(
+                      endTime: _dragPreviewTime,
+                      timezone: task.time.timezone,
+                      isFloating: task.time.isFloating,
+                    );
+              final mutation = await taskProvider.applyTaskSchedule(
+                task,
+                old.copyWith(
+                  time: nextTime,
+                  notificationEnabled: task.isAllDay
+                      ? false
+                      : old.notificationEnabled,
+                  reminderOffsets: task.isAllDay
+                      ? const []
+                      : old.reminderOffsets,
+                  allDayReminders: const [],
+                ),
               );
+              for (final warning in mutation.warnings) {
+                getIt<AppMessageService>().showWarning(warning.message);
+              }
             }
             _clearDragPreview();
           },
@@ -289,10 +320,10 @@ class _VirtualizedCalendarTimeAreaState
     final habitsForDate = habitsForDates[date] ?? [];
 
     final tasksForHour = tasksForDate.where((task) {
-      if (task.startTime == null || task.isAllDay) {
+      if (task.scheduleAnchor == null || task.isAllDay) {
         return false;
       }
-      return task.startTime!.hour == hourIndex;
+      return task.scheduleAnchor!.hour == hourIndex;
     }).toList();
 
     final habitsForHour = habitsForDate

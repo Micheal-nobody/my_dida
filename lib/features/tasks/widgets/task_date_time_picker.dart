@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
+import 'package:my_dida/core/di/locator.dart';
+import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task_schedule_editor.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
@@ -20,14 +23,19 @@ class TaskDateTimePicker {
     final taskProvider = context.read<TaskProvider>();
     final result = await TaskScheduleEditor.show(context, task: task);
     if (result == null) return;
-    await taskProvider.updateTaskSchedule(
+    final mutation = await taskProvider.applyTaskSchedule(
       task,
-      time: result.time,
-      repeat: result.repeat,
-      notificationEnabled: result.notificationEnabled,
-      reminderOffsets: result.reminderOffsets,
-      allDayReminders: result.allDayReminders,
+      TaskSchedule(
+        time: result.time,
+        repeat: result.repeat,
+        notificationEnabled: result.notificationEnabled,
+        reminderOffsets: result.reminderOffsets,
+        allDayReminders: result.allDayReminders,
+      ),
     );
+    for (final warning in mutation.warnings) {
+      getIt<AppMessageService>().showWarning(warning.message);
+    }
     onUpdated?.call();
   }
 

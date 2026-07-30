@@ -311,7 +311,7 @@ class _SearchPageState extends State<SearchPage> {
 
         final task = _searchResults[index];
         final priorityColor = task.priority.color;
-        final dateStr = _getDateString(task.startTime);
+        final dateStr = _getDateString(task.scheduleAnchor);
 
         // 匹配特化：备注和子任务
         final notesSnippet = _getNotesSnippet(task.description, query);

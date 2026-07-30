@@ -1,15 +1,16 @@
 import 'package:my_dida/core/utils/rrule_util.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 
 /// Service class for assembling calendar-specific task visualization maps.
 class TaskCalendarProjectionService {
-  TaskCalendarProjectionService({TaskTimeDomain? timeDomain})
-    : _timeDomain = timeDomain ?? TaskTimeDomain();
+  TaskCalendarProjectionService({TaskScheduleDomain? scheduleDomain})
+    : _scheduleDomain = scheduleDomain ?? TaskScheduleDomain();
 
-  final TaskTimeDomain _timeDomain;
+  final TaskScheduleDomain _scheduleDomain;
   TaskCalendarViewData buildCalendarTaskViewData({
     required List<Task> tasks,
     required List<DateTime> visibleDates,
@@ -37,7 +38,7 @@ class TaskCalendarProjectionService {
         visibleDates.last.day,
       ).add(Duration(days: futureHorizonDays));
       for (final task in tasks) {
-        final point = _wallAnchor(task);
+        final point = _scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
         if (point == null) continue;
         final date = DateTime(point.year, point.month, point.day);
         if (!date.isBefore(first) && !date.isAfter(horizon))
@@ -57,7 +58,8 @@ class TaskCalendarProjectionService {
       allDayTasksForDates[normalizedDate] = tasksForDate.tasks
           .where(
             (task) =>
-                _shouldRenderInAllDaySection(task) && !_isCrossDayTask(task),
+                _shouldRenderInAllDaySection(task) &&
+                !_scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)),
           )
           .toList();
       crossDayTaskCountForDates[normalizedDate] = crossDayTasks
@@ -84,7 +86,7 @@ class TaskCalendarProjectionService {
       if (!task.rrule.isNone) {
         return false;
       }
-      final point = _wallAnchor(task);
+      final point = _scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
       if (point == null) {
         return false;
       }
@@ -94,7 +96,8 @@ class TaskCalendarProjectionService {
 
     final rruleTasksForDate = <Task>[];
     for (final task in tasks) {
-      final anchor = _wallAnchor(task);
+      final schedule = TaskSchedule.fromTask(task);
+      final anchor = _scheduleDomain.wallAnchor(schedule);
       if (task.rrule.isNone || anchor == null) {
         continue;
       }
@@ -110,35 +113,10 @@ class TaskCalendarProjectionService {
         continue;
       }
 
-      final instanceWall = DateTime.utc(
-        normalizedDate.year,
-        normalizedDate.month,
-        normalizedDate.day,
-        anchor.hour,
-        anchor.minute,
+      final instanceTime = _scheduleDomain.projectOccurrence(
+        schedule,
+        normalizedDate,
       );
-      final instanceAnchor = task.time.mode == TaskTimeMode.fixed
-          ? _timeDomain.resolveAutomaticOccurrence(
-              instanceWall,
-              task.time.timezone,
-            )
-          : instanceWall;
-      final instanceTime = task.time.scheduleKind == TaskScheduleKind.deadline
-          ? TaskTime(
-              endTime: instanceAnchor,
-              timezone: task.time.timezone,
-              isAllDay: task.isAllDay,
-              isFloating: task.time.isFloating,
-            )
-          : TaskTime(
-              startTime: instanceAnchor,
-              endTime: instanceAnchor.add(
-                task.time.endTime!.difference(task.time.startTime!),
-              ),
-              timezone: task.time.timezone,
-              isAllDay: task.isAllDay,
-              isFloating: task.time.isFloating,
-            );
       final instance = task.copyWith(time: instanceTime);
       rruleTasksForDate.add(instance);
     }
@@ -152,16 +130,16 @@ class TaskCalendarProjectionService {
     final timedNonRRuleTasks =
         combined.where((task) => task.rrule.isNone && !task.isAllDay).toList()
           ..sort(
-            (a, b) => (a.startTime ?? DateTime(0)).compareTo(
-              b.startTime ?? DateTime(0),
+            (a, b) => (a.scheduleAnchor ?? DateTime(0)).compareTo(
+              b.scheduleAnchor ?? DateTime(0),
             ),
           );
 
     final timedRRuleTasks =
         combined.where((task) => !task.rrule.isNone && !task.isAllDay).toList()
           ..sort(
-            (a, b) => (a.startTime ?? DateTime(0)).compareTo(
-              b.startTime ?? DateTime(0),
+            (a, b) => (a.scheduleAnchor ?? DateTime(0)).compareTo(
+              b.scheduleAnchor ?? DateTime(0),
             ),
           );
 
@@ -173,16 +151,6 @@ class TaskCalendarProjectionService {
       ],
       hasMoreRRule: timedRRuleTasks.length > limit,
     );
-  }
-
-  DateTime? _wallAnchor(Task task) {
-    final value = task.time.scheduleKind == TaskScheduleKind.range
-        ? task.time.startTime
-        : task.time.endTime;
-    if (value == null) return null;
-    return task.time.mode == TaskTimeMode.fixed
-        ? _timeDomain.utcToWall(value, task.time.timezone)
-        : value;
   }
 
   List<Task> _buildCrossDayTasks(
@@ -203,17 +171,17 @@ class TaskCalendarProjectionService {
         .where(
           (task) =>
               !task.isDone &&
-              _isCrossDayTask(task) &&
-              _doesTaskOverlapVisibleRange(
-                task,
+              _scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)) &&
+              _scheduleDomain.overlapsDateRange(
+                TaskSchedule.fromTask(task),
                 firstVisibleDate,
                 lastVisibleDate,
               ),
         )
         .toList()
       ..sort((a, b) {
-        final startComparison = (a.startTime ?? DateTime(0)).compareTo(
-          b.startTime ?? DateTime(0),
+        final startComparison = (a.scheduleAnchor ?? DateTime(0)).compareTo(
+          b.scheduleAnchor ?? DateTime(0),
         );
         if (startComparison != 0) {
           return startComparison;
@@ -230,50 +198,12 @@ class TaskCalendarProjectionService {
     return task.isAllDay;
   }
 
-  bool _isCrossDayTask(Task task) {
-    if (task.startTime == null || task.endTime == null) {
-      return false;
-    }
-
-    final startTime = task.startTime!;
-    final endTime = task.endTime!;
-    final sameDay =
-        startTime.year == endTime.year &&
-        startTime.month == endTime.month &&
-        startTime.day == endTime.day;
-    final isCrossDay = !sameDay && endTime.isAfter(startTime);
-    final isOver24Hours = endTime.difference(startTime).inHours > 24;
-    return isCrossDay || isOver24Hours;
-  }
-
-  bool _doesTaskOverlapVisibleRange(
-    Task task,
-    DateTime firstVisibleDate,
-    DateTime lastVisibleDate,
-  ) {
-    final startTime = task.startTime;
-    final endTime = task.endTime;
-    if (startTime == null || endTime == null) {
-      return false;
-    }
-
-    final startDate = DateTime(startTime.year, startTime.month, startTime.day);
-    final endDate = DateTime(endTime.year, endTime.month, endTime.day);
-    return !startDate.isAfter(lastVisibleDate) &&
-        !endDate.isBefore(firstVisibleDate);
-  }
-
   bool _doesCrossDayTaskOverlapDate(Task task, DateTime normalizedDate) {
-    final startTime = task.startTime;
-    final endTime = task.endTime;
-    if (startTime == null || endTime == null) {
-      return false;
-    }
-
-    final startDate = DateTime(startTime.year, startTime.month, startTime.day);
-    final endDate = DateTime(endTime.year, endTime.month, endTime.day);
-    return !normalizedDate.isBefore(startDate) &&
-        !normalizedDate.isAfter(endDate);
+    return _scheduleDomain.overlapsDateRange(
+      TaskSchedule.fromTask(task),
+      normalizedDate,
+      normalizedDate,
+    );
   }
 }
 

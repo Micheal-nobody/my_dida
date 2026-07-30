@@ -17,6 +17,7 @@ import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
 import 'noop_task_reminder_scheduler.dart';
 
 class TaskTestHarness {
@@ -74,6 +75,12 @@ class TaskTestHarness {
       ..registerSingleton<TaskReminderService>(
         TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
       )
+      ..registerSingleton<TaskScheduleManager>(
+        TaskScheduleManager(
+          taskRepository: getIt<TaskRepository>(),
+          taskReminderService: getIt<TaskReminderService>(),
+        ),
+      )
       ..registerSingleton<ActiveReminderManager>(
         ActiveReminderManager(
           taskRepository: getIt<TaskRepository>(),
@@ -87,6 +94,7 @@ class TaskTestHarness {
         TaskLifecycleManager(
           taskRepository: getIt<TaskRepository>(),
           taskReminderService: getIt<TaskReminderService>(),
+          taskScheduleManager: getIt<TaskScheduleManager>(),
           defaultTaskTimezone:
               defaultTaskTimezone ?? (() async => 'Asia/Shanghai'),
           checklistExists: (checklistId) async =>

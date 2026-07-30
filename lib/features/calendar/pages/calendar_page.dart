@@ -101,8 +101,8 @@ class _CalendarPageState extends State<CalendarPage> {
       final normalizedDate = DateTime(date.year, date.month, date.day);
       final tasks = provider.tasksForDates[normalizedDate] ?? [];
       for (final task in tasks) {
-        if (task.startTime != null && !task.isAllDay) {
-          activeHours.add(task.startTime!.hour);
+        if (task.scheduleAnchor != null && !task.isAllDay) {
+          activeHours.add(task.scheduleAnchor!.hour);
         }
       }
       final habits = provider.habitsForDates[normalizedDate] ?? [];

@@ -213,9 +213,9 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                 color: isSelected ? context.theme.selectedColor : Colors.black,
               ),
             ),
-            subtitle: task.startTime != null
+            subtitle: task.scheduleAnchor != null
                 ? Text(
-                    _formatDateTime(task.startTime!),
+                    _formatDateTime(task.scheduleAnchor!),
                     style: TextStyle(
                       color: isSelected
                           ? context.theme.selectedColor

@@ -64,13 +64,13 @@ class TaskRemindDialog extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           // Time
-          if (task.startTime != null)
+          if (task.scheduleAnchor != null)
             Row(
               children: [
                 const Icon(Icons.access_time, size: 16, color: Colors.grey),
                 const SizedBox(width: 4),
                 Text(
-                  '时间: ${TimeFormatter.formatTaskDate(task.startTime, now: now)}',
+                  '时间: ${TimeFormatter.formatTaskDate(task.scheduleAnchor, now: now)}',
                   style: const TextStyle(color: Colors.grey, fontSize: 14),
                 ),
               ],

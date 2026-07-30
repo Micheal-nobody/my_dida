@@ -220,13 +220,14 @@ class Task extends RevertibleEntity {
       completedAt = value ? (completedAt ?? DateTime.now().toUtc()) : null;
   @ignore
   bool get isAllDay => time.isAllDay;
-  set isAllDay(bool value) => time.isAllDay = value;
   @ignore
-  DateTime? get startTime => time.startTime ?? time.endTime;
-  set startTime(DateTime? value) => time.startTime = value;
+  DateTime? get startTime => time.startTime;
   @ignore
   DateTime? get endTime => time.endTime;
-  set endTime(DateTime? value) => time.endTime = value;
+  @ignore
+  DateTime? get scheduleAnchor => time.scheduleKind == TaskScheduleKind.range
+      ? time.startTime
+      : time.endTime;
   @ignore
   RepeatPattern get rrule => RepeatPattern.parse(rruleString);
   set rrule(RepeatPattern pattern) =>

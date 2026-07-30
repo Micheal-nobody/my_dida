@@ -106,7 +106,7 @@ class TaskCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             TimeFormatter.formatTaskDate(
-                              task.startTime,
+                              task.scheduleAnchor,
                               now: now,
                             ),
                             style: TextStyle(

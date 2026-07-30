@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import '../test_support/task_test_harness.dart';
@@ -40,7 +41,7 @@ void main() {
     );
   });
 
-  test('时间编辑保留真实事件字段，提醒失败时恢复完整旧排期', () async {
+  test('时间编辑保留真实事件字段，提醒失败时保存排期并返回警告', () async {
     final scheduler = _FailingScheduler();
     final harness = await TaskTestHarness.create(
       taskReminderScheduler: scheduler,
@@ -63,9 +64,9 @@ void main() {
     );
     final createdAt = original.createdAt;
     scheduler.fail = true;
-    await expectLater(
-      provider.updateTaskSchedule(
-        original,
+    final result = await provider.applyTaskSchedule(
+      original,
+      TaskSchedule(
         time: TaskTime(
           endTime: DateTime.utc(2026, 9, 1, 9),
           timezone: 'America/New_York',
@@ -74,12 +75,12 @@ void main() {
         notificationEnabled: true,
         reminderOffsets: const [5],
       ),
-      throwsA(isA<Exception>()),
     );
+    expect(result.hasWarnings, isTrue);
     final reloaded = (await harness.taskRepository.selectById(original.id))!;
-    expect(reloaded.time.timezone, 'Europe/Berlin');
-    expect(reloaded.time.endTime!.toUtc(), DateTime.utc(2026, 8, 1, 9));
-    expect(reloaded.reminderOffsets, [10]);
+    expect(reloaded.time.timezone, 'America/New_York');
+    expect(reloaded.time.endTime!.toUtc(), DateTime.utc(2026, 9, 1, 9));
+    expect(reloaded.reminderOffsets, [5]);
     expect(reloaded.createdAt.toUtc(), createdAt.toUtc());
     expect(reloaded.completedAt!.toUtc(), completedAt);
   });

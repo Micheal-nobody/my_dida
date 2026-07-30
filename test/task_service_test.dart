@@ -3,6 +3,8 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
@@ -155,7 +157,12 @@ void main() {
           ),
         );
 
-        await provider.updateTaskReminder(task, enabled: false);
+        await provider.applyTaskSchedule(
+          task,
+          TaskSchedule.fromTask(
+            task,
+          ).copyWith(notificationEnabled: false, reminderOffsets: const []),
+        );
 
         final reloaded = await harness.taskRepository.selectById(task.id);
         expect(reloaded?.notificationEnabled, isFalse);
@@ -186,10 +193,9 @@ void main() {
       expect(scheduler.scheduledPlans[2].notificationId, task.id * 10 + 2);
 
       // Update task reminder with new list of offsets
-      await provider.updateTaskReminder(
+      await provider.applyTaskSchedule(
         task,
-        enabled: true,
-        reminderOffsets: [30, 60],
+        TaskSchedule.fromTask(task).copyWith(reminderOffsets: [30, 60]),
       );
 
       final reloaded = await harness.taskRepository.selectById(task.id);
@@ -214,7 +220,10 @@ void main() {
           ),
         );
 
-        await provider.clearTaskSchedule(task);
+        await provider.applyTaskSchedule(
+          task,
+          TaskSchedule.unscheduled(timezone: task.time.timezone),
+        );
 
         final reloaded = await harness.taskRepository.selectById(task.id);
         expect(reloaded?.startTime, isNull);
@@ -288,19 +297,16 @@ void main() {
         timeInfo.notificationEnabled = true;
         timeInfo.reminderOffsets = [15, 30];
 
-        // Call showForTask's database-updating part manually through provider commands as showForTask does,
-        // but since showForTask has context dependencies, we test the operations it invokes:
-        // UpdateTimeRange, UpdateTaskReminder, and UpdateRRule.
-        await provider.updateTimeRange(
+        await provider.applyTaskSchedule(
           task,
-          timeInfo.getFinalStartTime(),
-          timeInfo.getFinalEndTime(),
-          isAllDay: timeInfo.isAllDay,
-        );
-        await provider.updateTaskReminder(
-          task,
-          enabled: timeInfo.notificationEnabled,
-          reminderOffsets: timeInfo.reminderOffsets,
+          TaskSchedule(
+            time: TaskTime(
+              endTime: task.time.endTime,
+              timezone: task.time.timezone,
+            ),
+            notificationEnabled: timeInfo.notificationEnabled,
+            reminderOffsets: timeInfo.reminderOffsets,
+          ),
         );
 
         final reloaded = await harness.taskRepository.selectById(task.id);

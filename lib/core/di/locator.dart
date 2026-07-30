@@ -36,6 +36,7 @@ import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
 import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
@@ -82,6 +83,12 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerSingleton<TaskReminderService>(
       TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
     )
+    ..registerSingleton<TaskScheduleManager>(
+      TaskScheduleManager(
+        taskRepository: getIt<TaskRepository>(),
+        taskReminderService: getIt<TaskReminderService>(),
+      ),
+    )
     ..registerSingleton<ActiveReminderManager>(
       ActiveReminderManager(
         taskRepository: getIt<TaskRepository>(),
@@ -100,6 +107,7 @@ Future<void> setupLocator(AppConfig config) async {
       TaskLifecycleManager(
         taskRepository: getIt<TaskRepository>(),
         taskReminderService: getIt<TaskReminderService>(),
+        taskScheduleManager: getIt<TaskScheduleManager>(),
         defaultTaskTimezone:
             getIt<SidebarConfigProvider>().resolveDefaultTaskTimezone,
         checklistExists: (checklistId) async =>

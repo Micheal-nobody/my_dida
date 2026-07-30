@@ -23,8 +23,6 @@ import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
-//TODO: 根据 Dida 导出的数据确定项目缺少的功能
-
 final GoRouter goRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   // 初始路由
@@ -118,33 +116,33 @@ final GoRouter goRouter = GoRouter(
                   icon: DynamicCalendarIcon(),
                   label: '日历',
                 ),
+                const BottomNavigationBarItem(
+                  label: '习惯',
+                  icon: Icon(Icons.star),
+                ),
                 BottomNavigationBarItem(
-                  label: '专注',
                   icon: isRunning
                       ? Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                value: tomatoProvider.totalDuration > 0
-                                    ? tomatoProvider.duration /
-                                          tomatoProvider.totalDuration
-                                    : 1.0,
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  context.theme.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          value: tomatoProvider.totalDuration > 0
+                              ? tomatoProvider.duration /
+                              tomatoProvider.totalDuration
+                              : 1.0,
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            context.theme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
                       : const Icon(Icons.timer_outlined),
-                ),
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.history),
-                  label: '历史',
+                  label: '专注',
                 ),
               ],
             );

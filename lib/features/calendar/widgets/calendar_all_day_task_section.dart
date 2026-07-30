@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/di/locator.dart';
+import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -176,11 +180,38 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                 targetDate.month,
                 targetDate.day,
               );
-              await taskProvider.updateStartTime(
-                details.data,
-                newTime,
-                isAllDay: true,
+              final task = details.data;
+              final old = TaskSchedule.fromTask(task);
+              final nextTime = task.time.scheduleKind == TaskScheduleKind.range
+                  ? TaskTime(
+                      startTime: newTime,
+                      endTime: newTime.add(
+                        task.time.endTime!.difference(task.time.startTime!),
+                      ),
+                      timezone: task.time.timezone,
+                      isAllDay: true,
+                    )
+                  : TaskTime(
+                      endTime: newTime,
+                      timezone: task.time.timezone,
+                      isAllDay: true,
+                    );
+              final mutation = await taskProvider.applyTaskSchedule(
+                task,
+                old.copyWith(
+                  time: nextTime,
+                  notificationEnabled: task.isAllDay
+                      ? old.notificationEnabled
+                      : false,
+                  reminderOffsets: const [],
+                  allDayReminders: task.isAllDay
+                      ? old.allDayReminders
+                      : const [],
+                ),
               );
+              for (final warning in mutation.warnings) {
+                getIt<AppMessageService>().showWarning(warning.message);
+              }
             },
             onWillAcceptWithDetails: (details) => true,
             builder: (context, candidateData, rejectedData) {

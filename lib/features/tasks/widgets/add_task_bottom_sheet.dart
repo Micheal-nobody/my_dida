@@ -7,6 +7,7 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -295,7 +296,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     logger.i('newTask == $newTask');
 
-    await context.read<TaskProvider>().addTask(newTask);
+    await context.read<TaskProvider>().addTask(
+      newTask,
+      schedule: TaskSchedule.fromTask(newTask),
+    );
 
     if (context.mounted) {
       Navigator.pop(context);
@@ -409,8 +413,18 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     if (scheduleResult == null) {
       newTask
-        ..startTime = finalStart
-        ..endTime = finalEnd
+        ..time = finalStart != null && finalEnd == null
+            ? TaskTime(
+                endTime: finalStart,
+                timezone: newTask.time.timezone,
+                isAllDay: dateTimePickerValue.isAllDay,
+              )
+            : TaskTime(
+                startTime: finalStart,
+                endTime: finalEnd,
+                timezone: newTask.time.timezone,
+                isAllDay: dateTimePickerValue.isAllDay,
+              )
         ..rrule = dateTimePickerValue.rrule
         ..notificationEnabled = notificationEnabled
         ..reminderOffsets = reminderOffsets

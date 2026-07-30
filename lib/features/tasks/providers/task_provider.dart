@@ -11,11 +11,9 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
@@ -87,10 +85,10 @@ enum TaskSortBy {
         return (a, b) {
           final pinResult = pinSort(a, b);
           if (pinResult != 0) return pinResult;
-          if (a.startTime == null && b.startTime == null) return 0;
-          if (a.startTime == null) return 1;
-          if (b.startTime == null) return -1;
-          return a.startTime!.compareTo(b.startTime!);
+          if (a.scheduleAnchor == null && b.scheduleAnchor == null) return 0;
+          if (a.scheduleAnchor == null) return 1;
+          if (b.scheduleAnchor == null) return -1;
+          return a.scheduleAnchor!.compareTo(b.scheduleAnchor!);
         };
       case TaskSortBy.priority:
         return (a, b) {
@@ -468,9 +466,9 @@ class TaskProvider with ChangeNotifier {
   // 写入方法 (完全委派给 TaskService 处理，随后刷新本地状态与缓存)
   // ==================================================================
 
-  Future<Task> addTask(Task newTask) async {
+  Future<Task> addTask(Task newTask, {TaskSchedule? schedule}) async {
     _cachedGlobalTags = null;
-    return _taskLifecycleManager.addTask(newTask);
+    return _taskLifecycleManager.addTask(newTask, schedule: schedule);
   }
 
   Future<void> updateTaskIsDone(Task task, bool value) async {
@@ -515,81 +513,10 @@ class TaskProvider with ChangeNotifier {
     await moveTreeToChecklist(task, newChecklistId);
   }
 
-  Future<void> updateStartTime(
+  Future<TaskMutationResult> applyTaskSchedule(
     Task task,
-    DateTime? newStartTime, {
-    bool? isAllDay,
-  }) async {
-    await _taskLifecycleManager.updateStartTime(
-      task,
-      newStartTime,
-      isAllDay: isAllDay,
-    );
-  }
-
-  Future<void> updateEndTime(
-    Task task,
-    DateTime? newEndTime, {
-    bool? isAllDay,
-  }) async {
-    await _taskLifecycleManager.updateEndTime(
-      task,
-      newEndTime,
-      isAllDay: isAllDay,
-    );
-  }
-
-  Future<void> updateTimeRange(
-    Task task,
-    DateTime? newStartTime,
-    DateTime? newEndTime, {
-    bool? isAllDay,
-  }) async {
-    await _taskLifecycleManager.updateTimeRange(
-      task,
-      newStartTime,
-      newEndTime,
-      isAllDay: isAllDay,
-    );
-  }
-
-  Future<void> updateTaskSchedule(
-    Task task, {
-    required TaskTime time,
-    required RepeatPattern repeat,
-    required bool notificationEnabled,
-    List<int> reminderOffsets = const [],
-    List<AllDayReminder> allDayReminders = const [],
-  }) => _taskLifecycleManager.updateTaskSchedule(
-    task,
-    time: time,
-    repeat: repeat,
-    notificationEnabled: notificationEnabled,
-    reminderOffsets: reminderOffsets,
-    allDayReminders: allDayReminders,
-  );
-
-  Future<void> clearTaskSchedule(Task task) async {
-    await _taskLifecycleManager.clearTaskSchedule(task);
-  }
-
-  Future<void> updateRRule(Task task, RepeatPattern? rrule) async {
-    await _taskLifecycleManager.updateRRule(task, rrule);
-  }
-
-  Future<void> updateTaskReminder(
-    Task task, {
-    required bool enabled,
-    int? offsetMinutes,
-    List<int>? reminderOffsets,
-  }) async {
-    await _taskLifecycleManager.updateTaskReminder(
-      task,
-      enabled: enabled,
-      offsetMinutes: offsetMinutes,
-      reminderOffsets: reminderOffsets,
-    );
-  }
+    TaskSchedule schedule,
+  ) => _taskLifecycleManager.applyTaskSchedule(task, schedule);
 
   Future<List<Task>> searchIncompleteTasks(String query) async {
     final allTasks = await _taskRepository.getAllData();
