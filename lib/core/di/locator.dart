@@ -13,6 +13,7 @@ import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
+import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
 import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
@@ -27,6 +28,7 @@ import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_message_service.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/flutter_local_task_reminder_scheduler.dart';
+import 'package:my_dida/features/tasks/services/isar_checklist_column_membership_adapter.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
@@ -113,8 +115,13 @@ Future<void> setupLocator(AppConfig config) async {
         messageService: getIt<AppMessageService>(),
       ),
     )
+    ..registerSingleton<ChecklistColumnMembershipPort>(
+      IsarChecklistColumnMembershipAdapter(),
+    )
     ..registerSingleton<ChecklistOrganizationManager>(
-      ChecklistOrganizationManager(),
+      ChecklistOrganizationManager(
+        columnMembershipPort: getIt<ChecklistColumnMembershipPort>(),
+      ),
     )
     ..registerSingleton<TomatoEngine>(TomatoEngineImpl())
     ..registerSingleton<DataTransferService>(DataTransferService());

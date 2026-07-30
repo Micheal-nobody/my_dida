@@ -153,7 +153,7 @@ void main() {
 
       expect(counts[-1], 1); // Today
       expect(counts[-2], 1); // Tomorrow
-      expect(counts[1], 2); // Inbox (since both are checklistId = 1)
+      expect(counts.containsKey(1), isFalse); // 收集箱是物理清单，不属于智能清单计数
       expect(counts[-4], 2); // All
 
       // Toggle done on Today Task

@@ -40,17 +40,81 @@ class ChecklistProvider extends ChangeNotifier {
 
   bool get canUndoOrganizationChange => _organizationManager.canUndo;
 
+  List<Checklist> get configurableChecklists =>
+      List.unmodifiable(physicalChecklists);
+
+  Checklist? get inboxChecklist => physicalChecklists
+      .where((item) => item.role == ChecklistRole.inbox)
+      .firstOrNull;
+
+  List<Checklist> get rootChecklists => List.unmodifiable(
+    physicalChecklists.where(
+      (item) => item.role != ChecklistRole.inbox && item.folderId == null,
+    ),
+  );
+
+  List<Checklist> checklistsInFolder(int folderId) => List.unmodifiable(
+    physicalChecklists.where((item) => item.folderId == folderId),
+  );
+
+  int checklistPosition(Checklist checklist) => _sortableSiblings(
+    checklist.folderId,
+  ).indexWhere((item) => item.id == checklist.id);
+
+  int checklistSiblingCount(Checklist checklist) =>
+      _sortableSiblings(checklist.folderId).length;
+
+  Future<void> moveChecklistByOffset(Checklist checklist, int offset) async {
+    final siblings = _sortableSiblings(checklist.folderId);
+    final index = siblings.indexWhere((item) => item.id == checklist.id);
+    final target = index + offset;
+    if (index < 0 || target < 0 || target >= siblings.length) return;
+    final ids = siblings.map((item) => item.id).toList();
+    final id = ids.removeAt(index);
+    ids.insert(target, id);
+    await reorderChecklists(checklist.folderId, ids);
+  }
+
+  List<Checklist> _sortableSiblings(int? folderId) => physicalChecklists
+      .where(
+        (item) => item.role != ChecklistRole.inbox && item.folderId == folderId,
+      )
+      .toList();
+
   /// 获取所有的收藏夹
   Future<void> loadAllChecklistes() async {
     final checklistes = await _checkListRepository.getAllData();
-    physicalChecklists = checklistes;
     folders = await _organizationManager.getFolders();
+    physicalChecklists = orderPhysicalChecklists(checklistes, folders);
 
     allCheckLists = [
-      for (final checklist in checklistes) convertToVO(checklist),
+      for (final checklist in physicalChecklists) convertToVO(checklist),
     ];
 
     notifyListeners();
+  }
+
+  static List<Checklist> orderPhysicalChecklists(
+    Iterable<Checklist> checklists,
+    List<ChecklistFolder> folders,
+  ) {
+    final folderOrder = {
+      for (var index = 0; index < folders.length; index++)
+        folders[index].id: index,
+    };
+    return checklists.toList()..sort((a, b) {
+      if (a.role != b.role) {
+        return a.role == ChecklistRole.inbox ? -1 : 1;
+      }
+      if (a.folderId == null && b.folderId != null) return -1;
+      if (a.folderId != null && b.folderId == null) return 1;
+      if (a.folderId != b.folderId) {
+        return (folderOrder[a.folderId] ?? 0).compareTo(
+          folderOrder[b.folderId] ?? 0,
+        );
+      }
+      return a.sortOrder.compareTo(b.sortOrder);
+    });
   }
 
   //region 看起来不是很有用的convert
@@ -62,6 +126,7 @@ class ChecklistProvider extends ChangeNotifier {
     id: entity.id,
     name: entity.name,
     color: Color(entity.colorValue),
+    role: entity.role,
   );
 
   //endregion
@@ -120,6 +185,16 @@ class ChecklistProvider extends ChangeNotifier {
     await loadAllChecklistes();
   }
 
+  Future<void> moveFolderByOffset(ChecklistFolder folder, int offset) async {
+    final index = folders.indexWhere((item) => item.id == folder.id);
+    final target = index + offset;
+    if (index < 0 || target < 0 || target >= folders.length) return;
+    final ids = folders.map((item) => item.id).toList();
+    final id = ids.removeAt(index);
+    ids.insert(target, id);
+    await reorderFolders(ids);
+  }
+
   Future<void> moveChecklist(int checklistId, int? folderId) async {
     await _organizationManager.moveChecklist(checklistId, folderId);
     await loadAllChecklistes();
@@ -148,6 +223,21 @@ class ChecklistProvider extends ChangeNotifier {
   Future<void> reorderColumns(int checklistId, List<int> ids) async {
     await _organizationManager.reorderColumns(checklistId, ids);
     notifyListeners();
+  }
+
+  Future<void> moveColumnByOffset(
+    int checklistId,
+    List<ChecklistColumn> columns,
+    ChecklistColumn column,
+    int offset,
+  ) async {
+    final index = columns.indexWhere((item) => item.id == column.id);
+    final target = index + offset;
+    if (index < 0 || target < 0 || target >= columns.length) return;
+    final ids = columns.map((item) => item.id).toList();
+    final id = ids.removeAt(index);
+    ids.insert(target, id);
+    await reorderColumns(checklistId, ids);
   }
 
   Future<void> updateChecklistSettings(

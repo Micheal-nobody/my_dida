@@ -339,8 +339,6 @@ class TaskProvider with ChangeNotifier {
         .getTomorrowTasksCount();
     counts[AppConstants.nextSevenDaysCheckList.id] = await _taskRepository
         .getNext7DaysTasksCount();
-    counts[AppConstants.defaultCheckList.id] = await _taskRepository
-        .getInboxTasksCount();
     counts[AppConstants.allCheckList.id] = await _taskRepository
         .getAllIncompleteTasksCount();
     counts[AppConstants.completedCheckList.id] = await _taskRepository

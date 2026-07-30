@@ -330,9 +330,6 @@ class TaskRepository extends BaseRepository<Task> {
     return getTasksCount(start: range.start, end: range.end, isDone: false);
   }
 
-  Future<int> getInboxTasksCount() async =>
-      getTasksCount(checklistId: 1, isDone: false);
-
   Future<int> getAllIncompleteTasksCount() async =>
       getTasksCount(isDone: false);
 

@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ChecklistVO {
 
- Id get id; String get name; Color get color;
+ Id get id; String get name; Color get color; ChecklistRole get role;
 /// Create a copy of ChecklistVO
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $ChecklistVOCopyWith<ChecklistVO> get copyWith => _$ChecklistVOCopyWithImpl<Chec
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChecklistVO&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.color, color) || other.color == color));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChecklistVO&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.color, color) || other.color == color)&&(identical(other.role, role) || other.role == role));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,color);
+int get hashCode => Object.hash(runtimeType,id,name,color,role);
 
 @override
 String toString() {
-  return 'ChecklistVO(id: $id, name: $name, color: $color)';
+  return 'ChecklistVO(id: $id, name: $name, color: $color, role: $role)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $ChecklistVOCopyWith<$Res>  {
   factory $ChecklistVOCopyWith(ChecklistVO value, $Res Function(ChecklistVO) _then) = _$ChecklistVOCopyWithImpl;
 @useResult
 $Res call({
- Id id, String name, Color color
+ Id id, String name, Color color, ChecklistRole role
 });
 
 
@@ -62,12 +62,13 @@ class _$ChecklistVOCopyWithImpl<$Res>
 
 /// Create a copy of ChecklistVO
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? color = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? color = null,Object? role = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as Id,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
-as Color,
+as Color,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as ChecklistRole,
   ));
 }
 
@@ -152,10 +153,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Id id,  String name,  Color color)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Id id,  String name,  Color color,  ChecklistRole role)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ChecklistVO() when $default != null:
-return $default(_that.id,_that.name,_that.color);case _:
+return $default(_that.id,_that.name,_that.color,_that.role);case _:
   return orElse();
 
 }
@@ -173,10 +174,10 @@ return $default(_that.id,_that.name,_that.color);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Id id,  String name,  Color color)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Id id,  String name,  Color color,  ChecklistRole role)  $default,) {final _that = this;
 switch (_that) {
 case _ChecklistVO():
-return $default(_that.id,_that.name,_that.color);case _:
+return $default(_that.id,_that.name,_that.color,_that.role);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -193,10 +194,10 @@ return $default(_that.id,_that.name,_that.color);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Id id,  String name,  Color color)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Id id,  String name,  Color color,  ChecklistRole role)?  $default,) {final _that = this;
 switch (_that) {
 case _ChecklistVO() when $default != null:
-return $default(_that.id,_that.name,_that.color);case _:
+return $default(_that.id,_that.name,_that.color,_that.role);case _:
   return null;
 
 }
@@ -208,12 +209,13 @@ return $default(_that.id,_that.name,_that.color);case _:
 
 
 class _ChecklistVO extends ChecklistVO {
-  const _ChecklistVO({required this.id, required this.name, this.color = const Color(0xFF000000)}): super._();
+  const _ChecklistVO({required this.id, required this.name, this.color = const Color(0xFF000000), this.role = ChecklistRole.normal}): super._();
   
 
 @override final  Id id;
 @override final  String name;
 @override@JsonKey() final  Color color;
+@override@JsonKey() final  ChecklistRole role;
 
 /// Create a copy of ChecklistVO
 /// with the given fields replaced by the non-null parameter values.
@@ -225,16 +227,16 @@ _$ChecklistVOCopyWith<_ChecklistVO> get copyWith => __$ChecklistVOCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChecklistVO&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.color, color) || other.color == color));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChecklistVO&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.color, color) || other.color == color)&&(identical(other.role, role) || other.role == role));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,color);
+int get hashCode => Object.hash(runtimeType,id,name,color,role);
 
 @override
 String toString() {
-  return 'ChecklistVO(id: $id, name: $name, color: $color)';
+  return 'ChecklistVO(id: $id, name: $name, color: $color, role: $role)';
 }
 
 
@@ -245,7 +247,7 @@ abstract mixin class _$ChecklistVOCopyWith<$Res> implements $ChecklistVOCopyWith
   factory _$ChecklistVOCopyWith(_ChecklistVO value, $Res Function(_ChecklistVO) _then) = __$ChecklistVOCopyWithImpl;
 @override @useResult
 $Res call({
- Id id, String name, Color color
+ Id id, String name, Color color, ChecklistRole role
 });
 
 
@@ -262,12 +264,13 @@ class __$ChecklistVOCopyWithImpl<$Res>
 
 /// Create a copy of ChecklistVO
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? color = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? color = null,Object? role = null,}) {
   return _then(_ChecklistVO(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as Id,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
-as Color,
+as Color,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as ChecklistRole,
   ));
 }
 

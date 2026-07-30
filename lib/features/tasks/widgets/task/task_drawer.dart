@@ -36,9 +36,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
     final config = configProvider.config;
     final currentChecklist = checklistProvider.currentCheckList;
 
-    final userDefinedChecklists = checklistProvider.allCheckLists
-        .where((checkList) => checkList.id != AppConstants.defaultCheckList.id)
-        .toList();
+    final physicalChecklists = checklistProvider.configurableChecklists;
     final colorTheme = context.theme;
 
     return Drawer(
@@ -59,8 +57,8 @@ class _TodoDrawerState extends State<TodoDrawer> {
                 builder: (context, snapshot) {
                   final counts = snapshot.data ?? const <int, int>{};
 
-                  final customListIds = userDefinedChecklists
-                      .map((c) => c.id)
+                  final customListIds = physicalChecklists
+                      .map((item) => item.id)
                       .toList();
                   return FutureBuilder<Map<int, int>>(
                     future: taskProvider.getTaskCountsByChecklistIds(
@@ -102,7 +100,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
                             _buildCustomListsGroup(
                               context,
                               checklistProvider,
-                              userDefinedChecklists,
                               customCounts,
                               currentChecklist,
                             ),
@@ -363,22 +360,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
       );
     }
 
-    // 收集箱 (id = 1)
-    final inboxId = AppConstants.defaultCheckList.id;
-    final inboxCount = counts[inboxId] ?? 0;
-    if (_shouldShowSmartList(inboxId, config.inboxShowOption, inboxCount)) {
-      listTiles.add(
-        _buildStaticChecklistTile(
-          icon: Icons.inbox_rounded,
-          iconColor: Colors.deepOrange,
-          title: '收集箱',
-          count: inboxCount,
-          selected: currentChecklist.isInbox,
-          onTap: () => _switchChecklist(AppConstants.defaultCheckList),
-        ),
-      );
-    }
-
     // 所有 (id = -4)
     final allId = AppConstants.allCheckList.id;
     final allCount = counts[allId] ?? 0;
@@ -456,7 +437,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
   Widget _buildCustomListsGroup(
     BuildContext context,
     ChecklistProvider provider,
-    List<ChecklistVO> checklists,
     Map<int, int> counts,
     ChecklistVO currentChecklist,
   ) {
@@ -513,7 +493,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
           ],
         ),
         if (_isListsExpanded) ...[
-          if (checklists.isEmpty)
+          if (provider.configurableChecklists.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(
                 vertical: Dimensions.paddingM,
@@ -524,17 +504,21 @@ class _TodoDrawerState extends State<TodoDrawer> {
                 style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
               ),
             ),
-          for (final checklist in checklists.where((vo) {
-            final entity = provider.physicalChecklists
-                .where((item) => item.id == vo.id)
-                .firstOrNull;
-            return entity?.folderId == null;
-          }))
+          if (provider.inboxChecklist case final inbox?)
+            _buildStaticChecklistTile(
+              icon: Icons.inbox_rounded,
+              iconColor: Colors.deepOrange,
+              title: inbox.name,
+              count: counts[inbox.id] ?? 0,
+              selected: currentChecklist.isInbox,
+              onTap: () => _switchChecklist(provider.convertToVO(inbox)),
+            ),
+          for (final entity in provider.rootChecklists)
             _buildCustomChecklistTile(
-              checklist: checklist,
-              count: counts[checklist.id] ?? 0,
-              selected: currentChecklist.id == checklist.id,
-              onTap: () => _switchChecklist(checklist),
+              checklist: provider.convertToVO(entity),
+              count: counts[entity.id] ?? 0,
+              selected: currentChecklist.id == entity.id,
+              onTap: () => _switchChecklist(provider.convertToVO(entity)),
               colorTheme: colorTheme,
             ),
           for (final folder in provider.folders) ...[
@@ -555,9 +539,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
               ),
             ),
             if (!folder.isCollapsed)
-              for (final entity in provider.physicalChecklists.where(
-                (item) => item.folderId == folder.id,
-              ))
+              for (final entity in provider.checklistsInFolder(folder.id))
                 Padding(
                   padding: const EdgeInsets.only(left: 20),
                   child: _buildCustomChecklistTile(

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:isar_community/isar.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
 
 part 'checklist_vo.freezed.dart';
 
@@ -12,6 +13,7 @@ abstract class ChecklistVO with _$ChecklistVO {
     required Id id,
     required String name,
     @Default(Color(0xFF000000)) Color color,
+    @Default(ChecklistRole.normal) ChecklistRole role,
   }) = _ChecklistVO;
 
   const ChecklistVO._(); // 为自定义 getter 提供私有构造函数
@@ -30,5 +32,5 @@ abstract class ChecklistVO with _$ChecklistVO {
 
   bool get isTrash => id == -6;
 
-  bool get isInbox => id == 1;
+  bool get isInbox => role == ChecklistRole.inbox;
 }
