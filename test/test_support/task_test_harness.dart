@@ -33,8 +33,17 @@ class TaskTestHarness {
   TaskProvider createProvider({
     int checklistId = 1,
     String checklistName = '收集箱',
+    ChecklistRole role = ChecklistRole.normal,
+    ChecklistViewMode viewMode = ChecklistViewMode.list,
+    ChecklistSortMode sortMode = ChecklistSortMode.custom,
   }) => TaskProvider(
-    ChecklistVO(id: checklistId, name: checklistName),
+    ChecklistVO(
+      id: checklistId,
+      name: checklistName,
+      role: role,
+      viewMode: viewMode,
+      sortMode: sortMode,
+    ),
     taskRepository: getIt<TaskRepository>(),
   );
 

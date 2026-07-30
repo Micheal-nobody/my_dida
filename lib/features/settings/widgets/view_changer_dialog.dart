@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:provider/provider.dart';
 
 class ViewChangerDialog extends StatelessWidget {
@@ -17,8 +18,9 @@ class ViewChangerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context);
-    final currentMode = taskProvider.viewMode;
+    final provider = Provider.of<ChecklistProvider>(context);
+    final checklist = provider.currentCheckList;
+    final currentMode = checklist.viewMode;
 
     return SafeArea(
       child: Column(
@@ -34,23 +36,31 @@ class ViewChangerDialog extends StatelessWidget {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.list, color: Colors.orange),
-            title: Text(TaskViewMode.list.label),
-            trailing: currentMode == TaskViewMode.list
+            title: const Text('列表视图'),
+            trailing: currentMode == ChecklistViewMode.list
                 ? const Icon(Icons.check, color: Colors.orange)
                 : null,
-            onTap: () {
-              taskProvider.setViewMode(TaskViewMode.list);
+            onTap: () async {
+              await provider.updateChecklistSettings(
+                checklist.id,
+                viewMode: ChecklistViewMode.list,
+              );
+              if (!context.mounted) return;
               Navigator.pop(context);
             },
           ),
           ListTile(
             leading: const Icon(Icons.dashboard, color: Colors.orange),
-            title: Text(TaskViewMode.board.label),
-            trailing: currentMode == TaskViewMode.board
+            title: const Text('看板视图'),
+            trailing: currentMode == ChecklistViewMode.kanban
                 ? const Icon(Icons.check, color: Colors.orange)
                 : null,
-            onTap: () {
-              taskProvider.setViewMode(TaskViewMode.board);
+            onTap: () async {
+              await provider.updateChecklistSettings(
+                checklist.id,
+                viewMode: ChecklistViewMode.kanban,
+              );
+              if (!context.mounted) return;
               Navigator.pop(context);
             },
           ),

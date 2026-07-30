@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -62,6 +65,79 @@ void main() {
       );
 
       expect(provider.currentTasks.single.name, 'Updated');
+    });
+
+    test('物理清单固定按未分组和列 sortOrder 分组并嵌套子任务', () async {
+      final physicalProvider = harness.createProvider(checklistId: 41);
+      final parent = Task(
+        name: '父',
+        checklistId: 41,
+        columnId: 8,
+        sortOrder: 20,
+      );
+      await harness.taskRepository.addTask(parent);
+      await harness.taskRepository.addTask(
+        Task(name: '子', checklistId: 41, parentTaskId: parent.id, sortOrder: 0),
+      );
+      await harness.taskRepository.addTask(
+        Task(name: '未分组', checklistId: 41, sortOrder: 10),
+      );
+      await _waitForTasks(physicalProvider, 3);
+      final groups = physicalProvider.getPhysicalTaskGroups([
+        ChecklistColumn(checklistId: 41, name: '后', sortOrder: 9)..id = 8,
+        ChecklistColumn(checklistId: 41, name: '前', sortOrder: 1)..id = 7,
+      ]);
+      expect(groups.map((group) => group.title), ['未分组', '前', '后']);
+      expect(groups.last.tasks.map((task) => task.name), ['父']);
+      expect(
+        physicalProvider
+            .childrenOf(groups.last.tasks.single)
+            .map((task) => task.name),
+        ['子'],
+      );
+    });
+
+    test('智能清单始终无物理看板状态且计算排序禁拖', () async {
+      final smartProvider = TaskProvider(
+        const ChecklistVO(
+          id: -4,
+          name: '所有',
+          viewMode: ChecklistViewMode.kanban,
+        ),
+        taskRepository: harness.taskRepository,
+      );
+      expect(smartProvider.getPhysicalTaskGroups(const []), isEmpty);
+      expect(smartProvider.canDragCurrentTasks, isFalse);
+    });
+
+    test('非默认 ID 收集箱仍使用持久化看板与自定义拖动能力', () async {
+      final inboxProvider = harness.createProvider(
+        checklistId: 987,
+        role: ChecklistRole.inbox,
+        viewMode: ChecklistViewMode.kanban,
+      );
+      expect(inboxProvider.currentChecklist!.isInbox, isTrue);
+      expect(
+        inboxProvider.currentChecklist!.viewMode,
+        ChecklistViewMode.kanban,
+      );
+      expect(inboxProvider.canDragCurrentTasks, isTrue);
+    });
+
+    test('完成和取消完成保持 columnId 与 sortOrder', () async {
+      final task = Task(
+        name: '位置稳定',
+        checklistId: 1,
+        columnId: 88,
+        sortOrder: 12345,
+      );
+      final created = await provider.addTask(task);
+      await provider.updateTaskIsDone(created, true);
+      var stored = await harness.taskRepository.selectById(created.id);
+      expect((stored!.columnId, stored.sortOrder), (88, 12345));
+      await provider.updateTaskIsDone(stored, false);
+      stored = await harness.taskRepository.selectById(created.id);
+      expect((stored!.columnId, stored.sortOrder), (88, 12345));
     });
 
     test('pure isar watch test', () async {

@@ -10,6 +10,7 @@ class TaskCard extends StatelessWidget {
     this.checklistColor,
     this.onToggleDone,
     this.onTap,
+    this.children = const [],
     super.key,
   });
 
@@ -18,6 +19,7 @@ class TaskCard extends StatelessWidget {
   final Color? checklistColor;
   final void Function(bool?)? onToggleDone;
   final VoidCallback? onTap;
+  final List<Task> children;
 
   @override
   Widget build(BuildContext context) {
@@ -96,31 +98,63 @@ class TaskCard extends StatelessWidget {
                 ),
 
                 // 任务时间、所属收藏夹
-                subtitle: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        TimeFormatter.formatTaskDate(task.startTime, now: now),
-                        style: TextStyle(
-                          color: colorTheme.primary,
-                          fontSize: 12,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            TimeFormatter.formatTaskDate(
+                              task.startTime,
+                              now: now,
+                            ),
+                            style: TextStyle(
+                              color: colorTheme.primary,
+                              fontSize: 12,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        checklistName,
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            checklistName,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                      ),
+                      ],
                     ),
+                    for (final child in children)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, left: 8),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.subdirectory_arrow_right,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                child.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  decoration: child.isDone
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
                 onTap: onTap,

@@ -4,6 +4,7 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/shell_scaffold_key.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
@@ -27,7 +28,6 @@ class _TaskPageState extends State<TaskPage> {
   @override
   Widget build(BuildContext context) {
     final checklistProvider = Provider.of<ChecklistProvider>(context);
-    final taskProvider = Provider.of<TaskProvider>(context);
     final currentChecklist = checklistProvider.currentCheckList;
     final allChecklists = checklistProvider.allCheckLists;
     final colorTheme = context.theme;
@@ -48,11 +48,14 @@ class _TaskPageState extends State<TaskPage> {
           ),
           IconButton(
             icon: Icon(
-              taskProvider.viewMode == TaskViewMode.list
+              currentChecklist.isSmartList ||
+                      currentChecklist.viewMode == ChecklistViewMode.list
                   ? Icons.list
                   : Icons.dashboard,
             ),
-            onPressed: () => ViewChangerDialog.show(context),
+            onPressed: currentChecklist.isSmartList
+                ? null
+                : () => ViewChangerDialog.show(context),
           ),
           PopupMenuButton<String>(
             onSelected: (value) async {
@@ -138,13 +141,15 @@ class _TaskPageState extends State<TaskPage> {
           final groupedTasks = taskProvider.getGroupedCurrentTasks(
             allChecklists,
           );
+          final physicalGroups = taskProvider.getPhysicalTaskGroups(
+            checklistProvider.currentColumns,
+          );
 
-          if (taskProvider.viewMode == TaskViewMode.board) {
+          if (!currentChecklist.isSmartList &&
+              currentChecklist.viewMode == ChecklistViewMode.kanban) {
             return BoardView(
-              groupedTasks: groupedTasks,
-              allChecklists: allChecklists,
+              groups: physicalGroups,
               currentChecklist: currentChecklist,
-              isTodayTasks: isTodayTasks,
             );
           }
 
@@ -153,6 +158,7 @@ class _TaskPageState extends State<TaskPage> {
             allChecklists: allChecklists,
             currentChecklist: currentChecklist,
             isTodayTasks: isTodayTasks,
+            physicalGroups: physicalGroups,
           );
         },
       ),

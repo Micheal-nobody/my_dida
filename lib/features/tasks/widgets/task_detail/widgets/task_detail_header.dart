@@ -70,7 +70,20 @@ class TaskDetailHeader extends StatelessWidget {
                         initialValue: updatedTask.checklistId,
                         tooltip: '选择清单',
                         onSelected: (val) async {
+                          if (val == updatedTask.checklistId) return;
                           await taskProvider.updateChecklist(updatedTask, val);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text('已移动整棵任务树'),
+                              action: SnackBarAction(
+                                label: '撤销',
+                                onPressed: () {
+                                  taskProvider.undoLastTreeMove();
+                                },
+                              ),
+                            ),
+                          );
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(

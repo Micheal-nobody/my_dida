@@ -32,6 +32,7 @@ import 'package:my_dida/features/tasks/services/isar_checklist_column_membership
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
+import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
@@ -103,6 +104,7 @@ Future<void> setupLocator(AppConfig config) async {
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
       ),
     )
+    ..registerSingleton<TaskOrganizationManager>(TaskOrganizationManager())
     ..registerSingleton<HabitLifecycleManager>(
       HabitLifecycleManager(
         habitRepository: getIt<HabitRepository>(),

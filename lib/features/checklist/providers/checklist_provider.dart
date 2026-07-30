@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
@@ -29,6 +31,7 @@ class ChecklistProvider extends ChangeNotifier {
   List<ChecklistVO> allCheckLists = [];
   List<Checklist> physicalChecklists = [];
   List<ChecklistFolder> folders = [];
+  List<ChecklistColumn> currentColumns = [];
 
   ChecklistVO get currentCheckList => _currentCheckList;
 
@@ -91,6 +94,16 @@ class ChecklistProvider extends ChangeNotifier {
       for (final checklist in physicalChecklists) convertToVO(checklist),
     ];
 
+    if (!_currentCheckList.isSmartList) {
+      final refreshed = allCheckLists
+          .where((item) => item.id == _currentCheckList.id)
+          .firstOrNull;
+      if (refreshed != null) _currentCheckList = refreshed;
+      currentColumns = await columnsFor(_currentCheckList.id);
+    } else {
+      currentColumns = [];
+    }
+
     notifyListeners();
   }
 
@@ -127,6 +140,8 @@ class ChecklistProvider extends ChangeNotifier {
     name: entity.name,
     color: Color(entity.colorValue),
     role: entity.role,
+    viewMode: entity.viewMode,
+    sortMode: entity.sortMode,
   );
 
   //endregion
@@ -134,6 +149,18 @@ class ChecklistProvider extends ChangeNotifier {
   void updateCurChecklist(ChecklistVO checklist) {
     logger.i('updateCurChecklist 更新了 cur_checklist ！！');
     _currentCheckList = checklist;
+    if (checklist.isSmartList) {
+      currentColumns = [];
+    } else {
+      unawaited(_loadCurrentColumns(checklist));
+    }
+    notifyListeners();
+  }
+
+  Future<void> _loadCurrentColumns(ChecklistVO checklist) async {
+    final columns = await columnsFor(checklist.id);
+    if (_currentCheckList.id != checklist.id) return;
+    currentColumns = columns;
     notifyListeners();
   }
 
@@ -207,21 +234,33 @@ class ChecklistProvider extends ChangeNotifier {
 
   Future<void> createColumn(int checklistId, String name) async {
     await _organizationManager.createColumn(checklistId, name);
+    if (_currentCheckList.id == checklistId) {
+      currentColumns = await columnsFor(checklistId);
+    }
     notifyListeners();
   }
 
   Future<void> renameColumn(int id, String name) async {
     await _organizationManager.renameColumn(id, name);
+    if (!_currentCheckList.isSmartList) {
+      currentColumns = await columnsFor(_currentCheckList.id);
+    }
     notifyListeners();
   }
 
   Future<void> deleteColumn(int id) async {
     await _organizationManager.deleteColumn(id);
+    if (!_currentCheckList.isSmartList) {
+      currentColumns = await columnsFor(_currentCheckList.id);
+    }
     notifyListeners();
   }
 
   Future<void> reorderColumns(int checklistId, List<int> ids) async {
     await _organizationManager.reorderColumns(checklistId, ids);
+    if (_currentCheckList.id == checklistId) {
+      currentColumns = await columnsFor(checklistId);
+    }
     notifyListeners();
   }
 

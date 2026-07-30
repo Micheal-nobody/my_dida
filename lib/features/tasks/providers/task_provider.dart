@@ -9,11 +9,14 @@ import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
+import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 
 enum TaskViewMode {
   list,
@@ -128,12 +131,18 @@ class TaskProvider with ChangeNotifier {
     TaskRepository? taskRepository,
     TaskCalendarProjectionService? taskCalendarProjectionService,
     TaskLifecycleManager? taskLifecycleManager,
+    TaskOrganizationManager? taskOrganizationManager,
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _taskCalendarProjectionService =
            taskCalendarProjectionService ??
            getIt<TaskCalendarProjectionService>(),
        _taskLifecycleManager =
            taskLifecycleManager ?? getIt<TaskLifecycleManager>(),
+       _taskOrganizationManager =
+           taskOrganizationManager ??
+           (getIt.isRegistered<TaskOrganizationManager>()
+               ? getIt<TaskOrganizationManager>()
+               : TaskOrganizationManager()),
        currentChecklist = newChecklist {
     updateCurrentTasks(currentChecklist);
   }
@@ -141,6 +150,7 @@ class TaskProvider with ChangeNotifier {
   final TaskRepository _taskRepository;
   final TaskCalendarProjectionService _taskCalendarProjectionService;
   final TaskLifecycleManager _taskLifecycleManager;
+  final TaskOrganizationManager _taskOrganizationManager;
 
   List<Task> _tasks = [];
   List<Task> _currentTasks = [];
@@ -166,6 +176,12 @@ class TaskProvider with ChangeNotifier {
   TaskSortBy get sortBy => _sortBy;
 
   TaskVisibleRange get visibleRange => _visibleRange;
+
+  bool get canDragCurrentTasks =>
+      currentChecklist?.isSmartList == false &&
+      currentChecklist?.sortMode == ChecklistSortMode.custom;
+
+  bool get canUndoTreeMove => _taskOrganizationManager.canUndoTreeMove;
 
   void setViewMode(TaskViewMode val) {
     if (_viewMode != val) {
@@ -239,6 +255,103 @@ class TaskProvider with ChangeNotifier {
 
     return grouped;
   }
+
+  List<TaskColumnGroup> getPhysicalTaskGroups(List<ChecklistColumn> columns) {
+    final checklist = currentChecklist;
+    if (checklist == null || checklist.isSmartList) return const [];
+    final visible = _filterVisible(
+      _currentTasks,
+    ).where((task) => task.parentTaskId == null).toList();
+    final orderedColumns = List<ChecklistColumn>.from(columns)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final groups = <TaskColumnGroup>[
+      TaskColumnGroup(columnId: null, title: '未分组'),
+      for (final column in orderedColumns)
+        TaskColumnGroup(columnId: column.id, title: column.name),
+    ];
+    for (final group in groups) {
+      group.tasks.addAll(
+        visible.where((task) => task.columnId == group.columnId),
+      );
+      _sortPhysical(group.tasks, checklist.sortMode);
+    }
+    return groups;
+  }
+
+  List<Task> childrenOf(Task parent) {
+    final children = _currentTasks
+        .where((task) => task.parentTaskId == parent.id)
+        .toList();
+    _sortPhysical(
+      children,
+      currentChecklist?.sortMode ?? ChecklistSortMode.custom,
+    );
+    return children;
+  }
+
+  List<Task> _filterVisible(List<Task> source) {
+    if (_visibleRange == TaskVisibleRange.undone) {
+      return source.where((task) => !task.isDone).toList();
+    }
+    if (_visibleRange == TaskVisibleRange.done) {
+      return source.where((task) => task.isDone).toList();
+    }
+    return List<Task>.from(source);
+  }
+
+  void _sortPhysical(List<Task> tasks, ChecklistSortMode mode) {
+    tasks.sort(switch (mode) {
+      ChecklistSortMode.custom => (a, b) => a.sortOrder.compareTo(b.sortOrder),
+      ChecklistSortMode.dueDate => (a, b) {
+        final left = a.endTime;
+        final right = b.endTime;
+        if (left == null) return right == null ? 0 : 1;
+        if (right == null) return -1;
+        return left.compareTo(right);
+      },
+      ChecklistSortMode.priority => (a, b) => b.priority.index.compareTo(
+        a.priority.index,
+      ),
+      ChecklistSortMode.title => (a, b) => a.name.toLowerCase().compareTo(
+        b.name.toLowerCase(),
+      ),
+    });
+  }
+
+  Future<void> moveTopLevelTask(
+    Task task, {
+    required int? targetColumnId,
+    required int targetIndex,
+  }) async {
+    final checklist = currentChecklist;
+    if (checklist == null || checklist.isSmartList) {
+      throw StateError('智能清单不支持任务拖动');
+    }
+    await _taskOrganizationManager.moveTopLevelTask(
+      taskId: task.id,
+      checklistId: checklist.id,
+      targetColumnId: targetColumnId,
+      targetIndex: targetIndex,
+      sortMode: checklist.sortMode,
+    );
+  }
+
+  Future<void> reorderChild(Task task, int targetIndex) async {
+    final parentId = task.parentTaskId;
+    if (parentId == null) throw StateError('任务不是子任务');
+    await _taskOrganizationManager.reorderChild(
+      taskId: task.id,
+      parentTaskId: parentId,
+      targetIndex: targetIndex,
+      sortMode: currentChecklist?.sortMode ?? ChecklistSortMode.dueDate,
+    );
+  }
+
+  Future<void> moveTreeToChecklist(Task root, int targetChecklistId) =>
+      _taskOrganizationManager.moveTreeToChecklist(root.id, targetChecklistId);
+
+  Future<void> undoLastTreeMove() =>
+      _taskOrganizationManager.undoLastTreeMove();
 
   // ==================================================================
   // 查询方法 (direct Repository access)
@@ -396,7 +509,8 @@ class TaskProvider with ChangeNotifier {
   }
 
   Future<void> updateChecklist(Task task, int? newChecklistId) async {
-    await _taskLifecycleManager.updateChecklist(task, newChecklistId);
+    if (newChecklistId == null) throw StateError('目标清单不能为空');
+    await moveTreeToChecklist(task, newChecklistId);
   }
 
   Future<void> updateStartTime(
@@ -593,4 +707,11 @@ class TaskProvider with ChangeNotifier {
   // ==================================================================
   // 刷新与重载辅助方法
   // ==================================================================
+}
+
+class TaskColumnGroup {
+  TaskColumnGroup({required this.columnId, required this.title});
+  final int? columnId;
+  final String title;
+  final List<Task> tasks = [];
 }

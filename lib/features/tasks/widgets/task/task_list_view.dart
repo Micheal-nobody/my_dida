@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
-import 'package:my_dida/features/habits/providers/habit_provider.dart';
-import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
-import 'package:my_dida/features/habits/widgets/habit_card.dart';
-import 'package:my_dida/features/habits/widgets/habit_check_in_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/grouped_task_section.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
 class TaskListView extends StatelessWidget {
@@ -16,6 +13,7 @@ class TaskListView extends StatelessWidget {
     required this.allChecklists,
     required this.currentChecklist,
     required this.isTodayTasks,
+    this.physicalGroups = const [],
     super.key,
   });
 
@@ -23,128 +21,85 @@ class TaskListView extends StatelessWidget {
   final List<ChecklistVO> allChecklists;
   final ChecklistVO currentChecklist;
   final bool isTodayTasks;
+  final List<TaskColumnGroup> physicalGroups;
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context);
-    final habitProvider = Provider.of<HabitProvider>(context);
+    if (currentChecklist.isSmartList) {
+      final sections = groupedTasks.entries
+          .where((entry) => entry.value.isNotEmpty)
+          .map(
+            (entry) => GroupedTaskSection(
+              groupTitle: entry.key,
+              tasks: entry.value,
+              allChecklists: allChecklists,
+              currentChecklist: currentChecklist,
+            ),
+          )
+          .toList();
+      return sections.isEmpty
+          ? const Center(child: Text('暂无任务'))
+          : ListView(children: sections);
+    }
 
-    final List<Widget> groupWidgets = [];
-
-    // 1. 添加任务分组组件
-    groupedTasks.forEach((groupTitle, tasks) {
-      if (tasks.isEmpty) return;
-
-      groupWidgets.add(
-        GroupedTaskSection(
-          groupTitle: groupTitle,
-          tasks: tasks,
-          allChecklists: allChecklists,
-          currentChecklist: currentChecklist,
-        ),
-      );
-    });
-
-    // 2. 添加习惯分组组件 (若为今天清单且有习惯)
-    if (isTodayTasks && habitProvider.habits.isNotEmpty) {
-      final habits = habitProvider.habits;
-      final List<Widget> habitCards = [];
-
-      for (final habit in habits) {
-        final isCompleted = habitProvider.isTodayCompleted(habit);
-        if (taskProvider.visibleRange == TaskVisibleRange.undone &&
-            isCompleted) {
-          continue;
-        }
-        if (taskProvider.visibleRange == TaskVisibleRange.done &&
-            !isCompleted) {
-          continue;
-        }
-
-        habitCards.add(
-          HabitCard(
-            habit: habit,
-            progress: habitProvider.getTodayProgress(habit),
-            isCompleted: isCompleted,
-            onTap: () {
-              HabitCheckInDialog.show(context: context, habit: habit);
-            },
-            onSkip: () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('跳过今天'),
-                  content: const Text('确定要跳过今天的习惯吗？'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('取消'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: const Text('确定'),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true) {
-                await habitProvider.skipToday(habit);
-              }
-            },
-            onEdit: () {
-              EditHabitDialog.show(context, habit);
-            },
-          ),
-        );
-      }
-
-      if (habitCards.isNotEmpty) {
-        groupWidgets.add(
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
+    final provider = context.watch<TaskProvider>();
+    return ListView(
+      children: [
+        for (final group in physicalGroups)
+          DragTarget<Task>(
+            onWillAcceptWithDetails: (details) =>
+                provider.canDragCurrentTasks &&
+                details.data.parentTaskId == null,
+            onAcceptWithDetails: (details) => provider.moveTopLevelTask(
+              details.data,
+              targetColumnId: group.columnId,
+              targetIndex: group.tasks.length,
+            ),
+            builder: (context, candidates, rejected) => ExpansionTile(
+              key: ValueKey('list_group_${group.columnId}'),
               initiallyExpanded: true,
-              title: Row(
-                children: [
-                  const Text(
-                    UIStrings.habits,
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[200],
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '${habitCards.length}',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ),
-                ],
-              ),
-              children: habitCards,
+              title: Text('${group.title}  ${group.tasks.length}'),
+              children: [
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: group.tasks.length,
+                  itemBuilder: (context, index) {
+                    final task = group.tasks[index];
+                    final card = TaskCard(
+                      key: ValueKey('list_task_${task.id}'),
+                      task: task,
+                      children: provider.childrenOf(task),
+                      checklistName: currentChecklist.name,
+                      checklistColor: currentChecklist.color,
+                      onToggleDone: (value) =>
+                          provider.updateTaskIsDone(task, value ?? false),
+                      onTap: () => TaskDetailPage.show(context, task),
+                    );
+                    if (!provider.canDragCurrentTasks) return card;
+                    return DragTarget<Task>(
+                      onAcceptWithDetails: (details) =>
+                          provider.moveTopLevelTask(
+                            details.data,
+                            targetColumnId: group.columnId,
+                            targetIndex: index,
+                          ),
+                      builder: (context, candidates, rejected) =>
+                          LongPressDraggable<Task>(
+                            key: ValueKey('list_drag_${task.id}'),
+                            data: task,
+                            feedback: Material(
+                              child: SizedBox(width: 320, child: card),
+                            ),
+                            child: card,
+                          ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
-        );
-      }
-    }
-
-    // 3. 空白占位处理
-    if (groupWidgets.isEmpty) {
-      return const Center(
-        child: Text('暂无任务', style: TextStyle(color: Colors.grey, fontSize: 16)),
-      );
-    }
-
-    // 4. 返回滑动列表
-    return ListView.builder(
-      itemCount: groupWidgets.length,
-      itemBuilder: (context, index) => groupWidgets[index],
+      ],
     );
   }
 }
