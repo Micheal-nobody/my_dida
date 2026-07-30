@@ -169,6 +169,7 @@ class _TaskPageState extends State<TaskPage> {
 
       floatingActionButton: FloatingActionButton(
         backgroundColor: colorTheme.primaryBackground,
+        shape: const CircleBorder(),
         child: Icon(Icons.add, color: colorTheme.iconOnPrimary),
         onPressed: () {
           AddTaskBottomSheet.show(context: context);

@@ -385,6 +385,7 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: colorTheme.primary,
+        shape: const CircleBorder(),
         child: Icon(Icons.add, color: colorTheme.iconOnPrimary),
         onPressed: () {
           AddTaskBottomSheet.show(

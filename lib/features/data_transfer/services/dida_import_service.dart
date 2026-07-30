@@ -1,8 +1,8 @@
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -80,10 +80,11 @@ class DidaImportService {
       'projectKind',
     ];
     for (final name in required) {
-      if (!header.contains(name))
+      if (!header.contains(name)) {
         issues.add(
           DidaImportIssue(DidaImportIssueSeverity.error, '缺少必需列 $name'),
         );
+      }
     }
     if (issues.isNotEmpty) return _Plan([], issues);
     String value(List<String> row, String name) {
@@ -134,8 +135,9 @@ class DidaImportService {
       }
       final createdText = value(source, 'Created Time');
       final createdAt = _date(createdText);
-      if (createdText.isNotEmpty && createdAt == null)
+      if (createdText.isNotEmpty && createdAt == null) {
         error('Created Time 无法解析');
+      }
       final startText = value(source, 'Start Date');
       final dueText = value(source, 'Due Date');
       final start = _date(startText);
@@ -173,16 +175,23 @@ class DidaImportService {
               : _timeDomain.localToUtc(wall, timezone);
         }
 
+        final normalizedStart = normalize(start);
+        final normalizedDue = normalize(due);
+        final isSingleTime =
+            !isAllDay &&
+            normalizedStart != null &&
+            normalizedDue != null &&
+            normalizedStart.isAtSameMomentAs(normalizedDue);
         importedTime = TaskTime(
-          startTime: normalize(start),
-          endTime: normalize(due),
+          startTime: isSingleTime ? null :normalizedStart,
+          endTime:  normalizedDue,
           timezone: timezone,
           isAllDay: isAllDay,
           isFloating: isFloating,
         );
       } catch (exception) {
         error('任务时间无效：$exception');
-        importedTime = TaskTime(timezone: 'UTC');
+        importedTime = TaskTime();
       }
       final priorityText = value(source, 'Priority');
       final priority = switch (priorityText) {
@@ -192,12 +201,14 @@ class DidaImportService {
         '0' || '' => TaskPriority.none,
         _ => TaskPriority.none,
       };
-      if (!const {'', '0', '1', '3', '5'}.contains(priorityText))
+      if (!const {'', '0', '1', '3', '5'}.contains(priorityText)) {
         warning('未知优先级 $priorityText，已按无优先级导入');
+      }
       final checklistFlag = value(source, 'Is Check list').toUpperCase();
       if (checklistFlag.isNotEmpty &&
-          (checklistFlag == 'Y') != (kind == 'CHECKLIST'))
+          (checklistFlag == 'Y') != (kind == 'CHECKLIST')) {
         warning('Is Check list 与 Kind 冲突，已以 Kind 为准');
+      }
       final content = value(source, 'Content');
       final parsed = _content(kind, content);
       final listName = value(source, 'List Name').isEmpty
@@ -207,8 +218,9 @@ class DidaImportService {
       final viewMode = viewText == 'KANBAN'
           ? ChecklistViewMode.kanban
           : ChecklistViewMode.list;
-      if (viewText.isNotEmpty && viewText != 'KANBAN' && viewText != 'LIST')
+      if (viewText.isNotEmpty && viewText != 'KANBAN' && viewText != 'LIST') {
         error('无效的 View Mode：$viewText');
+      }
       final facts = _ListFacts(
         value(source, 'Folder Name'),
         viewMode,
@@ -218,8 +230,9 @@ class DidaImportService {
       if (key == 'inbox' && facts.folder.isNotEmpty) {
         error('收集箱不能属于文件夹');
       }
-      if (listFacts.containsKey(key) && listFacts[key] != facts)
+      if (listFacts.containsKey(key) && listFacts[key] != facts) {
         error('同一清单的 Folder Name、View Mode 或 projectKind 不一致');
+      }
       listFacts[key] = facts;
       final row = _Row(
         line: index + 1,
@@ -362,8 +375,8 @@ class DidaImportService {
       for (final row in sorted.where((r) => r.parentId.isNotEmpty)) {
         final task = await _isar.tasks.get(taskIds[row.externalId]!);
         if (task != null) {
-          task.parentTaskId = taskIds[row.parentId];
-          task.columnId = null;
+          task..parentTaskId = taskIds[row.parentId]
+          ..columnId = null;
           await _isar.tasks.put(task);
         }
       }

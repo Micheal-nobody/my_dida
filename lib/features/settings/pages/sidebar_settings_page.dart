@@ -57,7 +57,7 @@ class SidebarSettingsPage extends StatelessWidget {
                           : colorTheme.textPrimary,
                     ),
                   ),
-                  activeColor: colorTheme.selectedColor,
+                  activeThumbColor: colorTheme.selectedColor,
                   value: config.showProfile,
                   onChanged: (val) =>
                       provider.updateModuleVisibility(showProfile: val),
@@ -78,7 +78,7 @@ class SidebarSettingsPage extends StatelessWidget {
                           : colorTheme.textPrimary,
                     ),
                   ),
-                  activeColor: colorTheme.selectedColor,
+                  activeThumbColor: colorTheme.selectedColor,
                   value: config.showSearch,
                   onChanged: (val) =>
                       provider.updateModuleVisibility(showSearch: val),
@@ -99,7 +99,7 @@ class SidebarSettingsPage extends StatelessWidget {
                           : colorTheme.textPrimary,
                     ),
                   ),
-                  activeColor: colorTheme.selectedColor,
+                  activeThumbColor: colorTheme.selectedColor,
                   value: config.showSmartLists,
                   onChanged: (val) =>
                       provider.updateModuleVisibility(showSmartLists: val),
@@ -120,7 +120,7 @@ class SidebarSettingsPage extends StatelessWidget {
                           : colorTheme.textPrimary,
                     ),
                   ),
-                  activeColor: colorTheme.selectedColor,
+                  activeThumbColor: colorTheme.selectedColor,
                   value: config.showCustomLists,
                   onChanged: (val) =>
                       provider.updateModuleVisibility(showCustomLists: val),
@@ -141,7 +141,7 @@ class SidebarSettingsPage extends StatelessWidget {
                           : colorTheme.textPrimary,
                     ),
                   ),
-                  activeColor: colorTheme.selectedColor,
+                  activeThumbColor: colorTheme.selectedColor,
                   value: config.showTags,
                   onChanged: (val) =>
                       provider.updateModuleVisibility(showTags: val),

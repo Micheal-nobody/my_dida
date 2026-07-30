@@ -87,7 +87,7 @@ class SmartListsSettingsPage extends StatelessWidget {
             ),
             trailing: Switch(
               value: config.showFourQuadrants,
-              activeColor: colorTheme.primary,
+              activeThumbColor: colorTheme.primary,
               onChanged: provider.updateFourQuadrantsVisibility,
             ),
           ),
