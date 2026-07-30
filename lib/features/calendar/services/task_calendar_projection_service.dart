@@ -1,9 +1,15 @@
 import 'package:my_dida/core/utils/rrule_util.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 /// Service class for assembling calendar-specific task visualization maps.
 class TaskCalendarProjectionService {
+  TaskCalendarProjectionService({TaskTimeDomain? timeDomain})
+    : _timeDomain = timeDomain ?? TaskTimeDomain();
+
+  final TaskTimeDomain _timeDomain;
   TaskCalendarViewData buildCalendarTaskViewData({
     required List<Task> tasks,
     required List<DateTime> visibleDates,
@@ -31,7 +37,7 @@ class TaskCalendarProjectionService {
         visibleDates.last.day,
       ).add(Duration(days: futureHorizonDays));
       for (final task in tasks) {
-        final point = task.startTime;
+        final point = _wallAnchor(task);
         if (point == null) continue;
         final date = DateTime(point.year, point.month, point.day);
         if (!date.isBefore(first) && !date.isAfter(horizon))
@@ -78,25 +84,23 @@ class TaskCalendarProjectionService {
       if (!task.rrule.isNone) {
         return false;
       }
-      if (task.startTime == null) {
+      final point = _wallAnchor(task);
+      if (point == null) {
         return false;
       }
-      final taskDate = DateTime(
-        task.startTime!.year,
-        task.startTime!.month,
-        task.startTime!.day,
-      );
+      final taskDate = DateTime(point.year, point.month, point.day);
       return taskDate.isAtSameMomentAs(normalizedDate);
     }).toList();
 
     final rruleTasksForDate = <Task>[];
     for (final task in tasks) {
-      if (task.rrule.isNone || task.startTime == null) {
+      final anchor = _wallAnchor(task);
+      if (task.rrule.isNone || anchor == null) {
         continue;
       }
 
       final occurrences = RRuleUtil.getOccurrencesInRange(
-        task.startTime!,
+        anchor,
         task.rrule.toRRuleString() ?? '',
         normalizedDate,
         normalizedDate.add(const Duration(days: 1)),
@@ -106,16 +110,36 @@ class TaskCalendarProjectionService {
         continue;
       }
 
-      final instanceStart = DateTime(
+      final instanceWall = DateTime.utc(
         normalizedDate.year,
         normalizedDate.month,
         normalizedDate.day,
-        task.startTime!.hour,
-        task.startTime!.minute,
+        anchor.hour,
+        anchor.minute,
       );
-
-      // 使用重构后的 copyWith 替代原本的私有构造拷贝方法
-      final instance = task.copyWith(startTime: instanceStart);
+      final instanceAnchor = task.time.mode == TaskTimeMode.fixed
+          ? _timeDomain.resolveAutomaticOccurrence(
+              instanceWall,
+              task.time.timezone,
+            )
+          : instanceWall;
+      final instanceTime = task.time.scheduleKind == TaskScheduleKind.deadline
+          ? TaskTime(
+              endTime: instanceAnchor,
+              timezone: task.time.timezone,
+              isAllDay: task.isAllDay,
+              isFloating: task.time.isFloating,
+            )
+          : TaskTime(
+              startTime: instanceAnchor,
+              endTime: instanceAnchor.add(
+                task.time.endTime!.difference(task.time.startTime!),
+              ),
+              timezone: task.time.timezone,
+              isAllDay: task.isAllDay,
+              isFloating: task.time.isFloating,
+            );
+      final instance = task.copyWith(time: instanceTime);
       rruleTasksForDate.add(instance);
     }
 
@@ -149,6 +173,16 @@ class TaskCalendarProjectionService {
       ],
       hasMoreRRule: timedRRuleTasks.length > limit,
     );
+  }
+
+  DateTime? _wallAnchor(Task task) {
+    final value = task.time.scheduleKind == TaskScheduleKind.range
+        ? task.time.startTime
+        : task.time.endTime;
+    if (value == null) return null;
+    return task.time.mode == TaskTimeMode.fixed
+        ? _timeDomain.utcToWall(value, task.time.timezone)
+        : value;
   }
 
   List<Task> _buildCrossDayTasks(

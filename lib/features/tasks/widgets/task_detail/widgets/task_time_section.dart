@@ -3,8 +3,9 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
+import 'package:my_dida/features/tasks/widgets/task_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
 class TaskTimeSection extends StatelessWidget {
@@ -59,8 +60,7 @@ class TaskTimeSection extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: GestureDetector(
-                onTap: () =>
-                    _showDatePicker(context, updatedTask, taskProvider),
+                onTap: () => _showDatePicker(context, updatedTask),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -68,8 +68,9 @@ class TaskTimeSection extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        updatedTask.startTime != null
-                            ? _formatDateTime(updatedTask.startTime!)
+                        updatedTask.time.scheduleKind !=
+                                TaskScheduleKind.unscheduled
+                            ? _formatTaskTime(updatedTask)
                             : '选择时间或重复',
                         style: const TextStyle(
                           color: Colors.orange,
@@ -92,82 +93,19 @@ class TaskTimeSection extends StatelessWidget {
   String _formatDateTime(DateTime dateTime) =>
       TimeFormatter.formatTaskDateTime(dateTime);
 
-  Future<void> _showDatePicker(
-    BuildContext context,
-    Task task,
-    TaskProvider taskProvider,
-  ) async {
-    final initialStartDate = task.startTime != null
-        ? DateTime(
-            task.startTime!.year,
-            task.startTime!.month,
-            task.startTime!.day,
-          )
-        : DateTime.now();
-    final initialEndDate = task.endTime != null
-        ? DateTime(task.endTime!.year, task.endTime!.month, task.endTime!.day)
-        : initialStartDate;
-
-    final result = await CustomDateTimePickerModal.show(
-      context: context,
-      initialValue: CustomDateTimePickerValue(
-        selectedDate: initialStartDate,
-        startTime: task.startTime != null
-            ? TimeOfDay.fromDateTime(task.startTime!)
-            : null,
-        endTime: task.endTime != null
-            ? TimeOfDay.fromDateTime(task.endTime!)
-            : null,
-        startDate: initialStartDate,
-        endDate: initialEndDate,
-        isAllDay: task.isAllDay,
-        rrule: task.rrule,
-        isTimeOnlyDate:
-            task.startTime != null &&
-            task.startTime!.hour == 0 &&
-            task.startTime!.minute == 0,
-      ),
-    );
-    if (result == null) {
-      return;
-    }
-
-    final DateTime? newStartTime = _buildDateTime(
-      date: result.startDate ?? result.selectedDate,
-      time: result.startTime,
-      isAllDay: result.isAllDay,
-    );
-    final DateTime? newEndTime = _buildDateTime(
-      date: result.endDate ?? result.selectedDate,
-      time: result.endTime,
-      isAllDay: false,
-    );
-
-    if (result.rrule != task.rrule) {
-      await taskProvider.updateRRule(task, result.rrule);
-    }
-    await taskProvider.updateTimeRange(
-      task,
-      newStartTime,
-      newEndTime,
-      isAllDay: result.isAllDay,
-    );
+  String _formatTaskTime(Task task) {
+    final value = task.time.scheduleKind == TaskScheduleKind.range
+        ? '${_formatDateTime(task.time.startTime!)} - ${_formatDateTime(task.time.endTime!)}'
+        : '截止 ${_formatDateTime(task.time.endTime!)}';
+    final mode = switch (task.time.mode) {
+      TaskTimeMode.fixed => '固定',
+      TaskTimeMode.floating => '浮动',
+      TaskTimeMode.allDay => '全天',
+    };
+    return '$value · $mode · ${task.time.timezone}';
   }
 
-  DateTime? _buildDateTime({
-    required DateTime? date,
-    required TimeOfDay? time,
-    required bool isAllDay,
-  }) {
-    if (date == null) {
-      return null;
-    }
-    if (isAllDay) {
-      return DateTime(date.year, date.month, date.day);
-    }
-    if (time == null) {
-      return null;
-    }
-    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  Future<void> _showDatePicker(BuildContext context, Task task) async {
+    await TaskDateTimePicker.showForTask(context: context, task: task);
   }
 }

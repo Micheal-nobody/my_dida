@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
+import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/shared/models/revertible_entity.dart';
@@ -56,16 +57,24 @@ class Task extends RevertibleEntity {
     this.notificationEnabled = false,
     this.reminderOffsetMinutes,
     this.reminderOffsets = const [],
+    this.allDayReminders = const [],
     this.priority = TaskPriority.none,
     this.tags = const [],
-    String timezone = 'Asia/Shanghai',
+    String? timezone,
     bool isFloating = false,
-  }) : createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
+  }) : usesDefaultTimezone = initialTime == null && timezone == null,
+       createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
        completedAt =
            completedAt?.toUtc() ?? (isDone ? DateTime.now().toUtc() : null),
        time =
            initialTime ??
-           _legacyTime(startTime, endTime, timezone, isAllDay, isFloating) {
+           _legacyTime(
+             timezone == null ? _wallValue(startTime) : startTime,
+             timezone == null ? _wallValue(endTime) : endTime,
+             timezone ?? 'UTC',
+             isAllDay,
+             isFloating,
+           ) {
     this.time.validate();
     if (rrule != null) this.rrule = rrule;
     if (reminderOffsetMinutes == null && reminderOffsets.isNotEmpty) {
@@ -109,6 +118,18 @@ class Task extends RevertibleEntity {
       reminderOffsets: List<int>.from(
         json['reminderOffsets'] as List? ?? const [],
       ),
+      allDayReminders: (json['allDayReminders'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) => AllDayReminder(
+              daysBefore: item['daysBefore'] as int? ?? 0,
+              hour: item['hour'] as int? ?? 9,
+              minute: item['minute'] as int? ?? 0,
+              preferredUtcOffsetMinutes:
+                  item['preferredUtcOffsetMinutes'] as int?,
+            ),
+          )
+          .toList(),
       priority: TaskPriority.values[json['priority'] as int? ?? 0],
       tags: List<String>.from(json['tags'] as List? ?? const []),
     );
@@ -120,6 +141,19 @@ class Task extends RevertibleEntity {
       value == null || value.toString().isEmpty
       ? null
       : DateTime.parse(value.toString());
+
+  static DateTime? _wallValue(DateTime? value) => value == null
+      ? null
+      : DateTime.utc(
+          value.year,
+          value.month,
+          value.day,
+          value.hour,
+          value.minute,
+          value.second,
+          value.millisecond,
+          value.microsecond,
+        );
 
   static TaskTime _legacyTime(
     DateTime? start,
@@ -156,6 +190,8 @@ class Task extends RevertibleEntity {
   @Index()
   DateTime? completedAt;
   TaskTime time;
+  @ignore
+  bool usesDefaultTimezone;
   @Index()
   int? parentTaskId;
 
@@ -172,6 +208,7 @@ class Task extends RevertibleEntity {
   bool notificationEnabled;
   int? reminderOffsetMinutes;
   List<int> reminderOffsets;
+  List<AllDayReminder> allDayReminders;
   @Index()
   @enumerated
   TaskPriority priority;
@@ -217,6 +254,7 @@ class Task extends RevertibleEntity {
     bool? notificationEnabled,
     int? reminderOffsetMinutes,
     List<int>? reminderOffsets,
+    List<AllDayReminder>? allDayReminders,
     TaskPriority? priority,
     List<String>? tags,
     DateTime? completedAt,
@@ -239,9 +277,18 @@ class Task extends RevertibleEntity {
           time ??
           (startTime == null && endTime == null && isAllDay == null
               ? this.time.copyWith()
+              : startTime != null &&
+                    endTime == null &&
+                    this.time.scheduleKind == TaskScheduleKind.deadline
+              ? TaskTime(
+                  endTime: startTime,
+                  timezone: this.time.timezone,
+                  isAllDay: isAllDay ?? this.isAllDay,
+                  isFloating: this.time.isFloating,
+                )
               : _legacyTime(
-                  startTime ?? this.startTime,
-                  endTime ?? this.endTime,
+                  startTime ?? this.time.startTime,
+                  endTime ?? this.time.endTime,
                   this.time.timezone,
                   isAllDay ?? this.isAllDay,
                   this.time.isFloating,
@@ -258,6 +305,9 @@ class Task extends RevertibleEntity {
       reminderOffsetMinutes:
           reminderOffsetMinutes ?? this.reminderOffsetMinutes,
       reminderOffsets: reminderOffsets ?? List<int>.from(this.reminderOffsets),
+      allDayReminders:
+          allDayReminders ??
+          this.allDayReminders.map((item) => item.copy()).toList(),
       priority: priority ?? this.priority,
       tags: tags ?? List<String>.from(this.tags),
     )..id = id;
@@ -286,6 +336,16 @@ class Task extends RevertibleEntity {
     'notificationEnabled': notificationEnabled,
     'reminderOffsetMinutes': reminderOffsetMinutes,
     'reminderOffsets': reminderOffsets,
+    'allDayReminders': allDayReminders
+        .map(
+          (item) => {
+            'daysBefore': item.daysBefore,
+            'hour': item.hour,
+            'minute': item.minute,
+            'preferredUtcOffsetMinutes': item.preferredUtcOffsetMinutes,
+          },
+        )
+        .toList(),
     'priority': priority.index,
     'tags': tags,
     'time': {

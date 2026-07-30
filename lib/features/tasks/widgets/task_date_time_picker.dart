@@ -3,6 +3,7 @@ import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/widgets/task_schedule_editor.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -16,32 +17,16 @@ class TaskDateTimePicker {
     required Task task,
     VoidCallback? onUpdated,
   }) async {
-    final initialTimeInfo = TaskTimeInfo.fromTask(task);
     final taskProvider = context.read<TaskProvider>();
-
-    final result = await CustomDateTimePickerModal.show(
-      context: context,
-      initialValue: _toPickerValue(initialTimeInfo),
-    );
+    final result = await TaskScheduleEditor.show(context, task: task);
     if (result == null) return;
-
-    final timeInfo = _toTaskTimeInfo(result, fallback: initialTimeInfo);
-    final startTime = timeInfo.getFinalStartTime();
-    final endTime = timeInfo.getFinalEndTime();
-
-    if (timeInfo.rrule != task.rrule) {
-      await taskProvider.updateRRule(task, timeInfo.rrule);
-    }
-    await taskProvider.updateTimeRange(
+    await taskProvider.updateTaskSchedule(
       task,
-      startTime,
-      endTime,
-      isAllDay: timeInfo.isAllDay,
-    );
-    await taskProvider.updateTaskReminder(
-      task,
-      enabled: timeInfo.notificationEnabled,
-      reminderOffsets: timeInfo.reminderOffsets,
+      time: result.time,
+      repeat: result.repeat,
+      notificationEnabled: result.notificationEnabled,
+      reminderOffsets: result.reminderOffsets,
+      allDayReminders: result.allDayReminders,
     );
     onUpdated?.call();
   }
@@ -173,48 +158,40 @@ class TaskTimeInfo {
       return TaskTimeInfo(selectedDate: now.dateOnly);
     }
 
+    final taskStart = task.time.startTime;
+    final taskEnd = task.time.endTime;
     final DateTime selectedDate =
-        task.startTime ?? DateTime.now().toBeijingTime.dateOnly;
+        taskStart ?? taskEnd ?? DateTime.now().toBeijingTime.dateOnly;
     TimeOfDay? startTime;
     TimeOfDay? endTime;
 
     // 处理开始时间
-    if (task.startTime != null) {
-      if (task.startTime!.justDate) {
+    if (taskStart != null) {
+      if (taskStart.justDate) {
         // 只有日期信息，不设置时间，让CalendarWidget显示"无"
         startTime = null;
       } else {
-        startTime = TimeOfDay(
-          hour: task.startTime!.hour,
-          minute: task.startTime!.minute,
-        );
+        startTime = TimeOfDay(hour: taskStart.hour, minute: taskStart.minute);
       }
     }
 
     // 处理结束时间
-    if (task.endTime != null && !task.endTime!.justDate) {
-      endTime = TimeOfDay(
-        hour: task.endTime!.hour,
-        minute: task.endTime!.minute,
-      );
+    if (taskEnd != null && !taskEnd.justDate) {
+      endTime = TimeOfDay(hour: taskEnd.hour, minute: taskEnd.minute);
     }
 
     return TaskTimeInfo(
       selectedDate: selectedDate,
       startTime: startTime,
       endTime: endTime,
-      startDateTime: task.startTime,
-      endDateTime: task.endTime,
+      startDateTime: taskStart,
+      endDateTime: taskEnd,
       rrule: task.rrule,
-      startDate: task.startTime != null
-          ? DateTime(
-              task.startTime!.year,
-              task.startTime!.month,
-              task.startTime!.day,
-            )
+      startDate: taskStart != null
+          ? DateTime(taskStart.year, taskStart.month, taskStart.day)
           : null,
-      endDate: task.endTime != null
-          ? DateTime(task.endTime!.year, task.endTime!.month, task.endTime!.day)
+      endDate: taskEnd != null
+          ? DateTime(taskEnd.year, taskEnd.month, taskEnd.day)
           : null,
       notificationEnabled: task.notificationEnabled,
       reminderOffsets: List<int>.from(task.reminderOffsets),
@@ -243,6 +220,9 @@ class TaskTimeInfo {
 
   /// 获取最终的开始时间
   DateTime? getFinalStartTime() {
+    if (startDateTime == null && startDate == null && startTime == null) {
+      return null;
+    }
     // 优先使用完整的DateTime信息
     if (startDateTime != null) {
       return startDateTime;

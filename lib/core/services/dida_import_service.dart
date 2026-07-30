@@ -7,6 +7,7 @@ import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 enum DidaImportIssueSeverity { warning, error }
 
@@ -40,8 +41,10 @@ class DidaImportException implements Exception {
 }
 
 class DidaImportService {
-  DidaImportService(this._isar);
+  DidaImportService(this._isar, {TaskTimeDomain? timeDomain})
+    : _timeDomain = timeDomain ?? TaskTimeDomain();
   final Isar _isar;
+  final TaskTimeDomain _timeDomain;
   static const int spacing = 65536;
 
   Future<DidaImportReport> importCsv(String csvText) async {
@@ -143,8 +146,43 @@ class DidaImportService {
       final timezone = value(source, 'Timezone').isEmpty
           ? 'Asia/Shanghai'
           : value(source, 'Timezone');
-      if (!timezone.contains('/') && timezone != 'UTC' && timezone != 'GMT') {
+      if (!_timeDomain.isValidTimezone(timezone)) {
         error('无效的 IANA 时区：$timezone');
+      }
+      final isAllDay = _bool(value(source, 'Is All Day'));
+      var isFloating = _bool(value(source, 'Is Floating'));
+      if (isAllDay && isFloating) {
+        isFloating = false;
+        warning('全天与浮动标志同时启用，已按全天任务导入');
+      }
+      TaskTime importedTime;
+      try {
+        DateTime? normalize(DateTime? value) {
+          if (value == null) return null;
+          final wall = DateTime.utc(
+            value.year,
+            value.month,
+            value.day,
+            value.hour,
+            value.minute,
+            value.second,
+          );
+          if (isAllDay || isFloating) return wall;
+          return value.isUtc
+              ? value.toUtc()
+              : _timeDomain.localToUtc(wall, timezone);
+        }
+
+        importedTime = TaskTime(
+          startTime: normalize(start),
+          endTime: normalize(due),
+          timezone: timezone,
+          isAllDay: isAllDay,
+          isFloating: isFloating,
+        );
+      } catch (exception) {
+        error('任务时间无效：$exception');
+        importedTime = TaskTime(timezone: 'UTC');
       }
       final priorityText = value(source, 'Priority');
       final priority = switch (priorityText) {
@@ -197,19 +235,7 @@ class DidaImportService {
         description: parsed.$1,
         checkpoints: parsed.$2,
         tags: DidaCsvParser.parseTags(value(source, 'Tags')),
-        time: start == null && due == null
-            ? TaskTime(
-                timezone: timezone,
-                isAllDay: _bool(value(source, 'Is All Day')),
-                isFloating: _bool(value(source, 'Is Floating')),
-              )
-            : TaskTime(
-                startTime: start,
-                endTime: due,
-                timezone: timezone,
-                isAllDay: _bool(value(source, 'Is All Day')),
-                isFloating: _bool(value(source, 'Is Floating')),
-              ),
+        time: importedTime,
         priority: priority,
         completedAt: completedAt,
         createdAt: createdAt,

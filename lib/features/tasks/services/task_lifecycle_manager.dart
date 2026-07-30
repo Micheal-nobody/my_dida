@@ -5,12 +5,15 @@ import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
+import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
+import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
 class TaskLifecycleManager {
@@ -19,16 +22,22 @@ class TaskLifecycleManager {
     TaskReminderService? taskReminderService,
     AttachmentService? attachmentService,
     Future<bool> Function(int checklistId)? checklistExists,
+    Future<String> Function()? defaultTaskTimezone,
+    TaskTimeDomain? timeDomain,
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _taskReminderService =
            taskReminderService ?? getIt<TaskReminderService>(),
        _attachmentService = attachmentService ?? getIt<AttachmentService>(),
-       _checklistExists = checklistExists ?? ((_) async => true);
+       _checklistExists = checklistExists ?? ((_) async => true),
+       _defaultTaskTimezone = defaultTaskTimezone ?? (() async => 'UTC'),
+       _timeDomain = timeDomain ?? TaskTimeDomain();
 
   final TaskRepository _taskRepository;
   final TaskReminderService _taskReminderService;
   final AttachmentService _attachmentService;
   final Future<bool> Function(int checklistId) _checklistExists;
+  final Future<String> Function() _defaultTaskTimezone;
+  final TaskTimeDomain _timeDomain;
   Future<void> updatePriority(Task task, TaskPriority newPriority) async {
     try {
       await _updateTaskHelper(
@@ -54,6 +63,9 @@ class TaskLifecycleManager {
   }
 
   Future<Task> addTask(Task newTask) async {
+    final initialTime = newTask.usesDefaultTimezone
+        ? _applyDefaultTimezone(newTask.time, await _defaultTaskTimezone())
+        : newTask.time.copyWith();
     final task = await _createTask(
       name: newTask.name,
       isAllDay: newTask.isAllDay,
@@ -71,8 +83,38 @@ class TaskLifecycleManager {
       priority: newTask.priority,
       tags: newTask.tags,
       checkpoints: newTask.checkpoints,
+      initialTime: initialTime,
+      allDayReminders: newTask.allDayReminders,
+      initialCreatedAt: newTask.createdAt,
+      completedAt: newTask.completedAt,
     );
     return task;
+  }
+
+  TaskTime _applyDefaultTimezone(TaskTime source, String timezone) {
+    if (source.mode != TaskTimeMode.fixed) {
+      return source.copyWith(timezone: timezone);
+    }
+    DateTime? resolve(DateTime? value) {
+      if (value == null) return null;
+      final wall = DateTime.utc(
+        value.year,
+        value.month,
+        value.day,
+        value.hour,
+        value.minute,
+        value.second,
+        value.millisecond,
+        value.microsecond,
+      );
+      return _timeDomain.localToUtc(wall, timezone);
+    }
+
+    return TaskTime(
+      startTime: resolve(source.startTime),
+      endTime: resolve(source.endTime),
+      timezone: timezone,
+    );
   }
 
   Future<void> updateTaskIsDone(Task task, bool value) async {
@@ -278,12 +320,20 @@ class TaskLifecycleManager {
       await _updateTaskHelper(
         task: task,
         mutate: (draft) {
-          draft
-            ..startTime = newStartTime
-            ..endTime = newEndTime;
-          if (isAllDay != null) {
-            draft.isAllDay = isAllDay;
-          }
+          draft.time = newStartTime != null && newEndTime == null
+              ? TaskTime(
+                  endTime: newStartTime,
+                  timezone: draft.time.timezone,
+                  isAllDay: nextIsAllDay,
+                  isFloating: draft.time.isFloating,
+                )
+              : TaskTime(
+                  startTime: newStartTime,
+                  endTime: newEndTime,
+                  timezone: draft.time.timezone,
+                  isAllDay: nextIsAllDay,
+                  isFloating: draft.time.isFloating,
+                );
           draft
             ..notificationEnabled = nextNotificationEnabled
             ..reminderOffsetMinutes = nextReminderOffsetMinutes
@@ -296,6 +346,61 @@ class TaskLifecycleManager {
     } catch (e) {
       throw TaskException('Failed to update task time range: ${e.toString()}');
     }
+  }
+
+  Future<void> updateTaskSchedule(
+    Task task, {
+    required TaskTime time,
+    required RepeatPattern repeat,
+    required bool notificationEnabled,
+    List<int> reminderOffsets = const [],
+    List<AllDayReminder> allDayReminders = const [],
+  }) async {
+    time.validate();
+    if (notificationEnabled &&
+        time.scheduleKind == TaskScheduleKind.unscheduled) {
+      throw const TaskTimeDomainException('无排期任务不能启用时间提醒');
+    }
+    if (notificationEnabled && !time.isAllDay && reminderOffsets.isEmpty) {
+      throw const TaskTimeDomainException('请至少设置一个提醒时间');
+    }
+    if (notificationEnabled && time.isAllDay && allDayReminders.isEmpty) {
+      throw const TaskTimeDomainException('请至少设置一个全天提醒时间');
+    }
+
+    final old = task.copyWith(time: task.time.copyWith());
+    try {
+      task
+        ..time = time
+        ..rrule = repeat
+        ..notificationEnabled = notificationEnabled
+        ..reminderOffsets = List<int>.from(reminderOffsets)
+        ..reminderOffsetMinutes = reminderOffsets.firstOrNull
+        ..allDayReminders = allDayReminders.map((item) => item.copy()).toList();
+      await _taskRepository.update(task);
+      await _syncTaskReminder(task);
+    } catch (error) {
+      _restoreSchedule(task, old);
+      try {
+        await _taskRepository.update(task);
+        await _syncTaskReminder(task);
+      } catch (_) {
+        // 保留原始错误；启动/前台 reconcile 会再次校准平台提醒。
+      }
+      throw TaskException('更新时间设置失败，已恢复原状态：$error');
+    }
+  }
+
+  void _restoreSchedule(Task target, Task source) {
+    target
+      ..time = source.time.copyWith()
+      ..rrule = source.rrule
+      ..notificationEnabled = source.notificationEnabled
+      ..reminderOffsetMinutes = source.reminderOffsetMinutes
+      ..reminderOffsets = List<int>.from(source.reminderOffsets)
+      ..allDayReminders = source.allDayReminders
+          .map((item) => item.copy())
+          .toList();
   }
 
   Future<void> clearTaskSchedule(Task task) async {
@@ -528,6 +633,10 @@ class TaskLifecycleManager {
     TaskPriority priority = TaskPriority.none,
     List<String> tags = const [],
     List<CheckPoint> checkpoints = const [],
+    TaskTime? initialTime,
+    List<AllDayReminder> allDayReminders = const [],
+    DateTime? initialCreatedAt,
+    DateTime? completedAt,
   }) async {
     try {
       TaskValidator.validateTaskName(name);
@@ -559,6 +668,10 @@ class TaskLifecycleManager {
         priority: priority,
         tags: tags,
         checkpoints: checkpoints,
+        initialTime: initialTime,
+        allDayReminders: allDayReminders,
+        initialCreatedAt: initialCreatedAt,
+        completedAt: completedAt,
       );
 
       await _taskRepository.addTask(task);
@@ -588,15 +701,52 @@ class TaskLifecycleManager {
   }
 
   Future<void> _createRecurringTask(Task task) async {
-    final start = task.startTime;
-    if (start == null) {
+    final anchor = task.time.scheduleKind == TaskScheduleKind.range
+        ? task.time.startTime
+        : task.time.endTime;
+    if (anchor == null) {
       return;
     }
 
-    final nextStart = task.rrule.nextOccurrenceAfter(start, start);
-    if (nextStart == null) {
+    final durationType =
+        task.rrule.type == RepeatType.minutely ||
+        task.rrule.type == RepeatType.hourly;
+    final wallAnchor = task.time.mode == TaskTimeMode.fixed
+        ? _timeDomain.utcToWall(anchor, task.time.timezone)
+        : anchor;
+    final nextValue = task.rrule.nextOccurrenceAfter(
+      durationType && task.time.mode == TaskTimeMode.fixed
+          ? anchor.toUtc()
+          : wallAnchor,
+      durationType && task.time.mode == TaskTimeMode.fixed
+          ? anchor.toUtc()
+          : wallAnchor,
+    );
+    if (nextValue == null) {
       return;
     }
+
+    final nextAnchor = task.time.mode == TaskTimeMode.fixed && !durationType
+        ? _timeDomain.resolveAutomaticOccurrence(nextValue, task.time.timezone)
+        : nextValue;
+    final rangeDuration =
+        task.time.startTime != null && task.time.endTime != null
+        ? task.time.endTime!.difference(task.time.startTime!)
+        : Duration.zero;
+    final nextTime = task.time.scheduleKind == TaskScheduleKind.deadline
+        ? TaskTime(
+            endTime: nextAnchor,
+            timezone: task.time.timezone,
+            isAllDay: task.isAllDay,
+            isFloating: task.time.isFloating,
+          )
+        : TaskTime(
+            startTime: nextAnchor,
+            endTime: nextAnchor.add(rangeDuration),
+            timezone: task.time.timezone,
+            isAllDay: task.isAllDay,
+            isFloating: task.time.isFloating,
+          );
 
     final newRecurring = Task(
       name: task.name,
@@ -605,8 +755,7 @@ class TaskLifecycleManager {
       checkpoints: task.checkpoints
           .map((c) => CheckPoint(name: c.name))
           .toList(),
-      startTime: nextStart,
-      endTime: task.endTime,
+      initialTime: nextTime,
       parentTaskId: task.parentTaskId,
       subTaskIds: List<int>.from(task.subTaskIds),
       checklistId: task.checklistId,
@@ -616,6 +765,7 @@ class TaskLifecycleManager {
       notificationEnabled: task.notificationEnabled,
       reminderOffsetMinutes: task.reminderOffsetMinutes,
       reminderOffsets: List.from(task.reminderOffsets),
+      allDayReminders: task.allDayReminders.map((item) => item.copy()).toList(),
     );
 
     await _taskRepository.addTask(newRecurring);

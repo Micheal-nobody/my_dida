@@ -87,6 +87,18 @@ class RRuleUtil {
     }
 
     switch (pattern.type) {
+      case RepeatType.minutely:
+        while (results.length < count) {
+          results.add(cursor);
+          cursor = cursor.add(Duration(minutes: pattern.interval));
+        }
+        break;
+      case RepeatType.hourly:
+        while (results.length < count) {
+          results.add(cursor);
+          cursor = cursor.add(Duration(hours: pattern.interval));
+        }
+        break;
       case RepeatType.daily:
         while (results.length < count) {
           if (addIfSameDay(cursor)) break;
@@ -196,6 +208,10 @@ class RRuleUtil {
     final daysDifference = rangeEnd.difference(rangeStart).inDays;
 
     switch (pattern.type) {
+      case RepeatType.minutely:
+        return rangeEnd.difference(rangeStart).inMinutes + 2;
+      case RepeatType.hourly:
+        return rangeEnd.difference(rangeStart).inHours + 2;
       case RepeatType.daily:
         return daysDifference + 1;
       case RepeatType.weekly:
@@ -217,6 +233,8 @@ class RRuleUtil {
   static String optionKeyFromSelection(String selection) {
     final v = selection;
     if (!v.startsWith('RRULE:')) return v; // 已是中文标签，例如“无”
+    if (v.contains('FREQ=MINUTELY')) return '每分钟';
+    if (v.contains('FREQ=HOURLY')) return '每小时';
     if (v.contains('FREQ=DAILY')) return '每天';
     if (v.contains('FREQ=WEEKLY') && v.contains('BYDAY=MO,TU,WE,TH,FR')) {
       return '每周工作日 (周一至周五)';

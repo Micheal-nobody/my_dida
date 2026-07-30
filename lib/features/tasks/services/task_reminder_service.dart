@@ -3,14 +3,20 @@ import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/core/utils/markdown_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
+import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
 class TaskReminderService {
-  TaskReminderService({TaskReminderSchedulerPort? scheduler})
-    : _scheduler = scheduler ?? getIt<TaskReminderSchedulerPort>();
+  TaskReminderService({
+    TaskReminderSchedulerPort? scheduler,
+    TaskTimeDomain? timeDomain,
+  }) : _scheduler = scheduler ?? getIt<TaskReminderSchedulerPort>(),
+       _timeDomain = timeDomain ?? TaskTimeDomain();
 
   final TaskReminderSchedulerPort _scheduler;
+  final TaskTimeDomain _timeDomain;
 
   void validateTaskReminderConfiguration({
     required bool notificationEnabled,
@@ -31,12 +37,11 @@ class TaskReminderService {
     await _scheduler.cancelByTaskId(task.id);
     if (!task.notificationEnabled ||
         task.isDone ||
-        task.isAllDay ||
-        task.startTime == null) {
+        task.time.scheduleKind == TaskScheduleKind.unscheduled) {
       return;
     }
 
-    final plans = _buildPlans(task, now: now);
+    final plans = plansForTask(task, now: now);
     for (final plan in plans) {
       await _scheduler.schedule(plan);
     }
@@ -54,9 +59,35 @@ class TaskReminderService {
     }
   }
 
-  List<TaskReminderPlan> _buildPlans(Task task, {DateTime? now}) {
+  List<TaskReminderPlan> plansForTask(Task task, {DateTime? now}) {
     final List<TaskReminderPlan> plans = [];
-    final comparisonTime = now ?? DateTime.now();
+    final comparisonTime = (now ?? DateTime.now()).toUtc();
+
+    if (task.isAllDay) {
+      final base = task.time.endTime;
+      if (base == null) return plans;
+      for (int i = 0; i < task.allDayReminders.length; i++) {
+        final reminder = task.allDayReminders[i];
+        final localTrigger = DateTime.utc(
+          base.year,
+          base.month,
+          base.day,
+          reminder.hour,
+          reminder.minute,
+        ).subtract(Duration(days: reminder.daysBefore));
+        final triggerAt = _timeDomain.localToUtc(
+          localTrigger,
+          task.time.timezone,
+          preferredUtcOffsetMinutes: reminder.preferredUtcOffsetMinutes,
+          chooseFirstWhenAmbiguous: true,
+          shiftForwardThroughGap: true,
+        );
+        if (triggerAt.isAfter(comparisonTime)) {
+          plans.add(_plan(task, triggerAt, i));
+        }
+      }
+      return plans;
+    }
 
     final offsets = task.reminderOffsets.isNotEmpty
         ? task.reminderOffsets
@@ -70,30 +101,35 @@ class TaskReminderService {
         validateTaskReminderConfiguration(
           notificationEnabled: task.notificationEnabled,
           reminderOffsetMinutes: offset,
-          startTime: task.startTime,
+          startTime: task.time.scheduleKind == TaskScheduleKind.range
+              ? task.time.startTime
+              : task.time.endTime,
           isAllDay: task.isAllDay,
         );
       } on ValidationException {
         continue;
       }
 
-      final triggerAt = task.startTime!.subtract(Duration(minutes: offset));
+      final base = _timeDomain.reminderBaseUtc(task.time);
+      if (base == null) continue;
+      final triggerAt = base.subtract(Duration(minutes: offset));
       if (!triggerAt.isAfter(comparisonTime)) {
         continue;
       }
 
-      // 通知栏无法渲染 Markdown，剥离标记后降级展示纯文本
-      final plainBody = MarkdownUtils.stripMarkdown(task.description).trim();
-      plans.add(
-        TaskReminderPlan(
-          taskId: task.id,
-          triggerAt: triggerAt,
-          title: task.name,
-          body: plainBody.isEmpty ? null : plainBody,
-          notificationId: task.id * 10 + i,
-        ),
-      );
+      plans.add(_plan(task, triggerAt, i));
     }
     return plans;
+  }
+
+  TaskReminderPlan _plan(Task task, DateTime triggerAt, int index) {
+    final plainBody = MarkdownUtils.stripMarkdown(task.description).trim();
+    return TaskReminderPlan(
+      taskId: task.id,
+      triggerAt: triggerAt,
+      title: task.name,
+      body: plainBody.isEmpty ? null : plainBody,
+      notificationId: task.id * 10 + index,
+    );
   }
 }

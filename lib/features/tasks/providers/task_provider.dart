@@ -13,6 +13,8 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
@@ -550,6 +552,22 @@ class TaskProvider with ChangeNotifier {
       isAllDay: isAllDay,
     );
   }
+
+  Future<void> updateTaskSchedule(
+    Task task, {
+    required TaskTime time,
+    required RepeatPattern repeat,
+    required bool notificationEnabled,
+    List<int> reminderOffsets = const [],
+    List<AllDayReminder> allDayReminders = const [],
+  }) => _taskLifecycleManager.updateTaskSchedule(
+    task,
+    time: time,
+    repeat: repeat,
+    notificationEnabled: notificationEnabled,
+    reminderOffsets: reminderOffsets,
+    allDayReminders: allDayReminders,
+  );
 
   Future<void> clearTaskSchedule(Task task) async {
     await _taskLifecycleManager.clearTaskSchedule(task);

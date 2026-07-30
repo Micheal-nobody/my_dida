@@ -7,11 +7,14 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/add_task_full_screen_content.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/add_task_standard_content.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
+import 'package:my_dida/features/tasks/widgets/task_schedule_editor.dart';
+import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -93,6 +96,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   TaskPriority priority = TaskPriority.none;
   List<String> tags = [];
   List<CheckPoint> checkpoints = [];
+  TaskScheduleEditResult? scheduleResult;
   ChecklistVO? selectedChecklist;
 
   bool hasError = false;
@@ -145,6 +149,15 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         reminderOffsets: reminderOffsets,
         notificationEnabled: notificationEnabled,
       );
+      scheduleResult = TaskScheduleEditResult(
+        time: widget.initTask!.time.copyWith(),
+        repeat: widget.initTask!.rrule,
+        notificationEnabled: widget.initTask!.notificationEnabled,
+        reminderOffsets: List<int>.from(widget.initTask!.reminderOffsets),
+        allDayReminders: widget.initTask!.allDayReminders
+            .map((item) => item.copy())
+            .toList(),
+      );
 
       if (widget.initTask!.checklistId != null) {
         selectedChecklist =
@@ -160,10 +173,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         selectedChecklist = _resolveInitialChecklist(checklistProvider);
       }
     } else {
-      dateTimePickerValue = CustomDateTimePickerValue(
-        selectedDate: now.toBeijingTime.dateOnly,
-        isAllDay: true,
-      );
+      dateTimePickerValue = CustomDateTimePickerValue(selectedDate: null);
       selectedChecklist = _resolveInitialChecklist(checklistProvider);
     }
 
@@ -216,6 +226,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
   void clearDateTimePicker() {
     setState(() {
+      scheduleResult = null;
+      notificationEnabled = false;
+      reminderOffsets = [];
       dateTimePickerValue = dateTimePickerValue.copyWith(
         selectedDate: null,
         startDate: null,
@@ -227,6 +240,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   }
 
   String getDateDisplayText() {
+    if (scheduleResult != null) return _scheduleLabel(scheduleResult!.time);
     final date = dateTimePickerValue.selectedDate;
     if (date == null) return '设置日期';
     return TimeFormatter.formatDateTimeRange(
@@ -239,6 +253,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   }
 
   String getFullDateDisplayText() {
+    if (scheduleResult != null) return _scheduleLabel(scheduleResult!.time);
     final date = dateTimePickerValue.selectedDate;
     if (date == null) return '设置日期与时间';
     return TimeFormatter.formatFullDateTimeRange(
@@ -248,6 +263,19 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       endTime: dateTimePickerValue.endTime,
       now: DateTime.now().toBeijingTime,
     );
+  }
+
+  String _scheduleLabel(TaskTime time) {
+    if (time.scheduleKind == TaskScheduleKind.unscheduled) return '设置日期';
+    final prefix = time.scheduleKind == TaskScheduleKind.deadline
+        ? '截止'
+        : '时间段';
+    final mode = switch (time.mode) {
+      TaskTimeMode.fixed => '固定',
+      TaskTimeMode.floating => '浮动',
+      TaskTimeMode.allDay => '全天',
+    };
+    return '$prefix · $mode · ${time.timezone}';
   }
 
   Future<void> addTask(BuildContext context) async {
@@ -275,20 +303,19 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   }
 
   Future<void> showDateTimePicker(BuildContext context) async {
-    final result = await CustomDateTimePickerModal.show(
-      context: context,
-      initialValue: dateTimePickerValue,
+    final defaultTimezone = await context
+        .read<SidebarConfigProvider>()
+        .resolveDefaultTaskTimezone();
+    if (!context.mounted) return;
+    final result = await TaskScheduleEditor.show(
+      context,
+      initialTime: scheduleResult?.time ?? TaskTime(timezone: defaultTimezone),
     );
     if (result != null) {
       setState(() {
-        dateTimePickerValue = result;
-        if (result.startTime != null && !result.isAllDay) {
-          notificationEnabled = result.notificationEnabled;
-          reminderOffsets = result.reminderOffsets;
-        } else if (result.startTime == null || result.isAllDay) {
-          notificationEnabled = false;
-          reminderOffsets = [];
-        }
+        scheduleResult = result;
+        notificationEnabled = result.notificationEnabled;
+        reminderOffsets = result.reminderOffsets;
       });
     }
   }
@@ -328,12 +355,23 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   }) {
     final Task newTask = Task(
       name: taskName,
-      isAllDay: dateTimePickerValue.isAllDay,
+      initialTime: scheduleResult?.time,
       priority: priority,
       tags: tags,
       checkpoints: checkpoints,
       description: descController.text.trim(),
     );
+
+    if (scheduleResult != null) {
+      newTask
+        ..rrule = scheduleResult!.repeat
+        ..notificationEnabled = scheduleResult!.notificationEnabled
+        ..reminderOffsets = List<int>.from(scheduleResult!.reminderOffsets)
+        ..reminderOffsetMinutes = scheduleResult!.reminderOffsets.firstOrNull
+        ..allDayReminders = scheduleResult!.allDayReminders
+            .map((item) => item.copy())
+            .toList();
+    }
 
     DateTime? finalStart;
     DateTime? finalEnd;
@@ -369,15 +407,15 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       );
     }
 
-    newTask
-      ..startTime = finalStart
-      ..endTime = finalEnd
-      ..rrule = dateTimePickerValue.rrule
-      ..notificationEnabled = notificationEnabled
-      ..reminderOffsets = reminderOffsets
-      ..reminderOffsetMinutes = reminderOffsets.isNotEmpty
-          ? reminderOffsets.first
-          : null;
+    if (scheduleResult == null) {
+      newTask
+        ..startTime = finalStart
+        ..endTime = finalEnd
+        ..rrule = dateTimePickerValue.rrule
+        ..notificationEnabled = notificationEnabled
+        ..reminderOffsets = reminderOffsets
+        ..reminderOffsetMinutes = reminderOffsets.firstOrNull;
+    }
 
     if (parentTask != null) {
       newTask

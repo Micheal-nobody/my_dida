@@ -100,6 +100,8 @@ Future<void> setupLocator(AppConfig config) async {
       TaskLifecycleManager(
         taskRepository: getIt<TaskRepository>(),
         taskReminderService: getIt<TaskReminderService>(),
+        defaultTaskTimezone:
+            getIt<SidebarConfigProvider>().resolveDefaultTaskTimezone,
         checklistExists: (checklistId) async =>
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
       ),

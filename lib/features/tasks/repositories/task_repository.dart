@@ -2,7 +2,6 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
 class TaskRepository extends BaseRepository<Task> {
@@ -81,21 +80,9 @@ class TaskRepository extends BaseRepository<Task> {
 
   Future<List<Task>> getTodayTasks() async {
     final todayRange = DateTimeUtils.getTodayRange();
-
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .group(
-          (q) => q.time(
-            (t) => t
-                .startTimeBetween(todayRange.start, todayRange.end)
-                .or()
-                .endTimeBetween(todayRange.start, todayRange.end),
-          ),
-        )
-        .findAll();
+    return (await getAllData())
+        .where((task) => _overlaps(task, todayRange.start, todayRange.end))
+        .toList();
   }
 
   // Optimized method to get tasks for a specific date range
@@ -139,9 +126,16 @@ class TaskRepository extends BaseRepository<Task> {
   }
 
   Future<void> addTask(Task newTask) async {
+    newTask.time.validate();
     await _isar.writeTxn(() async {
       await collection.put(newTask);
     });
+  }
+
+  @override
+  Future<void> update(Task entity) async {
+    entity.time.validate();
+    await _isar.writeTxn(() async => collection.put(entity));
   }
 
   Future<List<Task>> getTasksByChecklistId(int id) async => collection
@@ -161,21 +155,9 @@ class TaskRepository extends BaseRepository<Task> {
 
   Future<List<Task>> getTasksForDate(DateTime date) async {
     final dateRange = DateTimeUtils.getDateRange(date, date);
-
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .group(
-          (q) => q.time(
-            (t) => t
-                .startTimeBetween(dateRange.start, dateRange.end)
-                .or()
-                .endTimeBetween(dateRange.start, dateRange.end),
-          ),
-        )
-        .findAll();
+    return (await getAllData())
+        .where((task) => _overlaps(task, dateRange.start, dateRange.end))
+        .toList();
   }
 
   Stream<List<Task>> watchByChecklistId(int id) => collection
@@ -188,63 +170,34 @@ class TaskRepository extends BaseRepository<Task> {
 
   Stream<List<Task>> watchTodayTasks() {
     final todayRange = DateTimeUtils.getTodayRange();
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .group(
-          (q) => q.time(
-            (t) => t
-                .startTimeBetween(todayRange.start, todayRange.end)
-                .or()
-                .endTimeBetween(todayRange.start, todayRange.end),
-          ),
-        )
-        .watch(fireImmediately: true);
+    return watchAllTasks().map(
+      (tasks) => tasks
+          .where((task) => _overlaps(task, todayRange.start, todayRange.end))
+          .toList(),
+    );
   }
 
   Stream<List<Task>> watchTomorrowTasks() {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final tomorrowRange = DateTimeUtils.getDateRange(tomorrow, tomorrow);
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .completedAtIsNull()
-        .and()
-        .group(
-          (q) => q.time(
-            (t) => t
-                .startTimeBetween(tomorrowRange.start, tomorrowRange.end)
-                .or()
-                .endTimeBetween(tomorrowRange.start, tomorrowRange.end),
-          ),
-        )
-        .watch(fireImmediately: true);
+    return watchAllIncompleteTasks().map(
+      (tasks) => tasks
+          .where(
+            (task) => _overlaps(task, tomorrowRange.start, tomorrowRange.end),
+          )
+          .toList(),
+    );
   }
 
   Stream<List<Task>> watchNext7DaysTasks() {
     final now = DateTime.now();
     final end = now.add(const Duration(days: 6));
     final range = DateTimeUtils.getDateRange(now, end);
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .completedAtIsNull()
-        .and()
-        .group(
-          (q) => q.time(
-            (t) => t
-                .startTimeBetween(range.start, range.end)
-                .or()
-                .endTimeBetween(range.start, range.end),
-          ),
-        )
-        .watch(fireImmediately: true);
+    return watchAllIncompleteTasks().map(
+      (tasks) => tasks
+          .where((task) => _overlaps(task, range.start, range.end))
+          .toList(),
+    );
   }
 
   Stream<List<Task>> watchAllIncompleteTasks() => collection
@@ -294,14 +247,10 @@ class TaskRepository extends BaseRepository<Task> {
     if (checklistId != null) {
       query = query.checklistIdEqualTo(checklistId);
     }
-    if (start != null && end != null) {
-      query = query.group(
-        (q) => q.time(
-          (t) => t.startTimeBetween(start, end).or().endTimeBetween(start, end),
-        ),
-      );
-    }
-    return query.count();
+    if (start == null || end == null) return query.count();
+    return (await query.findAll())
+        .where((task) => _overlaps(task, start, end))
+        .length;
   }
 
   Future<int> getTodayTasksCount() async {
@@ -462,5 +411,14 @@ class TaskRepository extends BaseRepository<Task> {
       task.checklistId = 1;
     }
     await _isar.writeTxn(() async => collection.putAll(invalid));
+  }
+
+  bool _overlaps(Task task, DateTime start, DateTime end) {
+    final taskStart = task.time.startTime;
+    final taskEnd = task.time.endTime;
+    if (taskStart == null && taskEnd == null) return false;
+    final effectiveStart = taskStart ?? taskEnd!;
+    final effectiveEnd = taskEnd ?? taskStart!;
+    return !effectiveEnd.isBefore(start) && !effectiveStart.isAfter(end);
   }
 }

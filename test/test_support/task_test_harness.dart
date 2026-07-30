@@ -49,6 +49,7 @@ class TaskTestHarness {
 
   static Future<TaskTestHarness> create({
     TaskReminderSchedulerPort? taskReminderScheduler,
+    Future<String> Function()? defaultTaskTimezone,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await getIt.reset();
@@ -86,6 +87,8 @@ class TaskTestHarness {
         TaskLifecycleManager(
           taskRepository: getIt<TaskRepository>(),
           taskReminderService: getIt<TaskReminderService>(),
+          defaultTaskTimezone:
+              defaultTaskTimezone ?? (() async => 'Asia/Shanghai'),
           checklistExists: (checklistId) async =>
               await getIt<ChecklistRepository>().selectById(checklistId) !=
               null,

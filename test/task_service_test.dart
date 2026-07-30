@@ -92,7 +92,7 @@ void main() {
       expect(scheduler.scheduledPlans.single.taskId, task.id);
       expect(
         scheduler.scheduledPlans.single.triggerAt,
-        startTime.subtract(const Duration(minutes: 30)),
+        startTime.subtract(const Duration(minutes: 30)).toUtc(),
       );
     });
 
@@ -239,6 +239,8 @@ void main() {
             notificationEnabled: true,
             reminderOffsetMinutes: 10,
             rrule: RepeatPattern.parse('FREQ=DAILY'),
+            columnId: 42,
+            sortOrder: 65536,
           ),
         );
 
@@ -261,6 +263,9 @@ void main() {
         );
         expect(nextTask.notificationEnabled, isTrue);
         expect(nextTask.reminderOffsetMinutes, 10);
+        expect(nextTask.checklistId, currentTask.checklistId);
+        expect(nextTask.columnId, 42);
+        expect(nextTask.sortOrder, 65536);
       },
     );
 

@@ -12,6 +12,7 @@ import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -191,12 +192,14 @@ class SettingsPage extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.access_time),
                   title: const Text('日期与时间'),
+                  subtitle: Text(
+                    config.defaultTaskTimezoneMode ==
+                            DefaultTaskTimezoneMode.followDevice
+                        ? '默认任务时区：跟随设备'
+                        : '默认任务时区：${config.fixedTaskTimezone}',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(const SnackBar(content: Text('日期与时间设置开发中')));
-                  },
+                  onTap: () => _showTaskTimezoneDialog(context, configProvider),
                 ),
               ],
             ),
@@ -724,6 +727,98 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showTaskTimezoneDialog(
+    BuildContext context,
+    SidebarConfigProvider provider,
+  ) async {
+    final domain = TaskTimeDomain();
+    var query = '';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          final filtered = domain.timezoneNames
+              .where((name) => name.toLowerCase().contains(query.toLowerCase()))
+              .toList();
+          return AlertDialog(
+            title: const Text('默认任务时区'),
+            content: SizedBox(
+              width: double.maxFinite,
+              height: 480,
+              child: Column(
+                children: [
+                  RadioListTile<DefaultTaskTimezoneMode>(
+                    title: const Text('跟随设备'),
+                    subtitle: const Text('设备时区变化仅影响以后创建的任务'),
+                    value: DefaultTaskTimezoneMode.followDevice,
+                    groupValue: provider.config.defaultTaskTimezoneMode,
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      await provider.updateDefaultTaskTimezone(mode: value);
+                      setState(() {});
+                    },
+                  ),
+                  TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: '搜索 IANA 时区',
+                    ),
+                    onChanged: (value) => setState(() => query = value),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final timezone = filtered[index];
+                        final selected =
+                            provider.config.defaultTaskTimezoneMode ==
+                                DefaultTaskTimezoneMode.fixed &&
+                            provider.config.fixedTaskTimezone == timezone;
+                        return RadioListTile<String>(
+                          title: Text(timezone),
+                          subtitle: Text(
+                            _formatUtcOffset(
+                              domain.timezoneOffsetAt(timezone, DateTime.now()),
+                            ),
+                          ),
+                          value: timezone,
+                          groupValue: selected
+                              ? provider.config.fixedTaskTimezone
+                              : null,
+                          onChanged: (value) async {
+                            if (value == null) return;
+                            await provider.updateDefaultTaskTimezone(
+                              mode: DefaultTaskTimezoneMode.fixed,
+                              fixedTimezone: value,
+                            );
+                            setState(() {});
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('完成'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  String _formatUtcOffset(Duration offset) {
+    final sign = offset.isNegative ? '-' : '+';
+    final minutes = offset.inMinutes.abs();
+    return 'UTC$sign${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
   }
 }
 
