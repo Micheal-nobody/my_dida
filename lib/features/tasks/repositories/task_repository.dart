@@ -2,6 +2,7 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
 class TaskRepository extends BaseRepository<Task> {
@@ -11,6 +12,30 @@ class TaskRepository extends BaseRepository<Task> {
   @override
   IsarCollection<Task> get collection => _isar.tasks;
 
+  Future<List<Task>> getChildren(int parentTaskId) => collection
+      .where()
+      .parentTaskIdEqualTo(parentTaskId)
+      .sortBySortOrder()
+      .findAll();
+
+  @override
+  Future<Task?> selectById(int id) async {
+    final task = await collection.get(id);
+    if (task != null) {
+      task.subTaskIds = (await getChildren(
+        id,
+      )).map((child) => child.id).toList();
+    }
+    return task;
+  }
+
+  @override
+  Future<List<Task>> selectAll() async {
+    final tasks = await collection.where().findAll();
+    _hydrateChildren(tasks);
+    return tasks;
+  }
+
   // 添加数据
   Future<void> addData(Task data) async {
     await _isar.writeTxn(() async {
@@ -19,8 +44,21 @@ class TaskRepository extends BaseRepository<Task> {
   }
 
   // 获取所有数据
-  Future<List<Task>> getAllData() async =>
-      collection.where().filter().deletedAtIsNull().findAll();
+  Future<List<Task>> getAllData() async {
+    final tasks = await collection.where().filter().deletedAtIsNull().findAll();
+    _hydrateChildren(tasks);
+    return tasks;
+  }
+
+  void _hydrateChildren(List<Task> tasks) {
+    final byParent = <int, List<int>>{};
+    for (final task in tasks) {
+      final parentId = task.parentTaskId;
+      if (parentId != null)
+        byParent.putIfAbsent(parentId, () => []).add(task.id);
+    }
+    for (final task in tasks) task.subTaskIds = byParent[task.id] ?? const [];
+  }
 
   Future<Task?> selectActiveById(int id) => collection
       .where()
@@ -36,7 +74,7 @@ class TaskRepository extends BaseRepository<Task> {
       .filter()
       .deletedAtIsNull()
       .and()
-      .isDoneEqualTo(false)
+      .completedAtIsNull()
       .and()
       .notificationEnabledEqualTo(true)
       .findAll();
@@ -50,10 +88,12 @@ class TaskRepository extends BaseRepository<Task> {
         .deletedAtIsNull()
         .and()
         .group(
-          (q) => q
-              .startTimeBetween(todayRange.start, todayRange.end)
-              .or()
-              .endTimeBetween(todayRange.start, todayRange.end),
+          (q) => q.time(
+            (t) => t
+                .startTimeBetween(todayRange.start, todayRange.end)
+                .or()
+                .endTimeBetween(todayRange.start, todayRange.end),
+          ),
         )
         .findAll();
   }
@@ -65,20 +105,16 @@ class TaskRepository extends BaseRepository<Task> {
   ) async {
     final dateRange = DateTimeUtils.getDateRange(startDate, endDate);
 
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .group(
-          (q) => q
-              .startTimeBetween(dateRange.start, dateRange.end)
-              .or()
-              .endTimeBetween(dateRange.start, dateRange.end)
-              .or()
-              .startTimeIsNull(),
-        )
-        .findAll();
+    final tasks = await collection.where().filter().deletedAtIsNull().findAll();
+    return tasks.where((task) {
+      final start = task.time.startTime;
+      final end = task.time.endTime;
+      if (start == null && end == null) return true;
+      final effectiveStart = start ?? end!;
+      final effectiveEnd = end ?? start!;
+      return !effectiveEnd.isBefore(dateRange.start) &&
+          !effectiveStart.isAfter(dateRange.end);
+    }).toList();
   }
 
   // Get tasks for multiple specific dates (more efficient than individual queries)
@@ -96,24 +132,10 @@ class TaskRepository extends BaseRepository<Task> {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    final dateRange = DateTimeUtils.getDateRange(startDate, endDate);
-
-    return collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .isDoneEqualTo(false)
-        .and()
-        .group(
-          (q) => q
-              .startTimeBetween(dateRange.start, dateRange.end)
-              .or()
-              .endTimeBetween(dateRange.start, dateRange.end)
-              .or()
-              .startTimeIsNull(),
-        )
-        .findAll();
+    return (await getTasksForDateRange(
+      startDate,
+      endDate,
+    )).where((task) => !task.isDone).toList();
   }
 
   Future<void> addTask(Task newTask) async {
@@ -146,10 +168,12 @@ class TaskRepository extends BaseRepository<Task> {
         .deletedAtIsNull()
         .and()
         .group(
-          (q) => q
-              .startTimeBetween(dateRange.start, dateRange.end)
-              .or()
-              .endTimeBetween(dateRange.start, dateRange.end),
+          (q) => q.time(
+            (t) => t
+                .startTimeBetween(dateRange.start, dateRange.end)
+                .or()
+                .endTimeBetween(dateRange.start, dateRange.end),
+          ),
         )
         .findAll();
   }
@@ -170,10 +194,12 @@ class TaskRepository extends BaseRepository<Task> {
         .deletedAtIsNull()
         .and()
         .group(
-          (q) => q
-              .startTimeBetween(todayRange.start, todayRange.end)
-              .or()
-              .endTimeBetween(todayRange.start, todayRange.end),
+          (q) => q.time(
+            (t) => t
+                .startTimeBetween(todayRange.start, todayRange.end)
+                .or()
+                .endTimeBetween(todayRange.start, todayRange.end),
+          ),
         )
         .watch(fireImmediately: true);
   }
@@ -186,13 +212,15 @@ class TaskRepository extends BaseRepository<Task> {
         .filter()
         .deletedAtIsNull()
         .and()
-        .isDoneEqualTo(false)
+        .completedAtIsNull()
         .and()
         .group(
-          (q) => q
-              .startTimeBetween(tomorrowRange.start, tomorrowRange.end)
-              .or()
-              .endTimeBetween(tomorrowRange.start, tomorrowRange.end),
+          (q) => q.time(
+            (t) => t
+                .startTimeBetween(tomorrowRange.start, tomorrowRange.end)
+                .or()
+                .endTimeBetween(tomorrowRange.start, tomorrowRange.end),
+          ),
         )
         .watch(fireImmediately: true);
   }
@@ -206,13 +234,15 @@ class TaskRepository extends BaseRepository<Task> {
         .filter()
         .deletedAtIsNull()
         .and()
-        .isDoneEqualTo(false)
+        .completedAtIsNull()
         .and()
         .group(
-          (q) => q
-              .startTimeBetween(range.start, range.end)
-              .or()
-              .endTimeBetween(range.start, range.end),
+          (q) => q.time(
+            (t) => t
+                .startTimeBetween(range.start, range.end)
+                .or()
+                .endTimeBetween(range.start, range.end),
+          ),
         )
         .watch(fireImmediately: true);
   }
@@ -222,7 +252,7 @@ class TaskRepository extends BaseRepository<Task> {
       .filter()
       .deletedAtIsNull()
       .and()
-      .isDoneEqualTo(false)
+      .completedAtIsNull()
       .watch(fireImmediately: true);
 
   Stream<List<Task>> watchAllCompletedTasks() => collection
@@ -230,7 +260,7 @@ class TaskRepository extends BaseRepository<Task> {
       .filter()
       .deletedAtIsNull()
       .and()
-      .isDoneEqualTo(true)
+      .completedAtIsNotNull()
       .watch(fireImmediately: true);
 
   Stream<List<Task>> watchTrashTasks() => collection
@@ -259,14 +289,16 @@ class TaskRepository extends BaseRepository<Task> {
         .and()
         .idGreaterThan(0);
     if (isDone != null) {
-      query = query.isDoneEqualTo(isDone);
+      query = isDone ? query.completedAtIsNotNull() : query.completedAtIsNull();
     }
     if (checklistId != null) {
       query = query.checklistIdEqualTo(checklistId);
     }
     if (start != null && end != null) {
       query = query.group(
-        (q) => q.startTimeBetween(start, end).or().endTimeBetween(start, end),
+        (q) => q.time(
+          (t) => t.startTimeBetween(start, end).or().endTimeBetween(start, end),
+        ),
       );
     }
     return query.count();
@@ -319,8 +351,12 @@ class TaskRepository extends BaseRepository<Task> {
         }
         task.deletedAt = deletedAt;
         affected.add(task);
-        for (final subTaskId in task.subTaskIds) {
-          await mark(subTaskId);
+        final children = await collection
+            .where()
+            .parentTaskIdEqualTo(task.id)
+            .findAll();
+        for (final child in children) {
+          await mark(child.id);
         }
       }
 
@@ -355,8 +391,12 @@ class TaskRepository extends BaseRepository<Task> {
           task.checklistId = 1;
         }
         affected.add(task);
-        for (final subTaskId in task.subTaskIds) {
-          await restore(subTaskId);
+        final children = await collection
+            .where()
+            .parentTaskIdEqualTo(task.id)
+            .findAll();
+        for (final child in children) {
+          await restore(child.id);
         }
       }
 
@@ -377,23 +417,18 @@ class TaskRepository extends BaseRepository<Task> {
           return;
         }
         removed.add(task);
-        for (final subTaskId in task.subTaskIds) {
-          await collect(subTaskId);
+        final children = await collection
+            .where()
+            .parentTaskIdEqualTo(task.id)
+            .findAll();
+        for (final child in children) {
+          await collect(child.id);
         }
       }
 
       await collect(rootTaskId);
       if (removed.isEmpty) {
         return;
-      }
-      final root = removed.first;
-      if (root.parentTaskId != null) {
-        final parent = await collection.get(root.parentTaskId!);
-        if (parent != null) {
-          parent.subTaskIds = List<int>.from(parent.subTaskIds)
-            ..remove(rootTaskId);
-          await collection.put(parent);
-        }
       }
       await collection.deleteAll(removed.map((task) => task.id).toList());
     });

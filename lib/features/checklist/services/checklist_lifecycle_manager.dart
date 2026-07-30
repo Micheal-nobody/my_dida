@@ -20,10 +20,16 @@ class ChecklistLifecycleManager {
   final AppMessageService _messageService;
   final EventBus _eventBus;
 
+  static const reservedNames = {'inbox', '收集箱'};
+
   Future<Checklist> createChecklist(String name, int colorValue) async {
     try {
       if (name.trim().isEmpty) {
         throw const ChecklistException('清单名称不能为空');
+      }
+      if (reservedNames.contains(name.trim().toLowerCase()) ||
+          await _checklistRepository.nameExists(name)) {
+        throw const ChecklistException('清单名称已存在或属于收集箱保留名称');
       }
       final checklist = Checklist(name: name, colorValue: colorValue);
       final id = await _checklistRepository.insert(checklist);
@@ -43,6 +49,19 @@ class ChecklistLifecycleManager {
       if (checklist.name.trim().isEmpty) {
         throw const ChecklistException('清单名称不能为空');
       }
+      if (checklist.role == ChecklistRole.inbox) {
+        final original = await _checklistRepository.selectById(checklist.id);
+        if (original != null &&
+            (original.name != checklist.name || checklist.folderId != null)) {
+          throw const ChecklistException('收集箱不能重命名或移入文件夹');
+        }
+      } else if (reservedNames.contains(checklist.name.trim().toLowerCase()) ||
+          await _checklistRepository.nameExists(
+            checklist.name,
+            excludingId: checklist.id,
+          )) {
+        throw const ChecklistException('清单名称已存在或属于收集箱保留名称');
+      }
 
       await _checklistRepository.update(checklist);
 
@@ -58,6 +77,9 @@ class ChecklistLifecycleManager {
       final checklist = await _checklistRepository.selectById(id);
       if (checklist == null) {
         throw const ChecklistException('清单不存在');
+      }
+      if (checklist.role == ChecklistRole.inbox) {
+        throw const ChecklistException('收集箱不能删除');
       }
 
       // 触发领域事件，让任务模块自行重置任务的清单 ID

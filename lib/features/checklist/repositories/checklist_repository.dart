@@ -19,4 +19,17 @@ class ChecklistRepository extends BaseRepository<Checklist> {
 
   // 获取所有数据
   Future<List<Checklist>> getAllData() async => collection.where().findAll();
+
+  Future<Checklist?> getInbox() =>
+      collection.where().roleEqualTo(ChecklistRole.inbox).findFirst();
+
+  Future<bool> nameExists(String name, {int? excludingId}) async {
+    final normalized = name.trim().toLowerCase();
+    final all = await getAllData();
+    return all.any(
+      (item) =>
+          item.id != excludingId &&
+          item.name.trim().toLowerCase() == normalized,
+    );
+  }
 }

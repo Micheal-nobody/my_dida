@@ -16,7 +16,30 @@ class TaskCalendarProjectionService {
     final crossDayTaskCountForDates = <DateTime, int>{};
     final rruleHasMore = <DateTime, bool>{};
 
-    for (final date in visibleDates) {
+    final projectionDates = <DateTime>{
+      ...visibleDates.map((date) => DateTime(date.year, date.month, date.day)),
+    };
+    if (visibleDates.isNotEmpty) {
+      final first = DateTime(
+        visibleDates.first.year,
+        visibleDates.first.month,
+        visibleDates.first.day,
+      );
+      final horizon = DateTime(
+        visibleDates.last.year,
+        visibleDates.last.month,
+        visibleDates.last.day,
+      ).add(Duration(days: futureHorizonDays));
+      for (final task in tasks) {
+        final point = task.startTime;
+        if (point == null) continue;
+        final date = DateTime(point.year, point.month, point.day);
+        if (!date.isBefore(first) && !date.isAfter(horizon))
+          projectionDates.add(date);
+      }
+    }
+
+    for (final date in projectionDates) {
       final normalizedDate = DateTime(date.year, date.month, date.day);
       final tasksForDate = _buildTasksForDate(
         tasks: tasks,

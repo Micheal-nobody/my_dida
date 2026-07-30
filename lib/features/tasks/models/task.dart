@@ -3,236 +3,202 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/shared/models/revertible_entity.dart';
 
 part 'task.g.dart';
 
 enum TaskPriority {
-  none, // 无优先级 -> 对应第四象限
-  low, // 低优先级 -> 对应第三象限
-  medium, // 中优先级 -> 对应第二象限
-  high; // 高优先级 -> 对应第一象限
+  none,
+  low,
+  medium,
+  high;
 
-  // 静态 fromLabel：根据中文label反向匹配枚举
-  static TaskPriority fromLabel(String label) {
-    for (final item in values) {
-      if (item.label == label) {
-        return item;
-      }
-    }
+  static TaskPriority fromLabel(String label) =>
+      values.firstWhere((item) => item.label == label, orElse: () => none);
 
-    return none; // 找不到返回 none
-  }
+  Color get color => switch (this) {
+    high => Colors.red,
+    medium => Colors.orange,
+    low => Colors.blue,
+    none => Colors.grey,
+  };
 
-  Color get color {
-    switch (this) {
-      case TaskPriority.high:
-        return Colors.red;
-      case TaskPriority.medium:
-        return Colors.orange;
-      case TaskPriority.low:
-        return Colors.blue;
-      case TaskPriority.none:
-        return Colors.grey;
-    }
-  }
-
-  String get label {
-    switch (this) {
-      case TaskPriority.high:
-        return '高优先级';
-      case TaskPriority.medium:
-        return '中优先级';
-      case TaskPriority.low:
-        return '低优先级';
-      case TaskPriority.none:
-        return '无优先级';
-    }
-  }
+  String get label => switch (this) {
+    high => '高优先级',
+    medium => '中优先级',
+    low => '低优先级',
+    none => '无优先级',
+  };
 }
 
 @Collection()
 class Task extends RevertibleEntity {
-  /// Constructor for TodoItem
   Task({
     required this.name,
-    required this.isAllDay,
-
+    bool isAllDay = false,
     this.description = '',
-    this.isDone = false,
+    bool isDone = false,
     this.isPinned = false,
     this.deletedAt,
-
     this.checkpoints = const [],
-
-    /// 两个时间默认为 null
-    this.startTime,
-    this.endTime,
-
-    /// 父子任务
+    DateTime? startTime,
+    DateTime? endTime,
+    TaskTime? initialTime,
+    DateTime? initialCreatedAt,
+    DateTime? completedAt,
     this.parentTaskId,
     this.subTaskIds = const [],
-
-    /// 所属收集箱（默认为 "收集箱"）
+    this.columnId,
+    this.sortOrder = 0,
     this.checklistId = 1,
-
-    /// 重复规则默认为 null
     RepeatPattern? rrule,
     this.notificationEnabled = false,
     this.reminderOffsetMinutes,
     this.reminderOffsets = const [],
     this.priority = TaskPriority.none,
     this.tags = const [],
-  }) {
-    if (rrule != null) {
-      this.rrule = rrule;
-    }
+    String timezone = 'Asia/Shanghai',
+    bool isFloating = false,
+  }) : createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
+       completedAt =
+           completedAt?.toUtc() ?? (isDone ? DateTime.now().toUtc() : null),
+       time =
+           initialTime ??
+           _legacyTime(startTime, endTime, timezone, isAllDay, isFloating) {
+    this.time.validate();
+    if (rrule != null) this.rrule = rrule;
     if (reminderOffsetMinutes == null && reminderOffsets.isNotEmpty) {
       reminderOffsetMinutes = reminderOffsets.first;
     }
   }
 
-  /// 从标准 JSON Map 反序列化生成 Task
   factory Task.fromJson(Map<String, dynamic> json) {
-    // 处理 checkpoints 列表
-    final List<CheckPoint> cpList = [];
-    if (json['checkpoints'] != null && json['checkpoints'] is List) {
-      for (final cp in json['checkpoints']) {
-        if (cp is Map) {
-          cpList.add(
-            CheckPoint(
+    final timeJson = json['time'] is Map
+        ? Map<String, dynamic>.from(json['time'] as Map)
+        : null;
+    final task = Task(
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      isDone: json['isDone'] == true,
+      completedAt: _date(json['completedAt']),
+      initialCreatedAt: _date(json['createdAt']),
+      isPinned: json['isPinned'] == true,
+      deletedAt: _date(json['deletedAt']),
+      checkpoints: (json['checkpoints'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (cp) => CheckPoint(
               name: cp['name']?.toString() ?? '',
               isDone: cp['isDone'] == true,
             ),
-          );
-        }
-      }
-    }
-
-    final task = Task(
-      name: json['name']?.toString() ?? '',
-      isAllDay: json['isAllDay'] == true,
-      description: json['description']?.toString() ?? '',
-      isDone: json['isDone'] == true,
-      isPinned: json['isPinned'] == true,
-      deletedAt:
-          json['deletedAt'] != null && json['deletedAt'].toString().isNotEmpty
-          ? DateTime.parse(json['deletedAt'].toString())
-          : null,
-      checkpoints: cpList,
-      startTime:
-          json['startTime'] != null && json['startTime'].toString().isNotEmpty
-          ? DateTime.parse(json['startTime'].toString())
-          : null,
-      endTime: json['endTime'] != null && json['endTime'].toString().isNotEmpty
-          ? DateTime.parse(json['endTime'].toString())
-          : null,
+          )
+          .toList(),
+      startTime: _date(timeJson?['startTime'] ?? json['startTime']),
+      endTime: _date(timeJson?['endTime'] ?? json['endTime']),
+      timezone: timeJson?['timezone']?.toString() ?? 'Asia/Shanghai',
+      isAllDay: timeJson?['isAllDay'] == true || json['isAllDay'] == true,
+      isFloating: timeJson?['isFloating'] == true,
       parentTaskId: json['parentTaskId'] as int?,
-      subTaskIds: json['subTaskIds'] != null
-          ? List<int>.from(json['subTaskIds'] as List)
-          : const [],
+      columnId: json['columnId'] as int?,
+      sortOrder: json['sortOrder'] as int? ?? 0,
       checklistId: json['checklistId'] as int? ?? 1,
-      rrule: RepeatPattern.parse(
-        json['rrule']?.toString().isEmpty == true
-            ? null
-            : json['rrule']?.toString(),
-      ),
+      rrule: RepeatPattern.parse(json['rrule']?.toString()),
       notificationEnabled: json['notificationEnabled'] == true,
       reminderOffsetMinutes: json['reminderOffsetMinutes'] as int?,
-      reminderOffsets: json['reminderOffsets'] != null
-          ? List<int>.from(json['reminderOffsets'] as List)
-          : const [],
-      priority: json['priority'] != null
-          ? TaskPriority.values[json['priority'] as int? ?? 0]
-          : TaskPriority.none,
-      tags: json['tags'] != null
-          ? List<String>.from(json['tags'] as List)
-          : const [],
+      reminderOffsets: List<int>.from(
+        json['reminderOffsets'] as List? ?? const [],
+      ),
+      priority: TaskPriority.values[json['priority'] as int? ?? 0],
+      tags: List<String>.from(json['tags'] as List? ?? const []),
     );
-    if (json['id'] != null) {
-      task.id = json['id'] as int;
-    }
+    if (json['id'] != null) task.id = json['id'] as int;
     return task;
   }
 
-  ChecklistVO getChecklist(List<ChecklistVO> allChecklists) =>
-      allChecklists.firstWhere(
-        (list) => list.id == checklistId,
-        orElse: () => allChecklists.first,
+  static DateTime? _date(dynamic value) =>
+      value == null || value.toString().isEmpty
+      ? null
+      : DateTime.parse(value.toString());
+
+  static TaskTime _legacyTime(
+    DateTime? start,
+    DateTime? end,
+    String timezone,
+    bool isAllDay,
+    bool isFloating,
+  ) {
+    // 旧 API 把时间点放在 startTime；新模型统一转换为“仅 endTime”。
+    if (start != null && end == null) {
+      return TaskTime(
+        endTime: start,
+        timezone: timezone,
+        isAllDay: isAllDay,
+        isFloating: isFloating,
       );
-
-  String getChecklistName(List<ChecklistVO> allChecklists) =>
-      getChecklist(allChecklists).name;
-
-  String name;
-
-  /// 任务备注。支持 Markdown 语法，附件（图片/文件）以 attachments:// 虚拟路径形式引用。
-  String description;
-  @Index(name: 'is_done_start_time', composite: [CompositeIndex('startTime')])
-  @Index(name: 'is_done_end_time', composite: [CompositeIndex('endTime')])
-  bool isDone;
-
-  /// 是否置顶
-  bool isPinned;
-
-  /// 非空时表示任务位于垃圾箱；同一任务树使用相同时间标识同批删除。
-  @Index()
-  DateTime? deletedAt;
-
-  /// 检查点
-  List<CheckPoint> checkpoints;
-
-  /// 表示是否为全天任务
-  bool isAllDay;
-
-  /// 时间（两个时间是因为任务可以接受 时间段/时间点）
-  @Index()
-  DateTime? startTime;
-  @Index()
-  DateTime? endTime;
-
-  /// 父子任务
-  int? parentTaskId;
-  List<int> subTaskIds;
-
-  /// 所属收集箱
-  @Index()
-  int? checklistId;
-
-  /// 重复规则 (RRule)
-  @Name('rrule')
-  String? rruleString;
-
-  @ignore
-  RepeatPattern get rrule => RepeatPattern.parse(rruleString);
-
-  set rrule(RepeatPattern pattern) {
-    rruleString = pattern.isNone ? null : pattern.toRRuleString();
+    }
+    return TaskTime(
+      startTime: start,
+      endTime: end,
+      timezone: timezone,
+      isAllDay: isAllDay,
+      isFloating: isFloating,
+    );
   }
 
-  /// 是否启用任务提醒
+  String name;
+  String description;
+  bool isPinned;
+  @Index()
+  DateTime? deletedAt;
+  List<CheckPoint> checkpoints;
+  DateTime createdAt;
+  @Index()
+  DateTime? completedAt;
+  TaskTime time;
+  @Index()
+  int? parentTaskId;
+
+  /// 仅为旧 UI 过渡保留，不持久化；真实关系由 parentTaskId 查询。
+  @ignore
+  List<int> subTaskIds;
+  @Index()
+  int? columnId;
+  int sortOrder;
+  @Index()
+  int? checklistId;
+  @Name('rrule')
+  String? rruleString;
   bool notificationEnabled;
-
-  /// 距离开始时间提前多少分钟提醒
   int? reminderOffsetMinutes;
-
-  /// 多个提醒偏移时间（分钟）
-  List<int> reminderOffsets = [];
-
-  /// 优先级：none-无, low-低, medium-中, high-高
+  List<int> reminderOffsets;
   @Index()
   @enumerated
   TaskPriority priority;
-
-  /// 标签列表
   List<String> tags;
 
-  // toString 方法
-  @override
-  String toString() =>
-      'Task{id: $id, name: $name, description: $description, isDone: $isDone, isPinned: $isPinned, deletedAt: $deletedAt, checkpoints: $checkpoints,isAllDay: $isAllDay, startTime: $startTime, endTime: $endTime, parentTaskId: $parentTaskId, subTaskIds: $subTaskIds, checklistId: $checklistId, rruleString: $rruleString, notificationEnabled: $notificationEnabled, reminderOffsetMinutes: $reminderOffsetMinutes, priority: $priority, tags: $tags}';
+  @ignore
+  bool get isDone => completedAt != null;
+  set isDone(bool value) =>
+      completedAt = value ? (completedAt ?? DateTime.now().toUtc()) : null;
+  @ignore
+  bool get isAllDay => time.isAllDay;
+  set isAllDay(bool value) => time.isAllDay = value;
+  @ignore
+  DateTime? get startTime => time.startTime ?? time.endTime;
+  set startTime(DateTime? value) => time.startTime = value;
+  @ignore
+  DateTime? get endTime => time.endTime;
+  set endTime(DateTime? value) => time.endTime = value;
+  @ignore
+  RepeatPattern get rrule => RepeatPattern.parse(rruleString);
+  set rrule(RepeatPattern pattern) =>
+      rruleString = pattern.isNone ? null : pattern.toRRuleString();
 
-  /// 深度复制 Task 实例
+  ChecklistVO getChecklist(List<ChecklistVO> all) =>
+      all.firstWhere((item) => item.id == checklistId, orElse: () => all.first);
+  String getChecklistName(List<ChecklistVO> all) => getChecklist(all).name;
+
   Task copyWith({
     String? name,
     bool? isAllDay,
@@ -245,18 +211,21 @@ class Task extends RevertibleEntity {
     DateTime? startTime,
     DateTime? endTime,
     int? parentTaskId,
-    List<int>? subTaskIds,
     int? checklistId,
     RepeatPattern? rrule,
+    List<int>? subTaskIds,
     bool? notificationEnabled,
     int? reminderOffsetMinutes,
     List<int>? reminderOffsets,
     TaskPriority? priority,
     List<String>? tags,
+    DateTime? completedAt,
+    int? columnId,
+    int? sortOrder,
+    TaskTime? time,
   }) {
     final copy = Task(
       name: name ?? this.name,
-      isAllDay: isAllDay ?? this.isAllDay,
       description: description ?? this.description,
       isDone: isDone ?? this.isDone,
       isPinned: isPinned ?? this.isPinned,
@@ -266,10 +235,23 @@ class Task extends RevertibleEntity {
           this.checkpoints
               .map((cp) => CheckPoint(name: cp.name, isDone: cp.isDone))
               .toList(),
-      startTime: startTime ?? this.startTime,
-      endTime: endTime ?? this.endTime,
+      initialTime:
+          time ??
+          (startTime == null && endTime == null && isAllDay == null
+              ? this.time.copyWith()
+              : _legacyTime(
+                  startTime ?? this.startTime,
+                  endTime ?? this.endTime,
+                  this.time.timezone,
+                  isAllDay ?? this.isAllDay,
+                  this.time.isFloating,
+                )),
+      initialCreatedAt: createdAt,
+      completedAt: completedAt ?? ((isDone == false) ? null : this.completedAt),
       parentTaskId: parentTaskId ?? this.parentTaskId,
       subTaskIds: subTaskIds ?? List<int>.from(this.subTaskIds),
+      columnId: columnId ?? this.columnId,
+      sortOrder: sortOrder ?? this.sortOrder,
       checklistId: checklistId ?? this.checklistId,
       rrule: rrule ?? this.rrule,
       notificationEnabled: notificationEnabled ?? this.notificationEnabled,
@@ -286,20 +268,19 @@ class Task extends RevertibleEntity {
   @override
   String get displayName => name;
 
-  /// 转换为标准 JSON Map
   @override
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'description': description,
     'isDone': isDone,
+    'createdAt': createdAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
     'isPinned': isPinned,
     'deletedAt': deletedAt?.toIso8601String(),
-    'isAllDay': isAllDay,
-    'startTime': startTime?.toIso8601String(),
-    'endTime': endTime?.toIso8601String(),
     'parentTaskId': parentTaskId,
-    'subTaskIds': subTaskIds,
+    'columnId': columnId,
+    'sortOrder': sortOrder,
     'checklistId': checklistId,
     'rrule': rruleString,
     'notificationEnabled': notificationEnabled,
@@ -307,6 +288,13 @@ class Task extends RevertibleEntity {
     'reminderOffsets': reminderOffsets,
     'priority': priority.index,
     'tags': tags,
+    'time': {
+      'startTime': startTime?.toIso8601String(),
+      'endTime': endTime?.toIso8601String(),
+      'timezone': time.timezone,
+      'isAllDay': isAllDay,
+      'isFloating': time.isFloating,
+    },
     'checkpoints': checkpoints
         .map((cp) => {'name': cp.name, 'isDone': cp.isDone})
         .toList(),

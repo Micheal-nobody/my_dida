@@ -5,8 +5,11 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/logger/logger.dart';
+import 'package:my_dida/core/services/dida_import_service.dart';
 import 'package:my_dida/core/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
+import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
@@ -35,6 +38,8 @@ class DataTransferService {
     try {
       // 1. 获取所有需要导出的实体数据
       final checklists = await _isar.checklists.where().findAll();
+      final checklistFolders = await _isar.checklistFolders.where().findAll();
+      final checklistColumns = await _isar.checklistColumns.where().findAll();
       final tasks = await _isar.tasks.where().findAll();
       final habits = await _isar.habits.where().findAll();
       final habitCheckInRecords = await _isar.habitCheckInRecords
@@ -48,6 +53,8 @@ class DataTransferService {
         'version': 1,
         'exportedAt': DateTime.now().toIso8601String(),
         'checklists': checklists.map((e) => e.toJson()).toList(),
+        'checklistFolders': checklistFolders.map((e) => e.toJson()).toList(),
+        'checklistColumns': checklistColumns.map((e) => e.toJson()).toList(),
         'tasks': tasks.map((e) => e.toJson()).toList(),
         'habits': habits.map((e) => e.toJson()).toList(),
         'habitCheckInRecords': habitCheckInRecords
@@ -78,8 +85,20 @@ class DataTransferService {
     if (format == DataTransferFormat.myDida) {
       await _importMyDidaJson(filePath);
     } else {
-      await _importDidaCsv(filePath);
+      await importDidaCsv(filePath);
     }
+  }
+
+  Future<DidaImportReport> previewDidaCsv(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) throw FileNotFoundException('备份文件不存在: $filePath');
+    return DidaImportService(_isar).preview(await file.readAsString());
+  }
+
+  Future<DidaImportReport> importDidaCsv(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) throw FileNotFoundException('备份文件不存在: $filePath');
+    return DidaImportService(_isar).importCsv(await file.readAsString());
   }
 
   Future<void> _importMyDidaJson(String filePath) async {
@@ -100,6 +119,10 @@ class DataTransferService {
 
       // 1. 解析各实体列表
       final checklistsJson = backupData['checklists'] as List? ?? [];
+      final checklistFoldersJson =
+          backupData['checklistFolders'] as List? ?? [];
+      final checklistColumnsJson =
+          backupData['checklistColumns'] as List? ?? [];
       final tasksJson = backupData['tasks'] as List? ?? [];
       final habitsJson = backupData['habits'] as List? ?? [];
       final habitCheckInRecordsJson =
@@ -109,6 +132,12 @@ class DataTransferService {
 
       final checklists = checklistsJson
           .map((e) => Checklist.fromJson(e as Map<String, dynamic>))
+          .toList();
+      final checklistFolders = checklistFoldersJson
+          .map((e) => ChecklistFolder.fromJson(e as Map<String, dynamic>))
+          .toList();
+      final checklistColumns = checklistColumnsJson
+          .map((e) => ChecklistColumn.fromJson(e as Map<String, dynamic>))
           .toList();
       final tasks = tasksJson
           .map((e) => Task.fromJson(e as Map<String, dynamic>))
@@ -130,7 +159,9 @@ class DataTransferService {
       await _isar.writeTxn(() async {
         // 清空表
         await _isar.tasks.clear();
+        await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
+        await _isar.checklistFolders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
         await _isar.tomatoRecords.clear();
@@ -138,6 +169,8 @@ class DataTransferService {
 
         // 重新写入
         await _isar.checklists.putAll(checklists);
+        await _isar.checklistFolders.putAll(checklistFolders);
+        await _isar.checklistColumns.putAll(checklistColumns);
         await _isar.tasks.putAll(tasks);
         await _isar.habits.putAll(habits);
         await _isar.habitCheckInRecords.putAll(habitCheckInRecords);
@@ -149,7 +182,7 @@ class DataTransferService {
           AppConstants.defaultCheckList.id,
         );
         if (defaultBox == null) {
-          final box = Checklist(name: '收集箱')
+          final box = Checklist(name: '收集箱', role: ChecklistRole.inbox)
             ..id = AppConstants.defaultCheckList.id;
           await _isar.checklists.put(box);
         }
@@ -162,6 +195,8 @@ class DataTransferService {
     }
   }
 
+  // 保留旧导入实现供开发期数据对照，对外入口已切换为预检导入器。
+  // ignore: unused_element
   Future<void> _importDidaCsv(String filePath) async {
     try {
       final file = File(filePath);
@@ -196,14 +231,16 @@ class DataTransferService {
       // 清除所有已有的核心实体数据（遵循用户的首选方案：清空所有数据）
       await _isar.writeTxn(() async {
         await _isar.tasks.clear();
+        await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
+        await _isar.checklistFolders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
         await _isar.tomatoRecords.clear();
         await _isar.customTomatos.clear();
 
         // 重新生成默认清单（收集箱）
-        final box = Checklist(name: '收集箱')
+        final box = Checklist(name: '收集箱', role: ChecklistRole.inbox)
           ..id = AppConstants.defaultCheckList.id;
         await _isar.checklists.put(box);
       });
@@ -397,14 +434,16 @@ class DataTransferService {
     try {
       await _isar.writeTxn(() async {
         await _isar.tasks.clear();
+        await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
+        await _isar.checklistFolders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
         await _isar.tomatoRecords.clear();
         await _isar.customTomatos.clear();
 
         // 重新生成默认清单（收集箱）
-        final box = Checklist(name: '收集箱')
+        final box = Checklist(name: '收集箱', role: ChecklistRole.inbox)
           ..id = AppConstants.defaultCheckList.id;
         await _isar.checklists.put(box);
       });

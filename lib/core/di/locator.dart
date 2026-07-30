@@ -9,6 +9,8 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
+import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
@@ -139,7 +141,8 @@ Future<void> ensureDefaultChecklist(Isar isar) async {
   }
 
   await isar.writeTxn(() async {
-    final box = Checklist(name: '收集箱')..id = AppConstants.defaultCheckList.id;
+    final box = Checklist(name: '收集箱', role: ChecklistRole.inbox)
+      ..id = AppConstants.defaultCheckList.id;
     await isar.checklists.put(box);
   });
 }
@@ -159,6 +162,8 @@ Future<Isar> initializeIsar(AppConfig config) async {
     [
       TaskSchema,
       ChecklistSchema,
+      ChecklistFolderSchema,
+      ChecklistColumnSchema,
       HabitSchema,
       SidebarConfigSchema,
       TomatoRecordSchema,
