@@ -16,7 +16,9 @@ class TomatoTimerFullScreenPage extends StatefulWidget {
       _TomatoTimerFullScreenPageState();
 }
 
-enum TimerThemeMode { white, black, immersive }
+enum TimerThemeMode { white, immersive }
+
+const timerDefaultBackgroundColor = Colors.white;
 
 class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
   bool _isWakelockEnabled = false;
@@ -54,7 +56,9 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
     final isWhiteMode = _currentMode == TimerThemeMode.white;
     final isImmersiveMode = _currentMode == TimerThemeMode.immersive;
 
-    final backgroundColor = isWhiteMode ? colorTheme.background : Colors.black;
+    final backgroundColor = isWhiteMode
+        ? timerDefaultBackgroundColor
+        : Colors.black;
     final foregroundColor = isWhiteMode ? colorTheme.textPrimary : Colors.white;
     final subForegroundColor = isWhiteMode
         ? colorTheme.textSecondary
@@ -126,7 +130,7 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
                   },
                 ),
               ],
-              backgroundColor: Colors.transparent,
+              backgroundColor: backgroundColor,
               elevation: 0,
             ),
       body: GestureDetector(
@@ -134,14 +138,12 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
         onTap: () {
           setState(() {
             if (_currentMode == TimerThemeMode.white) {
-              _currentMode = TimerThemeMode.black;
-            } else if (_currentMode == TimerThemeMode.black) {
               _currentMode = TimerThemeMode.immersive;
               _immersivePageController = PageController(
                 initialPage: _immersivePageIndex,
               );
             } else {
-              _currentMode = TimerThemeMode.black;
+              _currentMode = TimerThemeMode.white;
             }
           });
         },

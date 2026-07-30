@@ -35,14 +35,14 @@ class TomatoProvider with ChangeNotifier {
     Isar? isar,
     TomatoEngine? engine,
   }) : _isPrivateEngine =
-           (engine == null &&
+           engine == null &&
            (tomatoRecordRepository != null ||
                customTomatoRepository != null ||
                eventBus != null ||
                notificationService != null ||
                checklistRepository != null ||
                ticker != null ||
-               isar != null)),
+               isar != null),
        _engine =
            engine ??
            ((tomatoRecordRepository != null ||

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
 class FlipClock extends StatelessWidget {
   final int totalSeconds;
@@ -18,46 +18,54 @@ class FlipClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
+    final safeTotalSeconds = math.max(0, totalSeconds);
+    final minutes = safeTotalSeconds ~/ 60;
+    final seconds = safeTotalSeconds % 60;
+    final semanticsLabel =
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
 
     final m1 = minutes ~/ 10;
     final m2 = minutes % 10;
     final s1 = seconds ~/ 10;
     final s2 = seconds % 10;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        FlipDigit(
-          value: m1,
-          style: style,
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
+    return Semantics(
+      label: semanticsLabel,
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FlipDigit(
+              value: m1,
+              style: style,
+              backgroundColor: backgroundColor,
+              foregroundColor: foregroundColor,
+            ),
+            const SizedBox(width: 4),
+            FlipDigit(
+              value: m2,
+              style: style,
+              backgroundColor: backgroundColor,
+              foregroundColor: foregroundColor,
+            ),
+            _buildColon(context),
+            FlipDigit(
+              value: s1,
+              style: style,
+              backgroundColor: backgroundColor,
+              foregroundColor: foregroundColor,
+            ),
+            const SizedBox(width: 4),
+            FlipDigit(
+              value: s2,
+              style: style,
+              backgroundColor: backgroundColor,
+              foregroundColor: foregroundColor,
+            ),
+          ],
         ),
-        const SizedBox(width: 4),
-        FlipDigit(
-          value: m2,
-          style: style,
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
-        ),
-        _buildColon(context),
-        FlipDigit(
-          value: s1,
-          style: style,
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
-        ),
-        const SizedBox(width: 4),
-        FlipDigit(
-          value: s2,
-          style: style,
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
-        ),
-      ],
+      ),
     );
   }
 
@@ -112,7 +120,12 @@ class _FlipDigitState extends State<FlipDigit>
     if (widget.value != _newValue) {
       _oldValue = _newValue;
       _newValue = widget.value;
-      _controller.forward(from: 0.0);
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _oldValue = _newValue;
+        _controller.value = 1.0;
+      } else {
+        _controller.forward(from: 0.0);
+      }
     }
   }
 
@@ -135,10 +148,18 @@ class _FlipDigitState extends State<FlipDigit>
       height: height,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: fg.withValues(alpha: 0.12)),
       ),
       alignment: Alignment.center,
-      child: Text('$val', style: style.copyWith(color: fg, height: 1.0)),
+      child: Text(
+        '$val',
+        style: style.copyWith(
+          color: fg,
+          height: 1.0,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
     );
   }
 
@@ -182,86 +203,133 @@ class _FlipDigitState extends State<FlipDigit>
     final double digitWidth = fontSize * 0.75;
     final double digitHeight = fontSize * 1.2;
 
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        final double t = _animation.value;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _animation,
+        builder: (context, child) {
+          final double t = _animation.value;
 
-        if (_oldValue == _newValue || t == 1.0) {
-          return SizedBox(
-            width: digitWidth,
-            height: digitHeight + 1,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+          if (_oldValue == _newValue || t == 1.0) {
+            return _buildDigitFrame(
+              digitWidth,
+              digitHeight,
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildTopHalf(_newValue, digitWidth, digitHeight),
+                  const SizedBox(height: 1),
+                  _buildBottomHalf(_newValue, digitWidth, digitHeight),
+                ],
+              ),
+            );
+          }
+
+          final Widget backgroundTop = _buildTopHalf(
+            _newValue,
+            digitWidth,
+            digitHeight,
+          );
+          final Widget backgroundBottom = _buildBottomHalf(
+            _oldValue,
+            digitWidth,
+            digitHeight,
+          );
+
+          return _buildDigitFrame(
+            digitWidth,
+            digitHeight,
+            Stack(
               children: [
-                _buildTopHalf(_newValue, digitWidth, digitHeight),
-                const SizedBox(height: 1),
-                _buildBottomHalf(_newValue, digitWidth, digitHeight),
+                // 下层背景
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    backgroundTop,
+                    const SizedBox(height: 1),
+                    backgroundBottom,
+                  ],
+                ),
+                // 上层动画
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (t < 0.5)
+                      Transform(
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.003)
+                          ..rotateX(-t * math.pi),
+                        alignment: Alignment.bottomCenter,
+                        child: _buildTopHalf(
+                          _oldValue,
+                          digitWidth,
+                          digitHeight,
+                        ),
+                      )
+                    else
+                      backgroundTop,
+                    const SizedBox(height: 1),
+                    if (t >= 0.5)
+                      Transform(
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.003)
+                          ..rotateX((1.0 - t) * math.pi),
+                        alignment: Alignment.topCenter,
+                        child: _buildBottomHalf(
+                          _newValue,
+                          digitWidth,
+                          digitHeight,
+                        ),
+                      )
+                    else
+                      backgroundBottom,
+                  ],
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: t < 0.5 ? 0 : digitHeight / 2 + 1,
+                  height: digitHeight / 2,
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(
+                        alpha: t < 0.5 ? t * 0.28 : (1 - t) * 0.28,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: digitHeight / 2,
+                  child: Container(
+                    height: 1,
+                    color: widget.foregroundColor.withValues(alpha: 0.2),
+                  ),
+                ),
               ],
             ),
           );
-        }
+        },
+      ),
+    );
+  }
 
-        final Widget backgroundTop = _buildTopHalf(
-          _newValue,
-          digitWidth,
-          digitHeight,
-        );
-        final Widget backgroundBottom = _buildBottomHalf(
-          _oldValue,
-          digitWidth,
-          digitHeight,
-        );
-
-        return SizedBox(
-          width: digitWidth,
-          height: digitHeight + 1,
-          child: Stack(
-            children: [
-              // 下层背景
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  backgroundTop,
-                  const SizedBox(height: 1),
-                  backgroundBottom,
-                ],
-              ),
-              // 上层动画
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (t < 0.5)
-                    Transform(
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.003)
-                        ..rotateX(-t * math.pi),
-                      alignment: Alignment.bottomCenter,
-                      child: _buildTopHalf(_oldValue, digitWidth, digitHeight),
-                    )
-                  else
-                    backgroundTop,
-                  const SizedBox(height: 1),
-                  if (t >= 0.5)
-                    Transform(
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.003)
-                        ..rotateX((1.0 - t) * math.pi),
-                      alignment: Alignment.topCenter,
-                      child: _buildBottomHalf(
-                        _newValue,
-                        digitWidth,
-                        digitHeight,
-                      ),
-                    )
-                  else
-                    backgroundBottom,
-                ],
-              ),
-            ],
+  Widget _buildDigitFrame(double width, double height, Widget child) {
+    return Container(
+      width: width,
+      height: height + 1,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
-        );
-      },
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }
