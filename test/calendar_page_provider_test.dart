@@ -42,7 +42,7 @@ void main() {
       expect(provider.config.showCompletedTasks, true);
       expect(provider.config.visibleMode, CalendarVisibleMode.all);
       expect(provider.config.visibleChecklistIds, isEmpty);
-      expect(provider.config.viewMode, CalendarViewMode.month);
+      expect(provider.config.viewMode, CalendarViewMode.threeDay);
       expect(provider.config.isTimeFolded, false);
     });
 

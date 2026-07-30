@@ -44,20 +44,11 @@ mixin LightTheme {
   Color get info => Colors.grey;
 }
 
-// enum TaskPriority 中已内置，此处废弃
-mixin PriorityTheme {
-  Color get highPriority => Colors.red;
-
-  Color get mediumPriority => Colors.orange;
-
-  Color get lowPriority => Colors.blue;
-
-  Color get nonePriority => Colors.grey;
-}
-
 mixin OrangePrimaryTheme {
   // Primary colors
   Color get primary => Colors.orange;
+
+  Color get background => primary.withValues(alpha: 0.08);
 
   // 动态 colors
   Color get selectedColor => primary;
@@ -81,6 +72,8 @@ mixin BluePrimaryTheme {
   // Primary colors
   Color get primary => Colors.blue;
 
+  Color get background => primary.withValues(alpha: 0.08);
+
   // 动态 colors
   Color get selectedColor => primary;
 
@@ -93,6 +86,8 @@ mixin BluePrimaryTheme {
   Color get primaryBackground => primary;
 
   Color get textOnPrimary => Colors.white;
+
+  Color get iconOnPrimary => Colors.white;
 }
 
 /// Default theme implementation

@@ -4,7 +4,6 @@ import 'package:my_dida/core/config/app_config.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/core/logger/logger.dart';
-import 'package:my_dida/core/services/data_transfer_service.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
@@ -15,6 +14,7 @@ import 'package:my_dida/features/checklist/repositories/checklist_repository.dar
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
 import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
 import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
+import 'package:my_dida/features/data_transfer/services/data_transfer_service.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';

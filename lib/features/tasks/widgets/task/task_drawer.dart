@@ -10,7 +10,6 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
-import 'package:my_dida/features/checklist/widgets/checklist_organization_dialog.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -25,7 +24,6 @@ class TodoDrawer extends StatefulWidget {
 
 class _TodoDrawerState extends State<TodoDrawer> {
   final AppMessageService _messageService = getIt<AppMessageService>();
-  bool _isListsExpanded = true;
   bool _isTagsExpanded = true;
 
   @override
@@ -45,10 +43,10 @@ class _TodoDrawerState extends State<TodoDrawer> {
         child: Column(
           children: [
             // 1. 用户信息区 (Profile Section)
-            if (config.showProfile) _buildDrawerHeader(context),
+            if (config.showProfile) _buildDrawerHeader(colorTheme),
 
             // 2. 搜索区 (Search Section)
-            if (config.showSearch) _buildSearchSection(),
+            if (config.showSearch) _buildSearchSection(colorTheme),
 
             // 3. 侧边栏主体内容
             Expanded(
@@ -83,6 +81,11 @@ class _TodoDrawerState extends State<TodoDrawer> {
                               currentChecklist,
                               counts,
                             ),
+                          ],
+
+                          // 标签模块
+                          if (config.showTags) ...[
+                            _buildTagsGroup(context),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 vertical: Dimensions.paddingM,
@@ -102,31 +105,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
                               checklistProvider,
                               customCounts,
                               currentChecklist,
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: Dimensions.paddingM,
-                              ),
-                              child: Divider(
-                                height: 1,
-                                thickness: Dimensions.borderThin,
-                                color: colorTheme.border,
-                              ),
-                            ),
-                          ],
-
-                          // 标签模块
-                          if (config.showTags) ...[
-                            _buildTagsGroup(context),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: Dimensions.paddingM,
-                              ),
-                              child: Divider(
-                                height: 1,
-                                thickness: Dimensions.borderThin,
-                                color: colorTheme.border,
-                              ),
                             ),
                           ],
 
@@ -153,7 +131,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
             ),
 
             // 4. 底部固定工具栏 (Bottom Toolbar Section)
-            _buildDrawerFooter(context),
+            _buildDrawerFooter(colorTheme),
           ],
         ),
       ),
@@ -161,9 +139,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
   }
 
   // Header redesign: Profile Only (No notifications or sync buttons)
-  Widget _buildDrawerHeader(BuildContext context) {
-    final colorTheme = context.theme;
-
+  Widget _buildDrawerHeader(ColorTheme colorTheme) {
     return InkWell(
       onTap: () {
         Navigator.of(context).pop();
@@ -196,24 +172,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
                     Icons.account_circle_rounded,
                     size: Dimensions.iconXL,
                     color: colorTheme.textSecondary,
-                  ),
-                ),
-                Positioned(
-                  top: -4,
-                  right: -4,
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: const BoxDecoration(
-                      color: Colors.amber,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.star,
-                      size: 12,
-                      color: colorTheme.textOnPrimary,
-                    ),
                   ),
                 ),
               ],
@@ -255,9 +213,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
   }
 
   // Search Section below header
-  Widget _buildSearchSection() {
-    final colorTheme = context.theme;
-
+  Widget _buildSearchSection(ColorTheme colorTheme) {
     return Padding(
       padding: const EdgeInsets.all(Dimensions.paddingM),
       child: Container(
@@ -445,112 +401,61 @@ class _TodoDrawerState extends State<TodoDrawer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: '管理清单组织',
+        if (provider.configurableChecklists.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingM),
+            child: Text(
+              '暂无自定义清单',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
+            ),
+          ),
+        if (provider.inboxChecklist case final inbox?)
+          _buildStaticChecklistTile(
+            icon: Icons.inbox_rounded,
+            iconColor: Colors.deepOrange,
+            title: inbox.name,
+            count: counts[inbox.id] ?? 0,
+            selected: currentChecklist.isInbox,
+            onTap: () => _switchChecklist(provider.convertToVO(inbox)),
+          ),
+        for (final entity in provider.rootChecklists)
+          _buildCustomChecklistTile(
+            checklist: provider.convertToVO(entity),
+            count: counts[entity.id] ?? 0,
+            selected: currentChecklist.id == entity.id,
+            onTap: () => _switchChecklist(provider.convertToVO(entity)),
+            colorTheme: colorTheme,
+          ),
+        for (final folder in provider.folders) ...[
+          ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.only(left: 8, right: 4),
+            leading: IconButton(
               icon: Icon(
-                Icons.tune_rounded,
-                color: colorTheme.textSecondary,
-                size: 20,
+                folder.isCollapsed
+                    ? Icons.chevron_right_rounded
+                    : Icons.expand_more_rounded,
               ),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => ChangeNotifierProvider.value(
-                  value: provider,
-                  child: const ChecklistOrganizationDialog(),
+              onPressed: () => provider.toggleFolder(folder),
+            ),
+            title: Text(
+              folder.name,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (!folder.isCollapsed)
+            for (final entity in provider.checklistsInFolder(folder.id))
+              Padding(
+                padding: const EdgeInsets.only(left: 20),
+                child: _buildCustomChecklistTile(
+                  checklist: provider.convertToVO(entity),
+                  count: counts[entity.id] ?? 0,
+                  selected: currentChecklist.id == entity.id,
+                  onTap: () => _switchChecklist(provider.convertToVO(entity)),
+                  colorTheme: colorTheme,
                 ),
               ),
-            ),
-            IconButton(
-              icon: Icon(
-                _isListsExpanded
-                    ? Icons.keyboard_arrow_down
-                    : Icons.keyboard_arrow_right,
-                color: colorTheme.textSecondary,
-                size: 20,
-              ),
-              onPressed: () {
-                setState(() {
-                  _isListsExpanded = !_isListsExpanded;
-                });
-              },
-            ),
-            Expanded(
-              child: Text(
-                '清单',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: colorTheme.textSecondary,
-                ),
-              ),
-            ),
-            IconButton(
-              icon: Icon(Icons.add, color: colorTheme.textSecondary, size: 20),
-              onPressed: _openAddChecklistDialog,
-            ),
-          ],
-        ),
-        if (_isListsExpanded) ...[
-          if (provider.configurableChecklists.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: Dimensions.paddingM,
-              ),
-              child: Text(
-                '暂无自定义清单',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
-              ),
-            ),
-          if (provider.inboxChecklist case final inbox?)
-            _buildStaticChecklistTile(
-              icon: Icons.inbox_rounded,
-              iconColor: Colors.deepOrange,
-              title: inbox.name,
-              count: counts[inbox.id] ?? 0,
-              selected: currentChecklist.isInbox,
-              onTap: () => _switchChecklist(provider.convertToVO(inbox)),
-            ),
-          for (final entity in provider.rootChecklists)
-            _buildCustomChecklistTile(
-              checklist: provider.convertToVO(entity),
-              count: counts[entity.id] ?? 0,
-              selected: currentChecklist.id == entity.id,
-              onTap: () => _switchChecklist(provider.convertToVO(entity)),
-              colorTheme: colorTheme,
-            ),
-          for (final folder in provider.folders) ...[
-            ListTile(
-              dense: true,
-              contentPadding: const EdgeInsets.only(left: 8, right: 4),
-              leading: IconButton(
-                icon: Icon(
-                  folder.isCollapsed
-                      ? Icons.chevron_right_rounded
-                      : Icons.expand_more_rounded,
-                ),
-                onPressed: () => provider.toggleFolder(folder),
-              ),
-              title: Text(
-                folder.name,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-            if (!folder.isCollapsed)
-              for (final entity in provider.checklistsInFolder(folder.id))
-                Padding(
-                  padding: const EdgeInsets.only(left: 20),
-                  child: _buildCustomChecklistTile(
-                    checklist: provider.convertToVO(entity),
-                    count: counts[entity.id] ?? 0,
-                    selected: currentChecklist.id == entity.id,
-                    onTap: () => _switchChecklist(provider.convertToVO(entity)),
-                    colorTheme: colorTheme,
-                  ),
-                ),
-          ],
         ],
       ],
     );
@@ -566,6 +471,16 @@ class _TodoDrawerState extends State<TodoDrawer> {
       children: [
         Row(
           children: [
+            Expanded(
+              child: Text(
+                '标签',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: colorTheme.textSecondary,
+                ),
+              ),
+            ),
             IconButton(
               icon: Icon(
                 _isTagsExpanded
@@ -580,30 +495,8 @@ class _TodoDrawerState extends State<TodoDrawer> {
                 });
               },
             ),
-            Expanded(
-              child: Text(
-                '标签',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: colorTheme.textSecondary,
-                ),
-              ),
-            ),
-            IconButton(
-              icon: Icon(Icons.add, color: colorTheme.textSecondary, size: 20),
-              onPressed: () => _showPlaceholderSnackBar('新建标签功能开发中'),
-            ),
           ],
         ),
-        if (_isTagsExpanded)
-          Padding(
-            padding: const EdgeInsets.only(left: 45.0, top: 4.0, bottom: 8.0),
-            child: Text(
-              '暂无标签',
-              style: TextStyle(color: colorTheme.textDisabled, fontSize: 14),
-            ),
-          ),
       ],
     );
   }
@@ -646,8 +539,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
   }
 
   // Footer redesign: Left button "新增自定义清单", Right button settings entrance
-  Widget _buildDrawerFooter(BuildContext context) {
-    final colorTheme = context.theme;
+  Widget _buildDrawerFooter(ColorTheme colorTheme) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Dimensions.paddingM,

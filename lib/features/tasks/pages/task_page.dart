@@ -33,9 +33,11 @@ class _TaskPageState extends State<TaskPage> {
     final colorTheme = context.theme;
 
     return Scaffold(
+      backgroundColor: colorTheme.background,
       drawerEnableOpenDragGesture: false,
       endDrawerEnableOpenDragGesture: false,
       appBar: AppBar(
+        backgroundColor: colorTheme.primary,
         leading: IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () => shellScaffoldKey.currentState?.openDrawer(),

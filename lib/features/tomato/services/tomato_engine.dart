@@ -15,111 +15,10 @@ import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/models/tomato_ticker.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
+import 'package:my_dida/features/tomato/services/tomato_engine_interfaces.dart';
 
-abstract class TomatoEngine {
-  /// 初始化状态，加载配置项及自定义番茄钟数据
-  Future<void>? get initialization;
-
-  /// 状态流转或值变更流
-  Stream<void> get stateChanges;
-
-  // 状态属性只读暴露
-  int get duration;
-
-  int get totalDuration;
-
-  TomatoStatus get status;
-
-  bool get isRunning;
-
-  bool get isPaused;
-
-  int get completedTomatoCount;
-
-  DateTime? get startTime;
-
-  Task? get associatedTask;
-
-  CustomTomato? get activeCustomTomato;
-
-  List<CustomTomato> get customTomatoes;
-
-  bool get isWakelockEnabled;
-
-  int get immersivePageIndex;
-
-  // Ticker 级别配置只读暴露
-  int get focusMinutes;
-
-  int get shortBreakMinutes;
-
-  int get longBreakMinutes;
-
-  int get longBreakInterval;
-
-  bool get autoStartBreak;
-
-  bool get autoStartFocus;
-
-  bool get autoCompletedTask;
-
-  // 控制指令方法
-  void start();
-
-  void pause();
-
-  void resume();
-
-  Future<void> abandon();
-
-  void skipBreak();
-
-  void selectFocus();
-
-  void selectShortBreak();
-
-  void selectLongBreak();
-
-  void setAssociatedTask(Task? task);
-
-  void setActiveCustomTomato(CustomTomato? tomato);
-
-  Future<void> loadCustomTomatoes();
-
-  Future<void> addCustomTomato(String name, int focusMinutes);
-
-  Future<void> deleteCustomTomato(int id);
-
-  Future<int> getCustomTomatoTodayMinutes(int customTomatoId);
-
-  Future<Map<String, dynamic>> getCustomTomatoTotalStats(int customTomatoId);
-
-  Future<void> updateSettings({
-    int? focusMin,
-    int? shortMin,
-    int? longMin,
-    int? interval,
-    bool? autoBreak,
-    bool? autoFocus,
-    bool? autoComp,
-  });
-
-  Future<void> updateWakelockEnabled(bool enabled);
-
-  Future<void> updateImmersivePageIndex(int index);
-
-  Future<Map<String, dynamic>> getSummaryData(DateTime date);
-
-  Future<List<TomatoRecord>> getWeeklyRecords(DateTime date);
-
-  Future<List<TomatoRecord>> getMonthlyRecords(DateTime date);
-
-  Future<List<TomatoRecord>> getAllRecords();
-
-  Future<void> deleteRecord(int id);
-
-  void dispose();
-}
+abstract class TomatoEngine
+    implements TomatoSessionController, TomatoSettings, TomatoHistoryQuery {}
 
 class TomatoEngineImpl with WidgetsBindingObserver implements TomatoEngine {
   TomatoEngineImpl({
@@ -173,7 +72,6 @@ class TomatoEngineImpl with WidgetsBindingObserver implements TomatoEngine {
   bool _isDisposed = false;
 
   DateTime? _lastTickTime;
-  AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
   bool _isCatchingUp = false;
 
   @override
@@ -664,7 +562,6 @@ class TomatoEngineImpl with WidgetsBindingObserver implements TomatoEngine {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _lifecycleState = state;
     if (state == AppLifecycleState.resumed) {
       if (isRunning && !isPaused && _lastTickTime != null) {
         _performTick();

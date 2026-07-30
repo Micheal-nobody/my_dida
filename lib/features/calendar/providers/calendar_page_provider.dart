@@ -6,10 +6,9 @@ import 'package:my_dida/core/utils/rrule_util.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
+import 'package:my_dida/features/calendar/services/calendar_data_sources.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
-import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
 
 class CalendarPageProvider extends ChangeNotifier {
   CalendarPageProvider() {
@@ -21,9 +20,8 @@ class CalendarPageProvider extends ChangeNotifier {
 
   CalendarPageConfig get config => _config;
 
-  // 依赖的 Provider
-  TaskProvider? _taskProvider;
-  HabitProvider? _habitProvider;
+  CalendarTaskSource? _taskSource;
+  CalendarHabitSource? _habitSource;
 
   // 选中日期状态
   DateTime _selectedDate = DateTime.now();
@@ -80,28 +78,28 @@ class CalendarPageProvider extends ChangeNotifier {
 
   // 更新底层依赖
   void updateDependencies(
-    TaskProvider taskProvider,
-    HabitProvider habitProvider,
+    CalendarTaskSource taskSource,
+    CalendarHabitSource habitSource,
   ) {
-    final isFirstRun = _taskProvider == null || _habitProvider == null;
-    final isTaskProviderChanged = _taskProvider != taskProvider;
-    final isHabitProviderChanged = _habitProvider != habitProvider;
+    final isFirstRun = _taskSource == null || _habitSource == null;
+    final isTaskProviderChanged = _taskSource != taskSource;
+    final isHabitProviderChanged = _habitSource != habitSource;
 
     // 当依赖发生改变时（包括初次注入），我们需要更新引用并重新加载投影数据
     if (isFirstRun || isTaskProviderChanged || isHabitProviderChanged) {
       // 如果不是初次运行，且只是换了引用，先移除旧监听
-      if (_taskProvider != null && isTaskProviderChanged) {
-        _taskProvider!.removeListener(_onDependencyChanged);
+      if (_taskSource != null && isTaskProviderChanged) {
+        _taskSource!.removeListener(_onDependencyChanged);
       }
-      if (_habitProvider != null && isHabitProviderChanged) {
-        _habitProvider!.removeListener(_onDependencyChanged);
+      if (_habitSource != null && isHabitProviderChanged) {
+        _habitSource!.removeListener(_onDependencyChanged);
       }
 
-      _taskProvider = taskProvider;
-      _habitProvider = habitProvider;
+      _taskSource = taskSource;
+      _habitSource = habitSource;
 
-      _taskProvider!.addListener(_onDependencyChanged);
-      _habitProvider!.addListener(_onDependencyChanged);
+      _taskSource!.addListener(_onDependencyChanged);
+      _habitSource!.addListener(_onDependencyChanged);
 
       _loadTasksForVisibleDates();
     }
@@ -109,8 +107,8 @@ class CalendarPageProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    _taskProvider?.removeListener(_onDependencyChanged);
-    _habitProvider?.removeListener(_onDependencyChanged);
+    _taskSource?.removeListener(_onDependencyChanged);
+    _habitSource?.removeListener(_onDependencyChanged);
     super.dispose();
   }
 
@@ -169,7 +167,7 @@ class CalendarPageProvider extends ChangeNotifier {
   Future<void> _loadTasksForVisibleDates() async {
     final currentVersion = ++_loadVersion;
 
-    if (_taskProvider == null || _habitProvider == null) {
+    if (_taskSource == null || _habitSource == null) {
       return;
     }
 
@@ -184,7 +182,7 @@ class CalendarPageProvider extends ChangeNotifier {
 
         final taskViewData = await PerformanceMonitor.timeAsyncOperation(
           OperationName.load_calendar_task_view,
-          () => _taskProvider!.loadCalendarTaskViewData(
+          () => _taskSource!.loadCalendarTaskViewData(
             visibleDates: rangeDates,
             rruleBatchLimit: _rruleBatchLimit,
           ),
@@ -195,7 +193,7 @@ class CalendarPageProvider extends ChangeNotifier {
           return;
         }
 
-        final allHabits = _habitProvider!.habits;
+        final allHabits = _habitSource!.habits;
 
         for (final date in rangeDates) {
           final normalizedDate = DateTime(date.year, date.month, date.day);
@@ -230,7 +228,7 @@ class CalendarPageProvider extends ChangeNotifier {
               shouldShowToday = true;
             }
 
-            if (shouldShowToday && !_habitProvider!.isTodayCompleted(habit)) {
+            if (shouldShowToday && !_habitSource!.isTodayCompleted(habit)) {
               habitsForDate.add(habit);
             }
           }

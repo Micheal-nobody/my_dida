@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_dida/core/utils/dida_csv_parser.dart';
+import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 
 void main() {
   group('DidaCsvParser 纯单元测试', () {

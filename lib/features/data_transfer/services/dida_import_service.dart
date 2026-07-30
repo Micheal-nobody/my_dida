@@ -1,5 +1,5 @@
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/core/utils/dida_csv_parser.dart';
+import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';

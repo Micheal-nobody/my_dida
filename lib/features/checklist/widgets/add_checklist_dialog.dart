@@ -110,13 +110,11 @@ class _AddChecklistDialogState extends BaseFormDialogState<AddChecklistDialog> {
     final provider = Provider.of<ChecklistProvider>(context, listen: false);
 
     if (checklist == null) {
-      // Create new belonging box
       await provider.createChecklist(
         _nameController.text.trim(),
         _selectedColor,
       );
     } else {
-      // Update existing belonging box
       final updatedBox = checklist!.copyWith(
         name: _nameController.text.trim(),
         color: _selectedColor,

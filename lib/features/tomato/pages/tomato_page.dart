@@ -19,8 +19,9 @@ class TomatoPage extends StatelessWidget {
     final colorTheme = context.theme;
 
     return Scaffold(
-      backgroundColor: colorTheme.primary.withValues(alpha: 0.08), // 暖色调单色背景
+      backgroundColor: colorTheme.background,
       appBar: AppBar(
+        backgroundColor: colorTheme.primary,
         title: Text(
           '番茄专注',
           style: TextStyle(
@@ -28,7 +29,6 @@ class TomatoPage extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: colorTheme.textPrimary),
         actions: [

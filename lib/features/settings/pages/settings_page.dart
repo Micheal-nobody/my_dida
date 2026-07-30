@@ -3,14 +3,16 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/services/data_transfer_service.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
+import 'package:my_dida/features/checklist/widgets/checklist_organization_dialog.dart';
+import 'package:my_dida/features/data_transfer/services/data_refresh_coordinator.dart';
+import 'package:my_dida/features/data_transfer/services/data_transfer_service.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
+import 'package:my_dida/features/settings/widgets/data_management_settings_section.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
@@ -164,6 +166,19 @@ class SettingsPage extends StatelessWidget {
                 ),
                 Divider(height: 1, indent: 50, color: colorTheme.border),
                 ListTile(
+                  leading: const Icon(Icons.tune_rounded),
+                  title: const Text('管理清单组织'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => ChangeNotifierProvider.value(
+                      value: checklistProvider,
+                      child: const ChecklistOrganizationDialog(),
+                    ),
+                  ),
+                ),
+                Divider(height: 1, indent: 50, color: colorTheme.border),
+                ListTile(
                   leading: const Icon(Icons.inbox_outlined),
                   title: const Text('默认清单'),
                   trailing: Row(
@@ -207,45 +222,11 @@ class SettingsPage extends StatelessWidget {
 
           // 备份与同步 Section
           const SectionHeader('备份与同步'),
-          Card(
-            margin: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingM,
-              vertical: Dimensions.paddingXS,
-            ),
-            color: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(color: colorTheme.border),
-            ),
-
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.file_download_outlined),
-                  title: const Text('导入数据'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showImportDialog(context, checklistProvider),
-                ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
-                ListTile(
-                  leading: const Icon(Icons.file_upload_outlined),
-                  title: const Text('导出数据'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showExportDialog(context),
-                ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
-                ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Colors.red),
-                  title: const Text(
-                    '删除数据',
-                    style: TextStyle(color: Colors.red),
-                  ),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.red),
-                  onTap: () => _showDeleteDialog(context, checklistProvider),
-                ),
-              ],
-            ),
+          DataManagementSettingsSection(
+            borderColor: colorTheme.border,
+            onImport: () => _showImportDialog(context, checklistProvider),
+            onExport: () => _showExportDialog(context),
+            onDelete: () => _showDeleteDialog(context, checklistProvider),
           ),
 
           // 关于 Section
@@ -533,7 +514,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: Dimensions.paddingM),
                 DropdownButtonFormField<DataTransferFormat>(
-                  value: selectedFormat,
+                  initialValue: selectedFormat,
                   decoration: const InputDecoration(
                     labelText: '导入格式',
                     border: OutlineInputBorder(),
@@ -624,13 +605,9 @@ class SettingsPage extends StatelessWidget {
                     return;
                   }
 
-                  final taskProvider = Provider.of<TaskProvider>(
+                  final refreshCoordinator = _dataRefreshCoordinator(
                     context,
-                    listen: false,
-                  );
-                  final tomatoProvider = Provider.of<TomatoProvider>(
-                    context,
-                    listen: false,
+                    checklistProvider,
                   );
 
                   Navigator.pop(dialogContext);
@@ -639,14 +616,7 @@ class SettingsPage extends StatelessWidget {
                       path,
                       format: selectedFormat,
                     );
-                    await checklistProvider.loadAllChecklistes();
-                    checklistProvider.updateCurChecklist(
-                      AppConstants.todayCheckList,
-                    );
-                    await taskProvider.updateCurrentTasks(
-                      AppConstants.todayCheckList,
-                    );
-                    await tomatoProvider.loadCustomTomatoes();
+                    await refreshCoordinator.refreshAfterDatabaseReplacement();
 
                     scaffoldMessenger.showSnackBar(
                       const SnackBar(content: Text('数据导入成功，界面已更新')),
@@ -692,26 +662,15 @@ class SettingsPage extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
-              final taskProvider = Provider.of<TaskProvider>(
+              final refreshCoordinator = _dataRefreshCoordinator(
                 context,
-                listen: false,
-              );
-              final tomatoProvider = Provider.of<TomatoProvider>(
-                context,
-                listen: false,
+                checklistProvider,
               );
 
               Navigator.pop(dialogContext);
               try {
                 await transferService.clearData();
-                await checklistProvider.loadAllChecklistes();
-                checklistProvider.updateCurChecklist(
-                  AppConstants.todayCheckList,
-                );
-                await taskProvider.updateCurrentTasks(
-                  AppConstants.todayCheckList,
-                );
-                await tomatoProvider.loadCustomTomatoes();
+                await refreshCoordinator.refreshAfterDatabaseReplacement();
 
                 scaffoldMessenger.showSnackBar(
                   const SnackBar(content: Text('所有业务实体数据已成功清除')),
@@ -728,6 +687,15 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  DataRefreshCoordinator _dataRefreshCoordinator(
+    BuildContext context,
+    ChecklistProvider checklistProvider,
+  ) => DataRefreshCoordinator(
+    checklistProvider: checklistProvider,
+    taskProvider: context.read<TaskProvider>(),
+    tomatoProvider: context.read<TomatoProvider>(),
+  );
 
   Future<void> _showTaskTimezoneDialog(
     BuildContext context,

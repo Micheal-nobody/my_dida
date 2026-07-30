@@ -12,6 +12,7 @@ import 'package:my_dida/core/themes/color_themes.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
+import 'package:my_dida/features/calendar/adapters/provider_calendar_data_sources.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
@@ -92,8 +93,10 @@ void mainCommon(AppConfig config) async {
         >(
           create: (context) => CalendarPageProvider(),
           update: (context, taskProvider, habitProvider, previous) =>
-              (previous ?? CalendarPageProvider())
-                ..updateDependencies(taskProvider, habitProvider),
+              (previous ?? CalendarPageProvider())..updateDependencies(
+                ProviderCalendarTaskSource(taskProvider),
+                ProviderCalendarHabitSource(habitProvider),
+              ),
         ),
       ],
       child: const MyApp(),

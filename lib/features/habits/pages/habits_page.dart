@@ -21,10 +21,11 @@ class _HabitsPageState extends State<HabitsPage> {
   Widget build(BuildContext context) {
     final colorTheme = context.theme;
     return Scaffold(
+      backgroundColor: colorTheme.background,
       appBar: AppBar(
-        title: const Text('习惯'),
         backgroundColor: colorTheme.primary,
         foregroundColor: colorTheme.textOnPrimary,
+        title: const Text('习惯'),
         actions: [
           IconButton(
             icon: const Icon(Icons.bar_chart),

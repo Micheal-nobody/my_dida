@@ -147,7 +147,9 @@ class _CalendarPageState extends State<CalendarPage> {
     final colorTheme = context.theme;
 
     return Scaffold(
+      backgroundColor: colorTheme.background,
       appBar: AppBar(
+        backgroundColor: colorTheme.primary,
         title: GestureDetector(
           onTap: () => _showDatePicker(selectedDate, calendarPageProvider),
           child: Row(
@@ -165,7 +167,6 @@ class _CalendarPageState extends State<CalendarPage> {
             ],
           ),
         ),
-        backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
