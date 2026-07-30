@@ -195,8 +195,8 @@ class SettingsPage extends StatelessWidget {
                   subtitle: Text(
                     config.defaultTaskTimezoneMode ==
                             DefaultTaskTimezoneMode.followDevice
-                        ? '默认任务时区：跟随设备'
-                        : '默认任务时区：${config.fixedTaskTimezone}',
+                        ? '任务时区：跟随设备 · ${config.useFloatingTaskTime ? '浮动时间' : '固定时间'}'
+                        : '任务时区：${config.fixedTaskTimezone} · ${config.useFloatingTaskTime ? '浮动时间' : '固定时间'}',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _showTaskTimezoneDialog(context, configProvider),
@@ -743,19 +743,41 @@ class SettingsPage extends StatelessWidget {
               .where((name) => name.toLowerCase().contains(query.toLowerCase()))
               .toList();
           return AlertDialog(
-            title: const Text('默认任务时区'),
+            title: const Text('日期与时间'),
             content: SizedBox(
               width: double.maxFinite,
               height: 480,
               child: Column(
                 children: [
+                  SwitchListTile(
+                    title: const Text('浮动时间'),
+                    subtitle: const Text('开启后，任务时间不随所在时区变化'),
+                    value: provider.config.useFloatingTaskTime,
+                    onChanged: (value) async {
+                      final confirmed = await _confirmTaskTimeChange(
+                        dialogContext,
+                        title: value ? '开启浮动时间？' : '关闭浮动时间？',
+                        message: '此操作会转换全部任务（包括已完成和回收站任务）的时间。',
+                      );
+                      if (!confirmed) return;
+                      await provider.updateUseFloatingTaskTime(value);
+                      setState(() {});
+                    },
+                  ),
+                  const Divider(),
                   RadioListTile<DefaultTaskTimezoneMode>(
                     title: const Text('跟随设备'),
-                    subtitle: const Text('设备时区变化仅影响以后创建的任务'),
+                    subtitle: const Text('使用当前设备时区，适用于所有任务'),
                     value: DefaultTaskTimezoneMode.followDevice,
                     groupValue: provider.config.defaultTaskTimezoneMode,
                     onChanged: (value) async {
                       if (value == null) return;
+                      final confirmed = await _confirmTaskTimeChange(
+                        dialogContext,
+                        title: '更改任务时区？',
+                        message: '全部任务将改用当前设备时区；已有固定任务的真实时刻不会改变。',
+                      );
+                      if (!confirmed) return;
                       await provider.updateDefaultTaskTimezone(mode: value);
                       setState(() {});
                     },
@@ -790,6 +812,12 @@ class SettingsPage extends StatelessWidget {
                               : null,
                           onChanged: (value) async {
                             if (value == null) return;
+                            final confirmed = await _confirmTaskTimeChange(
+                              dialogContext,
+                              title: '更改任务时区？',
+                              message: '全部任务将改用 $value；已有固定任务的真实时刻不会改变。',
+                            );
+                            if (!confirmed) return;
                             await provider.updateDefaultTaskTimezone(
                               mode: DefaultTaskTimezoneMode.fixed,
                               fixedTimezone: value,
@@ -814,6 +842,30 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  Future<bool> _confirmTaskTimeChange(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('确认转换'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   String _formatUtcOffset(Duration offset) {
     final sign = offset.isNegative ? '-' : '+';

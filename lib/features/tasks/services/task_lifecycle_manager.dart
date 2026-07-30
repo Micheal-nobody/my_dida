@@ -26,6 +26,7 @@ class TaskLifecycleManager {
     AttachmentService? attachmentService,
     Future<bool> Function(int checklistId)? checklistExists,
     Future<String> Function()? defaultTaskTimezone,
+    Future<bool> Function()? useFloatingTaskTime,
     TaskTimeDomain? timeDomain,
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _taskReminderService =
@@ -35,6 +36,7 @@ class TaskLifecycleManager {
        _attachmentService = attachmentService ?? getIt<AttachmentService>(),
        _checklistExists = checklistExists ?? ((_) async => true),
        _defaultTaskTimezone = defaultTaskTimezone ?? (() async => 'UTC'),
+       _useFloatingTaskTime = useFloatingTaskTime ?? (() async => false),
        _timeDomain = timeDomain ?? TaskTimeDomain();
 
   final TaskRepository _taskRepository;
@@ -43,6 +45,7 @@ class TaskLifecycleManager {
   final AttachmentService _attachmentService;
   final Future<bool> Function(int checklistId) _checklistExists;
   final Future<String> Function() _defaultTaskTimezone;
+  final Future<bool> Function() _useFloatingTaskTime;
   final TaskTimeDomain _timeDomain;
   Future<void> updatePriority(Task task, TaskPriority newPriority) async {
     try {
@@ -71,7 +74,11 @@ class TaskLifecycleManager {
   Future<Task> addTask(Task newTask, {TaskSchedule? schedule}) async {
     final requested = schedule ?? TaskSchedule.fromTask(newTask);
     final initialTime = newTask.usesDefaultTimezone
-        ? _applyDefaultTimezone(requested.time, await _defaultTaskTimezone())
+        ? _applyDefaultTimezone(
+            requested.time,
+            await _defaultTaskTimezone(),
+            await _useFloatingTaskTime(),
+          )
         : requested.time.copyWith();
     final normalizedSchedule = _taskScheduleManager.normalize(
       requested.copyWith(time: initialTime),
@@ -101,9 +108,21 @@ class TaskLifecycleManager {
     return task;
   }
 
-  TaskTime _applyDefaultTimezone(TaskTime source, String timezone) {
-    if (source.mode != TaskTimeMode.fixed) {
-      return source.copyWith(timezone: timezone);
+  TaskTime _applyDefaultTimezone(
+    TaskTime source,
+    String timezone,
+    bool useFloatingTime,
+  ) {
+    if (source.mode == TaskTimeMode.allDay) {
+      return source.copyWith(timezone: timezone, isFloating: false);
+    }
+    if (useFloatingTime) {
+      return TaskTime(
+        startTime: source.startTime,
+        endTime: source.endTime,
+        timezone: timezone,
+        isFloating: true,
+      );
     }
     DateTime? resolve(DateTime? value) {
       if (value == null) return null;

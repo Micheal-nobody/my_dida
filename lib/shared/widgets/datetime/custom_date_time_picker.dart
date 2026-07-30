@@ -16,6 +16,7 @@ class CustomDateTimePickerValue {
     this.isTimeOnlyDate = false,
     this.reminderOffsets = const [],
     this.notificationEnabled = false,
+    this.isRange = false,
   });
 
   factory CustomDateTimePickerValue.cleared() =>
@@ -33,6 +34,7 @@ class CustomDateTimePickerValue {
   final bool isTimeOnlyDate;
   final List<int> reminderOffsets;
   final bool notificationEnabled;
+  final bool isRange;
 
   CustomDateTimePickerValue copyWith({
     Object? selectedDate = _sentinel,
@@ -45,6 +47,7 @@ class CustomDateTimePickerValue {
     bool? isTimeOnlyDate,
     List<int>? reminderOffsets,
     bool? notificationEnabled,
+    bool? isRange,
   }) => CustomDateTimePickerValue(
     selectedDate: identical(selectedDate, _sentinel)
         ? this.selectedDate
@@ -66,6 +69,7 @@ class CustomDateTimePickerValue {
     isTimeOnlyDate: isTimeOnlyDate ?? this.isTimeOnlyDate,
     reminderOffsets: reminderOffsets ?? this.reminderOffsets,
     notificationEnabled: notificationEnabled ?? this.notificationEnabled,
+    isRange: isRange ?? this.isRange,
   );
 }
 
@@ -103,7 +107,11 @@ class _CustomDateTimePickerState extends State<CustomDateTimePicker>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialValue.isRange ? 1 : 0,
+    );
     _value = widget.initialValue;
   }
 
@@ -185,6 +193,7 @@ class _CustomDateTimePickerState extends State<CustomDateTimePicker>
       rrule: _value.rrule,
       reminderOffsets: _value.reminderOffsets,
       notificationEnabled: _value.notificationEnabled,
+      isRange: _tabController.index == 1,
     );
   }
 

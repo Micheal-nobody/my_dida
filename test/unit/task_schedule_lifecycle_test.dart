@@ -84,4 +84,20 @@ void main() {
     expect(reloaded.createdAt.toUtc(), createdAt.toUtc());
     expect(reloaded.completedAt!.toUtc(), completedAt);
   });
+
+  test('新建任务会应用全局浮动时间设置', () async {
+    final harness = await TaskTestHarness.create(
+      defaultTaskTimezone: () async => 'Asia/Shanghai',
+      useFloatingTaskTime: () async => true,
+    );
+    addTearDown(harness.dispose);
+
+    final task = await harness.createProvider().addTask(
+      Task(name: 'floating', endTime: DateTime(2026, 7, 30, 9)),
+    );
+
+    expect(task.time.timezone, 'Asia/Shanghai');
+    expect(task.time.isFloating, isTrue);
+    expect(task.time.endTime, DateTime.utc(2026, 7, 30, 9));
+  });
 }

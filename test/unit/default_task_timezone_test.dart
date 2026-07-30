@@ -5,6 +5,8 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 
 void main() {
   late Isar isar;
@@ -15,7 +17,7 @@ void main() {
     await getIt.reset();
     directory = await Directory.systemTemp.createTemp('timezone_setting_test_');
     isar = await Isar.open(
-      [SidebarConfigSchema],
+      [SidebarConfigSchema, TaskSchema],
       directory: directory.path,
       name: 'timezone_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -64,5 +66,52 @@ void main() {
     );
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(await provider.resolveDefaultTaskTimezone(), 'UTC');
+  });
+
+  test('修改任务时区会更新全部任务但保留固定任务的真实时刻', () async {
+    final instant = DateTime.utc(2026, 7, 30, 1);
+    final task = Task(
+      name: '固定任务',
+      initialTime: TaskTime(endTime: instant, timezone: 'Asia/Shanghai'),
+    );
+    await isar.writeTxn(() => isar.tasks.put(task));
+    final provider = SidebarConfigProvider(
+      deviceTimezoneProvider: () async => 'Asia/Shanghai',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    await provider.updateDefaultTaskTimezone(
+      mode: DefaultTaskTimezoneMode.fixed,
+      fixedTimezone: 'Europe/London',
+    );
+
+    final updated = await isar.tasks.get(task.id);
+    expect(updated!.time.timezone, 'Europe/London');
+    expect(updated.time.endTime, instant);
+  });
+
+  test('开启和关闭浮动时间都保留用户看到的墙上时间', () async {
+    final task = Task(
+      name: '九点任务',
+      initialTime: TaskTime(
+        endTime: DateTime.utc(2026, 7, 30, 1),
+        timezone: 'Asia/Shanghai',
+      ),
+    );
+    await isar.writeTxn(() => isar.tasks.put(task));
+    final provider = SidebarConfigProvider(
+      deviceTimezoneProvider: () async => 'Asia/Shanghai',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    await provider.updateUseFloatingTaskTime(true);
+    var updated = await isar.tasks.get(task.id);
+    expect(updated!.time.isFloating, isTrue);
+    expect(updated.time.endTime, DateTime.utc(2026, 7, 30, 9));
+
+    await provider.updateUseFloatingTaskTime(false);
+    updated = await isar.tasks.get(task.id);
+    expect(updated!.time.isFloating, isFalse);
+    expect(updated.time.endTime, DateTime.utc(2026, 7, 30, 1));
   });
 }

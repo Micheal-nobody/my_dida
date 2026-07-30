@@ -42,6 +42,7 @@ class SidebarConfig extends BaseEntity {
     this.defaultTaskTimezoneMode = DefaultTaskTimezoneMode.followDevice,
     this.fixedTaskTimezone = 'UTC',
     this.initialDeviceTimezone = 'UTC',
+    this.useFloatingTaskTime = false,
 
     this.showFourQuadrants = true,
     this.quadrantHideCompleted = true,
@@ -80,6 +81,7 @@ class SidebarConfig extends BaseEntity {
   DefaultTaskTimezoneMode defaultTaskTimezoneMode;
   String fixedTaskTimezone;
   String initialDeviceTimezone;
+  bool useFloatingTaskTime;
 
   bool showFourQuadrants;
   bool quadrantHideCompleted;

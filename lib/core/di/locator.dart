@@ -63,7 +63,15 @@ Future<void> setupLocator(AppConfig config) async {
   // 注册数据库操作服务
   getIt
     ..registerSingleton<AppMessageService>(AppMessageService())
-    ..registerSingleton<SidebarConfigProvider>(SidebarConfigProvider())
+    ..registerSingleton<SidebarConfigProvider>(
+      SidebarConfigProvider(
+        reconcileReminders: () async {
+          if (getIt.isRegistered<ActiveReminderManager>()) {
+            await getIt<ActiveReminderManager>().reconcileScheduledReminders();
+          }
+        },
+      ),
+    )
     ..registerSingleton<TaskNotificationNavigationService>(
       TaskNotificationNavigationService(),
     )
@@ -110,6 +118,8 @@ Future<void> setupLocator(AppConfig config) async {
         taskScheduleManager: getIt<TaskScheduleManager>(),
         defaultTaskTimezone:
             getIt<SidebarConfigProvider>().resolveDefaultTaskTimezone,
+        useFloatingTaskTime: () async =>
+            getIt<SidebarConfigProvider>().config.useFloatingTaskTime,
         checklistExists: (checklistId) async =>
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
       ),
