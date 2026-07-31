@@ -22,7 +22,6 @@ class SidebarSettingsPage extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
       ),
-      backgroundColor: colorTheme.background,
       body: ListView(
         children: [
           Padding(

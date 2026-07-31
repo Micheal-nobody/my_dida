@@ -57,8 +57,8 @@ class TaskTime {
     if (isAllDay && isFloating) {
       throw ArgumentError('TaskTime 的全天与浮动模式不能同时启用');
     }
-    if (startTime == null && endTime != null) {
-      throw ArgumentError('TaskTime 不允许只有结束时间而没有开始时间');
+    if (startTime != null && endTime == null) {
+      throw ArgumentError('TaskTime 不允许只有开始时间而没有结束时间');
     }
     if (timezone.trim().isEmpty ||
         (!timezone.contains('/') && timezone != 'UTC' && timezone != 'GMT')) {

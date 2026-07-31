@@ -31,7 +31,6 @@ class SettingsPage extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
       ),
-      backgroundColor: colorTheme.background,
       body: ListView(
         children: [
           // 个人中心 Section

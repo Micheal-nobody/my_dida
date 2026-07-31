@@ -695,7 +695,7 @@ class _TodoDrawerState extends State<TodoDrawer> {
           children: [
             SizedBox(
               width: 36,
-              child: Icon(Icons.folder_rounded, color: checklist.color),
+              child: Icon(Icons.menu_rounded, color: checklist.color),
             ),
             const SizedBox(width: Dimensions.paddingS),
             Expanded(

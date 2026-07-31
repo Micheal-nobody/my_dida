@@ -22,7 +22,6 @@ class SmartListsSettingsPage extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
       ),
-      backgroundColor: colorTheme.background,
       body: ListView(
         children: [
           _buildListTile(
