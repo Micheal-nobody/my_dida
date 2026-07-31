@@ -28,14 +28,6 @@ class TaskQuery {
     return tasks;
   }
 
-  Future<Map<int, int>> countsByChecklistIds(Iterable<int> ids) async {
-    final counts = <int, int>{};
-    for (final id in ids.toSet()) {
-      counts[id] = (await _repository.getTasksByChecklistId(id)).length;
-    }
-    return counts;
-  }
-
   Future<Map<int, int>> smartListCounts() async => {
     AppConstants.todayCheckList.id: await _repository.getTodayTasksCount(),
     AppConstants.tomorrowCheckList.id: await _repository

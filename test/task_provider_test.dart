@@ -266,6 +266,52 @@ void main() {
       expect(counts3[-6], 1); // Trash has 1 task (deleted task operation)
     });
 
+    test(
+      'TaskProvider getTaskCountsByChecklistIds respects visibleRange preferences',
+      () async {
+        await Future.delayed(Duration.zero);
+
+        final checklistId = 42;
+        final provider42 = harness.createProvider(checklistId: checklistId);
+
+        // 1. Add tasks with various statuses for checklist 42
+        final task1 = Task(name: 'Uncompleted Task', checklistId: checklistId);
+        final task2 = Task(name: 'Completed Task', checklistId: checklistId);
+        await provider42.addTask(task1);
+        await provider42.addTask(task2);
+
+        // Make task2 completed
+        final tasks = await harness.taskRepository.getAllData();
+        final t2 = tasks.firstWhere((t) => t.name == 'Completed Task');
+        await provider42.updateTaskIsDone(t2, true);
+
+        // 2. Test default preference: undone (only uncompleted)
+        final counts1 = await provider.getTaskCountsByChecklistIds([
+          checklistId,
+        ]);
+        expect(
+          counts1[checklistId],
+          1,
+        ); // Only 'Uncompleted Task' should be counted
+
+        // 3. Set preference to all and check count
+        provider42.setVisibleRange(TaskVisibleRange.all);
+        await Future.delayed(const Duration(milliseconds: 50));
+        final counts2 = await provider.getTaskCountsByChecklistIds([
+          checklistId,
+        ]);
+        expect(counts2[checklistId], 2); // Both tasks
+
+        // 4. Set preference to done and check count
+        provider42.setVisibleRange(TaskVisibleRange.done);
+        await Future.delayed(const Duration(milliseconds: 50));
+        final counts3 = await provider.getTaskCountsByChecklistIds([
+          checklistId,
+        ]);
+        expect(counts3[checklistId], 1); // Only completed task
+      },
+    );
+
     test('getGlobalTags retrieves and caches all unique tags', () async {
       await Future.delayed(Duration.zero);
 

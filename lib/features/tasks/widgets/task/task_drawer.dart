@@ -430,17 +430,35 @@ class _TodoDrawerState extends State<TodoDrawer> {
           ListTile(
             dense: true,
             contentPadding: const EdgeInsets.only(left: 8, right: 4),
-            leading: IconButton(
-              icon: Icon(
-                folder.isCollapsed
-                    ? Icons.chevron_right_rounded
-                    : Icons.expand_more_rounded,
-              ),
-              onPressed: () => provider.toggleFolder(folder),
-            ),
-            title: Text(
-              folder.name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+            title: Row(
+              children: [
+                Expanded(child: Row(
+                  children: [
+                    Icon(
+                      folder.isCollapsed
+                          ? Icons.folder_rounded
+                          : Icons.folder_open_rounded,
+                      color: colorTheme.textSecondary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: Dimensions.paddingS),
+                    Expanded(
+                      child: Text(
+                        folder.name,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                )),
+                IconButton(
+                  icon: Icon(
+                    folder.isCollapsed
+                        ? Icons.chevron_right_rounded
+                        : Icons.expand_more_rounded,
+                  ),
+                  onPressed: () => provider.toggleFolder(folder),
+                )
+              ],
             ),
           ),
           if (!folder.isCollapsed)

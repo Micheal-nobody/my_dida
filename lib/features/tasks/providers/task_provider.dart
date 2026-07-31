@@ -325,8 +325,31 @@ class TaskProvider with ChangeNotifier {
 
   Future<List<Task>> getTasksByIds(List<int> ids) => _taskQuery.byIds(ids);
 
-  Future<Map<int, int>> getTaskCountsByChecklistIds(Iterable<int> ids) =>
-      _taskQuery.countsByChecklistIds(ids);
+  Future<Map<int, int>> getTaskCountsByChecklistIds(Iterable<int> ids) async {
+    final counts = <int, int>{};
+    for (final id in ids.toSet()) {
+      final pref = await _viewPreferenceRepository.findByChecklistId(id);
+      final range = pref?.visibleRange ?? TaskVisibleRange.undone;
+
+      final bool? isDone;
+      switch (range) {
+        case TaskVisibleRange.undone:
+          isDone = false;
+          break;
+        case TaskVisibleRange.done:
+          isDone = true;
+          break;
+        case TaskVisibleRange.all:
+          isDone = null;
+          break;
+      }
+      counts[id] = await _taskRepository.getTasksCount(
+        checklistId: id,
+        isDone: isDone,
+      );
+    }
+    return counts;
+  }
 
   Future<Map<int, int>> getSmartListCounts() => _taskQuery.smartListCounts();
 

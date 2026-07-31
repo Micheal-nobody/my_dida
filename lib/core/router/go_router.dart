@@ -123,24 +123,24 @@ final GoRouter goRouter = GoRouter(
                 BottomNavigationBarItem(
                   icon: isRunning
                       ? Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          value: tomatoProvider.totalDuration > 0
-                              ? tomatoProvider.duration /
-                              tomatoProvider.totalDuration
-                              : 1.0,
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            context.theme.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                value: tomatoProvider.totalDuration > 0
+                                    ? tomatoProvider.duration /
+                                          tomatoProvider.totalDuration
+                                    : 1.0,
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  context.theme.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
                       : const Icon(Icons.timer_outlined),
                   label: '专注',
                 ),
