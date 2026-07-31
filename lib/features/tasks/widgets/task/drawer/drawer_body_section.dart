@@ -25,6 +25,7 @@ class DrawerBodySection extends StatefulWidget {
 class _DrawerBodySectionState extends State<DrawerBodySection> {
   final AppMessageService _messageService = getIt<AppMessageService>();
   bool _isTagsExpanded = true;
+  Offset _tapPosition = Offset.zero;
 
   @override
   Widget build(BuildContext context) {
@@ -45,14 +46,11 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
             .map((item) => item.id)
             .toList();
         return FutureBuilder<Map<int, int>>(
-          future: taskProvider.getTaskCountsByChecklistIds(
-            customListIds,
-          ),
+          future: taskProvider.getTaskCountsByChecklistIds(customListIds),
           builder: (context, customSnapshot) {
             final colorTheme = context.theme;
 
-            final customCounts =
-                customSnapshot.data ?? const <int, int>{};
+            final customCounts = customSnapshot.data ?? const <int, int>{};
 
             return ListView(
               children: [
@@ -74,7 +72,8 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                     title: inbox.name,
                     count: counts[inbox.id] ?? 0,
                     selected: currentChecklist.isInbox,
-                    onTap: () => _switchChecklist(checklistProvider.convertToVO(inbox)),
+                    onTap: () =>
+                        _switchChecklist(checklistProvider.convertToVO(inbox)),
                   ),
 
                 // 标签模块
@@ -294,27 +293,32 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
         for (final folder in provider.folders) ...[
           ListTile(
             dense: true,
-            contentPadding: const EdgeInsets.only(left: Dimensions.paddingS, right: Dimensions.paddingXS),
+            contentPadding: const EdgeInsets.only(
+              left: Dimensions.paddingS,
+              right: Dimensions.paddingXS,
+            ),
             title: Row(
               children: [
-                Expanded(child: Row(
-                  children: [
-                    Icon(
-                      folder.isCollapsed
-                          ? Icons.folder_rounded
-                          : Icons.folder_open_rounded,
-                      color: colorTheme.textSecondary,
-                      size: Dimensions.iconS,
-                    ),
-                    const SizedBox(width: Dimensions.paddingS),
-                    Expanded(
-                      child: Text(
-                        folder.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        folder.isCollapsed
+                            ? Icons.folder_rounded
+                            : Icons.folder_open_rounded,
+                        color: colorTheme.textSecondary,
+                        size: Dimensions.iconS,
                       ),
-                    ),
-                  ],
-                )),
+                      const SizedBox(width: Dimensions.paddingS),
+                      Expanded(
+                        child: Text(
+                          folder.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 IconButton(
                   icon: Icon(
                     folder.isCollapsed
@@ -322,7 +326,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                         : Icons.expand_more_rounded,
                   ),
                   onPressed: () => provider.toggleFolder(folder),
-                )
+                ),
               ],
             ),
           ),
@@ -447,9 +451,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           borderRadius: BorderRadius.circular(Dimensions.radiusL),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: Dimensions.paddingS,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingS),
             decoration: BoxDecoration(
               color: selected ? iconColor.withValues(alpha: 0.12) : null,
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
@@ -506,6 +508,10 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     child: InkWell(
       borderRadius: BorderRadius.circular(Dimensions.radiusL),
       onTap: onTap,
+      onTapDown: (details) {
+        _tapPosition = details.globalPosition;
+      },
+      onLongPress: () => _showChecklistContextMenu(checklist, colorTheme),
       child: Container(
         decoration: BoxDecoration(
           color: selected ? checklist.color.withValues(alpha: 0.1) : null,
@@ -539,51 +545,53 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               ),
             ),
             const SizedBox(width: Dimensions.paddingXS),
-
-            PopupMenuButton<String>(
-              padding: EdgeInsets.zero,
-              splashRadius: Dimensions.iconM,
-              //TODO: 删除 Button 修改为长按 Tile 环形
-              icon: Icon(
-                Icons.more_horiz_rounded,
-                color: colorTheme.textDisabled,
-              ),
-              onSelected: (value) => _handleChecklistAction(value, checklist),
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'edit',
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit, size: Dimensions.iconS),
-                      SizedBox(width: Dimensions.paddingS),
-                      Text(UIStrings.edit),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.delete,
-                        size: Dimensions.iconS,
-                        color: colorTheme.error,
-                      ),
-                      const SizedBox(width: Dimensions.paddingS),
-                      Text(
-                        UIStrings.delete,
-                        style: TextStyle(color: colorTheme.error),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ],
         ),
       ),
     ),
   );
+
+  void _showChecklistContextMenu(ChecklistVO checklist, ColorTheme colorTheme) {
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        _tapPosition.dx,
+        _tapPosition.dy,
+        _tapPosition.dx,
+        _tapPosition.dy,
+      ),
+      items: [
+        const PopupMenuItem(
+          value: 'edit',
+          child: Row(
+            children: [
+              Icon(Icons.edit, size: Dimensions.iconS),
+              SizedBox(width: Dimensions.paddingS),
+              Text(UIStrings.edit),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'delete',
+          child: Row(
+            children: [
+              Icon(
+                Icons.delete,
+                size: Dimensions.iconS,
+                color: colorTheme.error,
+              ),
+              const SizedBox(width: Dimensions.paddingS),
+              Text(UIStrings.delete, style: TextStyle(color: colorTheme.error)),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (value != null && mounted) {
+        _handleChecklistAction(value, checklist);
+      }
+    });
+  }
 
   void _switchChecklist(ChecklistVO checklist) {
     Provider.of<ChecklistProvider>(
