@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
@@ -19,14 +20,59 @@ class KanbanView extends StatefulWidget {
   State<KanbanView> createState() => _KanbanViewState();
 }
 
-class _KanbanViewState extends State<KanbanView> {
+class _KanbanViewState extends State<KanbanView> with SingleTickerProviderStateMixin {
   final PageController _controller = PageController();
+  late TabController _tabController;
   int _page = 0;
   DateTime _lastEdgeSwitch = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
+  void initState() {
+    super.initState();
+    _initTabController();
+  }
+
+  void _initTabController() {
+    final hasGroups = widget.groups.isNotEmpty;
+    final length = widget.groups.length;
+    _tabController = TabController(
+      length: hasGroups ? length : 1,
+      vsync: this,
+      initialIndex: _page.clamp(0, hasGroups ? length - 1 : 0),
+    );
+  }
+
+  @override
+  void didUpdateWidget(KanbanView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groups.length != widget.groups.length) {
+      final oldPage = _page;
+      final hasGroups = widget.groups.isNotEmpty;
+      _page = _page.clamp(
+        0,
+        hasGroups ? widget.groups.length - 1 : 0,
+      );
+      final newLength = hasGroups ? widget.groups.length : 1;
+      _tabController.dispose();
+      _tabController = TabController(
+        length: newLength,
+        vsync: this,
+        initialIndex: _page,
+      );
+      if (oldPage != _page && _controller.hasClients) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _controller.jumpToPage(_page);
+          }
+        });
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -52,16 +98,51 @@ class _KanbanViewState extends State<KanbanView> {
   Widget build(BuildContext context) {
     if (widget.groups.isEmpty) return const Center(child: Text('暂无任务'));
     final provider = context.watch<TaskProvider>();
+    final colorTheme = context.theme;
     return Column(
       children: [
-        Text(
-          '${widget.groups[_page].title}  ${_page + 1}/${widget.groups.length}',
+        Container(
+          color: colorTheme.cardBackground,
+          width: double.infinity,
+          child: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelColor: colorTheme.primary,
+            unselectedLabelColor: colorTheme.textSecondary,
+            indicatorColor: colorTheme.primary,
+            labelStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.normal,
+            ),
+            tabs: widget.groups
+                .map((group) => Tab(
+                      text: '${group.title} (${group.tasks.length})',
+                    ))
+                .toList(),
+            onTap: (index) {
+              _controller.animateToPage(
+                index,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              );
+            },
+          ),
         ),
         Expanded(
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.groups.length,
-            onPageChanged: (value) => setState(() => _page = value),
+            onPageChanged: (value) {
+              setState(() {
+                _page = value;
+              });
+              _tabController.animateTo(value);
+            },
             itemBuilder: (context, pageIndex) {
               final group = widget.groups[pageIndex];
               return DragTarget<Task>(
