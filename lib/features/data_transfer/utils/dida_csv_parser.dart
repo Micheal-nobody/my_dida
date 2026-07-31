@@ -6,7 +6,8 @@ class DidaCsvParser {
     final StringBuffer currentField = StringBuffer();
     bool inQuotes = false;
 
-    for (int i = 0; i < csvText.length; i++) {
+    final startIndex = csvText.startsWith('\uFEFF') ? 1 : 0;
+    for (int i = startIndex; i < csvText.length; i++) {
       final String char = csvText[i];
 
       if (inQuotes) {

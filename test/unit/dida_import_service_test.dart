@@ -37,19 +37,34 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  test('预检失败不修改旧数据', () async {
+  test('文件级预检失败不修改旧数据', () async {
     await isar.writeTxn(() async {
       await isar.checklists.put(Checklist(name: '原清单'));
       await isar.tasks.put(Task(name: '原任务', isAllDay: false));
     });
-    final invalid =
-        '${_header}A,工作,错误,UNKNOWN,,,N,,,,,0,0,,,1,Asia/Shanghai,false,false,,,LIST,id-1,,TASK\n';
+    const invalid = 'Title,Content\n错误任务,无有效表头\n';
     await expectLater(
       service.importCsv(invalid),
       throwsA(isA<DidaImportException>()),
     );
     expect((await isar.tasks.where().findAll()).single.name, '原任务');
     expect((await isar.checklists.where().findAll()).single.name, '原清单');
+  });
+
+  test('数据行错误时跳过该行并继续导入', () async {
+    final csv =
+        '$_header'
+        'A,工作,错误任务,UNKNOWN,,,N,,,,,0,0,,,1,Asia/Shanghai,false,false,,,LIST,bad-1,,TASK\n'
+        'A,工作,正常任务,TEXT,,可正常导入,N,,,,,0,0,,,2,Asia/Shanghai,false,false,,,LIST,good-1,,TASK\n';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    expect(report.importedTasks, 1);
+    expect(report.warnings, hasLength(1));
+    expect(report.warnings.single.row, 2);
+    expect(report.warnings.single.message, contains('已跳过该行'));
+    expect((await isar.tasks.where().findAll()).single.name, '正常任务');
   });
 
   test('全量导入恢复文件夹、看板列、顺序和父子关系', () async {
@@ -89,5 +104,26 @@ void main() {
     final task = (await isar.tasks.where().findAll()).single;
     expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
     expect(task.endTime, isNull);
+  });
+
+  test('导入包含滴答元数据行的官方 CSV', () async {
+    const csv = '''"Date: 2026-07-31+0000"
+"Version: 7.2"
+"Status:
+0 Normal
+-1 Abandoned
+2 Completed"
+"Folder Name","List Name","Title","Kind","Tags","Content","Is Check list","Start Date","Due Date","Reminder","Repeat","Priority","Status","Created Time","Completed Time","Order","Timezone","Is All Day","Is Floating","Column Name","Column Order","View Mode","taskId","parentId","projectKind"
+"提醒","活动开启提醒","17周的英语 presentation 作业","TEXT","","有点麻烦，但是得做","N","2026-06-06T16:00:00+0000","2026-06-06T16:00:00+0000","","","0","2","2026-05-12T02:37:05+0000","2026-06-07T12:12:48+0000","-458752","Asia/Shanghai","true","false",,,"list","1","","TASK"
+''';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    expect(report.importedTasks, 1);
+    final task = (await isar.tasks.where().findAll()).single;
+    expect(task.name, '17周的英语 presentation 作业');
+    expect(task.description, '有点麻烦，但是得做');
+    expect(task.completedAt, DateTime.utc(2026, 6, 7, 12, 12, 48));
   });
 }

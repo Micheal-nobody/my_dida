@@ -69,7 +69,6 @@ class DidaImportService {
           ..add(const DidaImportIssue(DidaImportIssueSeverity.error, 'CSV 为空')),
       );
     }
-    final header = matrix.first.map((e) => e.trim()).toList();
     const required = [
       'List Name',
       'Title',
@@ -79,6 +78,22 @@ class DidaImportService {
       'taskId',
       'projectKind',
     ];
+    final headerIndex = matrix.indexWhere((row) {
+      final fields = row.map((field) => field.trim()).toSet();
+      return required.every(fields.contains);
+    });
+    if (headerIndex < 0) {
+      return _Plan(
+        [],
+        issues..add(
+          const DidaImportIssue(
+            DidaImportIssueSeverity.error,
+            '未找到有效的滴答 CSV 表头',
+          ),
+        ),
+      );
+    }
+    final header = matrix[headerIndex].map((e) => e.trim()).toList();
     for (final name in required) {
       if (!header.contains(name)) {
         issues.add(
@@ -95,19 +110,24 @@ class DidaImportService {
     final rows = <_Row>[];
     final ids = <String, _Row>{};
     final listFacts = <String, _ListFacts>{};
-    for (var index = 1; index < matrix.length; index++) {
+    for (var index = headerIndex + 1; index < matrix.length; index++) {
       final source = matrix[index];
       final title = value(source, 'Title');
       final externalId = value(source, 'taskId');
       if (source.every((cell) => cell.trim().isEmpty)) continue;
-      void error(String message) => issues.add(
-        DidaImportIssue(
-          DidaImportIssueSeverity.error,
-          message,
-          row: index + 1,
-          title: title,
-        ),
-      );
+      var shouldSkip = false;
+      void error(String message) {
+        shouldSkip = true;
+        issues.add(
+          DidaImportIssue(
+            DidaImportIssueSeverity.warning,
+            '已跳过该行：$message',
+            row: index + 1,
+            title: title,
+          ),
+        );
+      }
+
       void warning(String message) => issues.add(
         DidaImportIssue(
           DidaImportIssueSeverity.warning,
@@ -183,8 +203,8 @@ class DidaImportService {
             normalizedDue != null &&
             normalizedStart.isAtSameMomentAs(normalizedDue);
         importedTime = TaskTime(
-          startTime: isSingleTime ? null :normalizedStart,
-          endTime:  normalizedDue,
+          startTime: isSingleTime ? null : normalizedStart,
+          endTime: normalizedDue,
           timezone: timezone,
           isAllDay: isAllDay,
           isFloating: isFloating,
@@ -233,7 +253,6 @@ class DidaImportService {
       if (listFacts.containsKey(key) && listFacts[key] != facts) {
         error('同一清单的 Folder Name、View Mode 或 projectKind 不一致');
       }
-      listFacts[key] = facts;
       final row = _Row(
         line: index + 1,
         externalId: externalId,
@@ -255,6 +274,8 @@ class DidaImportService {
         reminder: value(source, 'Reminder'),
         repeat: value(source, 'Repeat'),
       );
+      if (shouldSkip) continue;
+      listFacts[key] = facts;
       rows.add(row);
       if (externalId.isNotEmpty) ids[externalId] = row;
     }
@@ -375,8 +396,9 @@ class DidaImportService {
       for (final row in sorted.where((r) => r.parentId.isNotEmpty)) {
         final task = await _isar.tasks.get(taskIds[row.externalId]!);
         if (task != null) {
-          task..parentTaskId = taskIds[row.parentId]
-          ..columnId = null;
+          task
+            ..parentTaskId = taskIds[row.parentId]
+            ..columnId = null;
           await _isar.tasks.put(task);
         }
       }
