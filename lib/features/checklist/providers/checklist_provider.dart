@@ -199,12 +199,22 @@ class ChecklistProvider extends ChangeNotifier {
     await loadAllChecklistes();
   }
 
-  Future<void> toggleFolder(ChecklistFolder folder) async {
+  Future<void> toggleFolder(
+    ChecklistFolder folder, {
+    bool notify = true,
+  }) async {
     await _organizationManager.setFolderCollapsed(
       folder.id,
       !folder.isCollapsed,
     );
-    await loadAllChecklistes();
+    // 直接更新内存中对应的 folder 状态，以防止外部未调用 notify 时内存状态不一致
+    final index = folders.indexWhere((item) => item.id == folder.id);
+    if (index != -1) {
+      folders[index].isCollapsed = !folder.isCollapsed;
+    }
+    if (notify) {
+      await loadAllChecklistes();
+    }
   }
 
   Future<void> reorderFolders(List<int> ids) async {
