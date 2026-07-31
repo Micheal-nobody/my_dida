@@ -268,6 +268,67 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     return Column(mainAxisSize: MainAxisSize.min, children: listTiles);
   }
 
+  Widget _buildFolderTile({
+    required dynamic folder,
+    required ChecklistProvider provider,
+    required ColorTheme colorTheme,
+  }) {
+    return Padding(
+      key: ValueKey('folder_${folder.id}'),
+      padding: const EdgeInsets.only(top: Dimensions.paddingS),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Dimensions.radiusL),
+          onTap: () => provider.toggleFolder(folder),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingS,
+              vertical: Dimensions.paddingS,
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: Icon(
+                      folder.isCollapsed
+                          ? Icons.folder_rounded
+                          : Icons.folder_open_rounded,
+                      color: colorTheme.textSecondary,
+                      size: Dimensions.iconS,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Dimensions.paddingS),
+                Expanded(
+                  child: Text(
+                    folder.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: colorTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                Icon(
+                  folder.isCollapsed
+                      ? Icons.chevron_right_rounded
+                      : Icons.expand_more_rounded,
+                  color: colorTheme.textSecondary,
+                  size: Dimensions.iconS,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   // Custom User Lists
   Widget _buildCustomListsGroup(
     BuildContext context,
@@ -291,56 +352,20 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           ),
 
         for (final folder in provider.folders) ...[
-          ListTile(
-            dense: true,
-            contentPadding: const EdgeInsets.only(
-              left: Dimensions.paddingS,
-              right: Dimensions.paddingXS,
-            ),
-            title: Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Icon(
-                        folder.isCollapsed
-                            ? Icons.folder_rounded
-                            : Icons.folder_open_rounded,
-                        color: colorTheme.textSecondary,
-                        size: Dimensions.iconS,
-                      ),
-                      const SizedBox(width: Dimensions.paddingS),
-                      Expanded(
-                        child: Text(
-                          folder.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    folder.isCollapsed
-                        ? Icons.chevron_right_rounded
-                        : Icons.expand_more_rounded,
-                  ),
-                  onPressed: () => provider.toggleFolder(folder),
-                ),
-              ],
-            ),
+          _buildFolderTile(
+            folder: folder,
+            provider: provider,
+            colorTheme: colorTheme,
           ),
           if (!folder.isCollapsed)
             for (final entity in provider.checklistsInFolder(folder.id))
-              Padding(
-                padding: const EdgeInsets.only(left: Dimensions.paddingM),
-                child: _buildCustomChecklistTile(
-                  checklist: provider.convertToVO(entity),
-                  count: counts[entity.id] ?? 0,
-                  selected: currentChecklist.id == entity.id,
-                  onTap: () => _switchChecklist(provider.convertToVO(entity)),
-                  colorTheme: colorTheme,
-                ),
+              _buildCustomChecklistTile(
+                checklist: provider.convertToVO(entity),
+                count: counts[entity.id] ?? 0,
+                selected: currentChecklist.id == entity.id,
+                onTap: () => _switchChecklist(provider.convertToVO(entity)),
+                colorTheme: colorTheme,
+                isNested: true,
               ),
         ],
         for (final entity in provider.rootChecklists)
@@ -359,76 +384,79 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
   Widget _buildTagsGroup(BuildContext context) {
     final colorTheme = context.theme;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '标签',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: colorTheme.textSecondary,
-                ),
-              ),
-            ),
-            IconButton(
-              icon: Icon(
-                _isTagsExpanded
-                    ? Icons.keyboard_arrow_down
-                    : Icons.keyboard_arrow_right,
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimensions.paddingM),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingS),
+            child: Text(
+              '标签',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
                 color: colorTheme.textSecondary,
-                size: 20,
               ),
-              onPressed: () {
-                setState(() {
-                  _isTagsExpanded = !_isTagsExpanded;
-                });
-              },
             ),
-          ],
-        ),
-      ],
+          ),
+          const Spacer(),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _isTagsExpanded = !_isTagsExpanded;
+              });
+            },
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.all(Dimensions.paddingS),
+              child: Icon(
+                _isTagsExpanded
+                    ? Icons.expand_more_rounded
+                    : Icons.chevron_right_rounded,
+                color: colorTheme.textSecondary,
+                size: Dimensions.iconS,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   // Filters placeholder
   Widget _buildFiltersGroup(BuildContext context) {
     final colorTheme = context.theme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            IconButton(
-              icon: Icon(
-                Icons.keyboard_arrow_right,
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimensions.paddingM),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingS),
+            child: Text(
+              '过滤器',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
                 color: colorTheme.textSecondary,
-                size: 20,
-              ),
-              onPressed: () {},
-            ),
-            Expanded(
-              child: Text(
-                '过滤器',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: colorTheme.textSecondary,
-                ),
               ),
             ),
-            IconButton(
-              icon: Icon(Icons.add, color: colorTheme.textSecondary, size: 20),
-              onPressed: () => _showPlaceholderSnackBar('过滤器开发中'),
+          ),
+          const Spacer(),
+          GestureDetector(
+            onTap: () => _showPlaceholderSnackBar('过滤器开发中'),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.all(Dimensions.paddingS),
+              child: Icon(
+                Icons.add_rounded,
+                color: colorTheme.textSecondary,
+                size: Dimensions.iconS,
+              ),
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -451,24 +479,33 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           borderRadius: BorderRadius.circular(Dimensions.radiusL),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingS),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingS,
+              vertical: Dimensions.paddingS,
+            ),
             decoration: BoxDecoration(
               color: selected ? iconColor.withValues(alpha: 0.12) : null,
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
             ),
             child: Row(
               children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(Dimensions.radiusM),
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: iconColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(Dimensions.radiusM),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, size: Dimensions.iconS, color: iconColor),
+                    ),
                   ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, size: Dimensions.iconS, color: iconColor),
                 ),
-                const SizedBox(width: Dimensions.paddingM),
+                const SizedBox(width: Dimensions.paddingS),
                 Expanded(
                   child: Text(
                     title,
@@ -503,53 +540,74 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     required bool selected,
     required VoidCallback onTap,
     required ColorTheme colorTheme,
-  }) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(Dimensions.radiusL),
-      onTap: onTap,
-      onTapDown: (details) {
-        _tapPosition = details.globalPosition;
-      },
-      onLongPress: () => _showChecklistContextMenu(checklist, colorTheme),
-      child: Container(
-        decoration: BoxDecoration(
-          color: selected ? checklist.color.withValues(alpha: 0.1) : null,
+    bool isNested = false,
+  }) {
+    final leftPadding = Dimensions.paddingS + (isNested ? 24.0 : 0.0);
+
+    return Padding(
+      key: ValueKey('custom_list_${checklist.id}'),
+      padding: const EdgeInsets.only(top: Dimensions.paddingS),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(Dimensions.radiusL),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              child: Icon(Icons.menu_rounded, color: checklist.color),
+          onTap: onTap,
+          onTapDown: (details) {
+            _tapPosition = details.globalPosition;
+          },
+          onLongPress: () => _showChecklistContextMenu(checklist, colorTheme),
+          child: Container(
+            padding: EdgeInsets.only(
+              left: leftPadding,
+              right: Dimensions.paddingS,
+              top: Dimensions.paddingS,
+              bottom: Dimensions.paddingS,
             ),
-            const SizedBox(width: Dimensions.paddingXS),
-            Expanded(
-              child: Text(
-                checklist.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  color: selected ? checklist.color : colorTheme.textPrimary,
+            decoration: BoxDecoration(
+              color: selected ? checklist.color.withValues(alpha: 0.12) : null,
+              borderRadius: BorderRadius.circular(Dimensions.radiusL),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: Icon(
+                      Icons.menu_rounded,
+                      color: checklist.color,
+                      size: Dimensions.iconS,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: Dimensions.paddingS),
+                Expanded(
+                  child: Text(
+                    checklist.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                      color: selected ? checklist.color : colorTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: selected ? checklist.color : colorTheme.textSecondary,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+              ],
             ),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 14,
-                color: selected ? checklist.color : colorTheme.textSecondary,
-                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-            const SizedBox(width: Dimensions.paddingXS),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   void _showChecklistContextMenu(ChecklistVO checklist, ColorTheme colorTheme) {
     showMenu<String>(

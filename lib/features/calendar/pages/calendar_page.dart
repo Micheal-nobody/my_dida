@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_all_day_task_section.dart';
@@ -44,11 +45,7 @@ class _CalendarPageState extends State<CalendarPage> {
     DateTime selectedDate,
     CalendarPageProvider provider,
   ) {
-    final normalizedDate = DateTime(
-      selectedDate.year,
-      selectedDate.month,
-      selectedDate.day,
-    );
+    final normalizedDate = selectedDate.dateOnly;
     final tasks = provider.tasksForDates[normalizedDate] ?? [];
     final allDayTasks = provider.allDayTasksForDates[normalizedDate] ?? [];
     return [...allDayTasks, ...tasks];
@@ -59,7 +56,7 @@ class _CalendarPageState extends State<CalendarPage> {
     DateTime date,
     bool isSelected,
   ) {
-    final normalizedDate = DateTime(date.year, date.month, date.day);
+    final normalizedDate = date.dateOnly;
     final provider = Provider.of<CalendarPageProvider>(context, listen: false);
 
     return CalendarGridDay(
