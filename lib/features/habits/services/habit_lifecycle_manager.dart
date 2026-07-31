@@ -17,7 +17,7 @@ class HabitLifecycleManager {
   final HabitCheckInRecordRepository _recordRepository;
   Future<void> addHabit(Habit habit) async {
     try {
-      await _habitRepository.addHabit(habit);
+      await _habitRepository.insert(habit);
     } catch (e) {
       throw HabitException('Failed to add habit: $e');
     }
@@ -25,7 +25,7 @@ class HabitLifecycleManager {
 
   Future<void> updateHabit(Habit habit) async {
     try {
-      final oldHabit = await _habitRepository.getHabitById(habit.id);
+      final oldHabit = await _habitRepository.selectById(habit.id);
       if (oldHabit == null) {
         throw HabitException('Habit not found with id: ${habit.id}');
       }
@@ -38,13 +38,13 @@ class HabitLifecycleManager {
 
   Future<void> deleteHabit(int id) async {
     try {
-      final habit = await _habitRepository.getHabitById(id);
+      final habit = await _habitRepository.selectById(id);
       if (habit == null) {
         throw HabitException('Habit not found with id: $id');
       }
 
       await _recordRepository.deleteRecordsByHabitId(id);
-      await _habitRepository.deleteHabit(id);
+      await _habitRepository.deleteById(id);
     } catch (e) {
       throw HabitException('Failed to delete habit: $e');
     }
@@ -173,7 +173,7 @@ class HabitLifecycleManager {
 
   Future<void> archiveHabit(int id) async {
     try {
-      final habit = await _habitRepository.getHabitById(id);
+      final habit = await _habitRepository.selectById(id);
       if (habit != null) {
         habit.isArchived = true;
         await _habitRepository.updateHabit(habit);
@@ -185,7 +185,7 @@ class HabitLifecycleManager {
 
   Future<void> unarchiveHabit(int id) async {
     try {
-      final habit = await _habitRepository.getHabitById(id);
+      final habit = await _habitRepository.selectById(id);
       if (habit != null) {
         habit.isArchived = false;
         await _habitRepository.updateHabit(habit);

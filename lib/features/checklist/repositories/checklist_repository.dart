@@ -10,15 +10,8 @@ class ChecklistRepository extends BaseRepository<Checklist> {
   @override
   IsarCollection<Checklist> get collection => _isar.checklists;
 
-  // 添加数据
-  Future<void> addData(Checklist data) async {
-    await _isar.writeTxn(() async {
-      await collection.put(data);
-    });
-  }
-
   // 获取所有数据
-  Future<List<Checklist>> getAllData() async => collection.where().findAll();
+  Future<List<Checklist>> getAllData() async => selectAll();
 
   Future<Checklist?> getInbox() =>
       collection.where().roleEqualTo(ChecklistRole.inbox).findFirst();

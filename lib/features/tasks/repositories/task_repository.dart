@@ -35,18 +35,12 @@ class TaskRepository extends BaseRepository<Task> {
     return tasks;
   }
 
-  // 添加数据
-  Future<void> addData(Task data) async {
-    await _isar.writeTxn(() async {
-      await collection.put(data);
-    });
-  }
-
   // 获取所有数据
   Future<List<Task>> getAllData() async {
-    final tasks = await collection.where().filter().deletedAtIsNull().findAll();
-    _hydrateChildren(tasks);
-    return tasks;
+    final tasks = await selectAll();
+    final activeTasks = tasks.where((task) => task.deletedAt == null).toList();
+    _hydrateChildren(activeTasks);
+    return activeTasks;
   }
 
   void _hydrateChildren(List<Task> tasks) {

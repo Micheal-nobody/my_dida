@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/utils/time_utils.dart';
+import 'package:my_dida/core/utils/time_formatter.dart';
 
 /// 通用UI组件工具类，提取重复的UI组件
 class CommonWidgets {
@@ -77,7 +77,7 @@ class CommonWidgets {
       TextButton(
         onPressed: onTap,
         child: Text(
-          DateTimeUtils.formatTime(selectedTime),
+          TimeFormatter.formatTimeOfDay(selectedTime),
           style: const TextStyle(fontSize: 16),
         ),
       ),

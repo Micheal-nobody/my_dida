@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/utils/time_formatter.dart';
 
 extension DateOnly on DateTime {
   DateTime get dateOnly => DateTime(year, month, day);
@@ -61,24 +62,6 @@ class DateTimeUtils {
     );
   }
 
-  /// 格式化时间显示
-  static String formatTime(TimeOfDay time) =>
-      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-
-  /// 格式化日期显示
-  static String formatDate(DateTime date, {String format = 'yyyy-MM-dd'}) {
-    switch (format) {
-      case 'yyyy-MM-dd':
-        return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-      case 'MM-dd':
-        return '${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-      case 'MM/dd':
-        return '${date.month}/${date.day}';
-      default:
-        return date.toString();
-    }
-  }
-
   /// 创建带时间的DateTime
   static DateTime createDateTime(DateTime date, TimeOfDay time) =>
       DateTime(date.year, date.month, date.day, time.hour, time.minute);
@@ -103,5 +86,5 @@ class DateRange {
 
   @override
   String toString() =>
-      'DateRange(${DateTimeUtils.formatDate(start)} - ${DateTimeUtils.formatDate(end)})';
+      'DateRange(${TimeFormatter.formatDate(start)} - ${TimeFormatter.formatDate(end)})';
 }

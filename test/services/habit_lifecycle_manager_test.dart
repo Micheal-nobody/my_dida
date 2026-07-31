@@ -83,13 +83,13 @@ void main() {
           totalCheckInCount: 0,
           longestContinuousCheckInDays: 0,
         );
-        await habitRepository.addHabit(habit);
+        await habitRepository.insert(habit);
 
         // Mutate the habit and update
         habit.name = 'Updated Habit';
         await lifecycleManager.updateHabit(habit);
 
-        final reloaded = await habitRepository.getHabitById(habit.id);
+        final reloaded = await habitRepository.selectById(habit.id);
         expect(reloaded?.name, 'Updated Habit');
       },
     );
@@ -105,7 +105,7 @@ void main() {
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       await lifecycleManager.deleteHabit(habit.id);
 
@@ -124,11 +124,11 @@ void main() {
         startDate: DateTime.now(),
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       await lifecycleManager.checkIn(habit);
 
-      final reloaded = await habitRepository.getHabitById(habit.id);
+      final reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.currentCheckInCount, 1);
       expect(reloaded?.totalCheckInCount, 11);
     });
@@ -144,12 +144,12 @@ void main() {
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       habit.name = 'Skipped';
       await lifecycleManager.skipToday(habit);
 
-      final reloaded = await habitRepository.getHabitById(habit.id);
+      final reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.name, 'Skipped');
     });
 
@@ -177,13 +177,13 @@ void main() {
           longestContinuousCheckInDays: 0,
         );
 
-        await habitRepository.addHabit(habit1);
-        await habitRepository.addHabit(habit2);
+        await habitRepository.insert(habit1);
+        await habitRepository.insert(habit2);
 
         await lifecycleManager.resetTodayCheckInCounts();
 
-        final reloaded1 = await habitRepository.getHabitById(habit1.id);
-        final reloaded2 = await habitRepository.getHabitById(habit2.id);
+        final reloaded1 = await habitRepository.selectById(habit1.id);
+        final reloaded2 = await habitRepository.selectById(habit2.id);
 
         expect(reloaded1?.currentCheckInCount, 0);
         expect(reloaded2?.currentCheckInCount, 0);
@@ -201,11 +201,11 @@ void main() {
         startDate: DateTime.now(),
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       await lifecycleManager.undoLastCheckIn(habit);
 
-      final reloaded = await habitRepository.getHabitById(habit.id);
+      final reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.currentCheckInCount, 1);
       expect(reloaded?.totalCheckInCount, 14);
     });
@@ -221,11 +221,11 @@ void main() {
         startDate: DateTime.now(),
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       await lifecycleManager.undoAllCheckIns(habit);
 
-      final reloaded = await habitRepository.getHabitById(habit.id);
+      final reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.currentCheckInCount, 0);
       expect(reloaded?.totalCheckInCount, 17);
     });
@@ -241,11 +241,11 @@ void main() {
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       await lifecycleManager.skipToday(habit);
 
-      final reloaded = await habitRepository.getHabitById(habit.id);
+      final reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.isTodaySkipped, isTrue);
 
       final recordRepository = getIt<HabitCheckInRecordRepository>();
@@ -265,14 +265,14 @@ void main() {
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit);
+      await habitRepository.insert(habit);
 
       await lifecycleManager.archiveHabit(habit.id);
-      var reloaded = await habitRepository.getHabitById(habit.id);
+      var reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.isArchived, isTrue);
 
       await lifecycleManager.unarchiveHabit(habit.id);
-      reloaded = await habitRepository.getHabitById(habit.id);
+      reloaded = await habitRepository.selectById(habit.id);
       expect(reloaded?.isArchived, isFalse);
     });
 
@@ -297,13 +297,13 @@ void main() {
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
       );
-      await habitRepository.addHabit(habit1);
-      await habitRepository.addHabit(habit2);
+      await habitRepository.insert(habit1);
+      await habitRepository.insert(habit2);
 
       await lifecycleManager.reorderHabits([habit2, habit1]);
 
-      final reloaded1 = await habitRepository.getHabitById(habit1.id);
-      final reloaded2 = await habitRepository.getHabitById(habit2.id);
+      final reloaded1 = await habitRepository.selectById(habit1.id);
+      final reloaded2 = await habitRepository.selectById(habit2.id);
       expect(reloaded2?.sortOrder, 0);
       expect(reloaded1?.sortOrder, 1);
     });

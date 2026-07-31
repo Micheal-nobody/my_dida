@@ -10,36 +10,18 @@ class HabitRepository extends BaseRepository<Habit> {
   @override
   IsarCollection<Habit> get collection => _isar.habits;
 
-  // 添加习惯
-  Future<void> addHabit(Habit habit) async {
-    await _isar.writeTxn(() async {
-      await _isar.habits.put(habit);
-    });
-  }
-
   // 更新习惯实体
   Future<void> updateHabit(Habit habit) async {
-    await _isar.writeTxn(() async {
-      await _isar.habits.put(habit);
-    });
+    await update(habit);
   }
 
   // 获取所有习惯
-  Future<List<Habit>> getAllHabits() async => _isar.habits.where().findAll();
+  Future<List<Habit>> getAllHabits() async => selectAll();
 
   // Get active habits (not completed today)
-  Future<List<Habit>> getActiveHabits() async => _isar.habits.where().findAll();
+  Future<List<Habit>> getActiveHabits() async => selectAll();
 
   // Get habits with pagination for large datasets
-  Future<List<Habit>> getHabitsPaginated(int page, int limit) async {
-    final offset = page * limit;
-    return _isar.habits.where().offset(offset).limit(limit).findAll();
-  }
-
-  // 根据ID获取习惯
-  Future<Habit?> getHabitById(int id) async => _isar.habits.get(id);
-
-  // 删除习惯
-  Future<bool> deleteHabit(int id) async =>
-      _isar.writeTxn(() async => _isar.habits.delete(id));
+  Future<List<Habit>> getHabitsPaginated(int page, int limit) async =>
+      getPaginated(page, limit);
 }

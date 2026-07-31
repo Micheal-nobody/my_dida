@@ -122,7 +122,7 @@ void main() {
       'updateChecklist updates name and color of existing checklist',
       () async {
         final checklist = Checklist(name: 'Old Name', colorValue: 0x00FF00);
-        await checklistRepository.addData(checklist);
+        await checklistRepository.insert(checklist);
 
         checklist.name = 'New Name';
         checklist.colorValue = 0x0000FF;
@@ -139,7 +139,7 @@ void main() {
 
     test('deleteChecklist deletes checklist by ID', () async {
       final checklist = Checklist(name: 'To Delete', colorValue: 0x00FF00);
-      await checklistRepository.addData(checklist);
+      await checklistRepository.insert(checklist);
       final id = checklist.id;
 
       await lifecycleManager.deleteChecklist(id, name: 'To Delete');
@@ -154,12 +154,12 @@ void main() {
       () async {
         // Create a checklist to delete
         final checklist = Checklist(name: 'To Delete', colorValue: 0x00FF00);
-        await checklistRepository.addData(checklist);
+        await checklistRepository.insert(checklist);
         final deleteId = checklist.id;
 
         // Ensure Inbox checklist (ID = 1) exists in the database
         final inboxChecklist = Checklist(name: '收集箱')..id = 1;
-        await checklistRepository.addData(inboxChecklist);
+        await checklistRepository.insert(inboxChecklist);
 
         // Create tasks associated with the deleted checklist and another checklist
         final taskRepo = getIt<TaskRepository>();
@@ -179,9 +179,9 @@ void main() {
           checklistId: 999,
         );
 
-        await taskRepo.addData(task1);
-        await taskRepo.addData(task2);
-        await taskRepo.addData(taskOther);
+        await taskRepo.insert(task1);
+        await taskRepo.insert(task2);
+        await taskRepo.insert(taskOther);
 
         // Delete the checklist
         await lifecycleManager.deleteChecklist(deleteId, name: 'To Delete');

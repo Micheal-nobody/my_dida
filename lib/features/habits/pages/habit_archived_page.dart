@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
-import 'package:my_dida/core/utils/time_utils.dart';
+import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
@@ -43,7 +43,7 @@ class HabitArchivedPage extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  '开始日期：${DateTimeUtils.formatDate(habit.startDate)}',
+                  '开始日期：${TimeFormatter.formatDate(habit.startDate)}',
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
