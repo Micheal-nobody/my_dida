@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/shell_scaffold_key.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
-import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
@@ -31,6 +30,7 @@ class _TaskPageState extends State<TaskPage> {
     final currentChecklist = checklistProvider.currentCheckList;
     final allChecklists = checklistProvider.allCheckLists;
     final colorTheme = context.theme;
+    final taskView = context.watch<TaskProvider>();
 
     return Scaffold(
       backgroundColor: colorTheme.background,
@@ -50,14 +50,11 @@ class _TaskPageState extends State<TaskPage> {
           ),
           IconButton(
             icon: Icon(
-              currentChecklist.isSmartList ||
-                      currentChecklist.viewMode == ChecklistViewMode.list
+              taskView.viewMode == TaskViewMode.list
                   ? Icons.list
                   : Icons.dashboard,
             ),
-            onPressed: currentChecklist.isSmartList
-                ? null
-                : () => ViewChangerDialog.show(context),
+            onPressed: () => ViewChangerDialog.show(context),
           ),
           PopupMenuButton<String>(
             onSelected: (value) async {
@@ -147,10 +144,19 @@ class _TaskPageState extends State<TaskPage> {
             checklistProvider.currentColumns,
           );
 
-          if (!currentChecklist.isSmartList &&
-              currentChecklist.viewMode == ChecklistViewMode.kanban) {
+          final groups = taskProvider.groupBy == TaskGroupBy.custom
+              ? physicalGroups
+              : groupedTasks.entries
+                    .map(
+                      (entry) =>
+                          TaskColumnGroup(columnId: null, title: entry.key)
+                            ..tasks.addAll(entry.value),
+                    )
+                    .toList();
+
+          if (taskProvider.viewMode == TaskViewMode.board) {
             return KanbanView(
-              groups: physicalGroups,
+              groups: groups,
               currentChecklist: currentChecklist,
             );
           }

@@ -27,24 +27,29 @@ class TaskFilter {
   static Map<String, List<Task>> groupTasks(
     List<Task> tasks,
     TaskGroupBy groupBy,
-    List<ChecklistVO> allChecklists,
-  ) {
-    // 3. 根据 groupBy 进行分组
-    final Map<String, List<Task>> grouped = {};
+    List<ChecklistVO> allChecklists, {
+    List<String> allTags = const [],
+  }) {
+    final Map<String, List<Task>> grouped = {'已置顶': []};
+    final regularTasks = <Task>[];
+    for (final task in tasks) {
+      (task.isPinned ? grouped['已置顶']! : regularTasks).add(task);
+    }
 
     if (groupBy == TaskGroupBy.none) {
-      grouped['所有任务'] = tasks;
+      grouped['所有任务'] = regularTasks;
       return grouped;
     }
+
+    if (groupBy == TaskGroupBy.custom) return grouped;
 
     if (groupBy == TaskGroupBy.priority) {
       for (final k in TaskPriority.values) {
         grouped[k.label] = [];
       }
-      for (final t in tasks) {
+      for (final t in regularTasks) {
         grouped[t.priority.label]!.add(t);
       }
-      grouped.removeWhere((key, value) => value.isEmpty);
       return grouped;
     }
 
@@ -52,7 +57,10 @@ class TaskFilter {
       final Map<int, String> checklistMap = {
         for (final cl in allChecklists) cl.id: cl.name,
       };
-      for (final t in tasks) {
+      for (final checklist in allChecklists) {
+        grouped[checklist.name] = [];
+      }
+      for (final t in regularTasks) {
         final clName = checklistMap[t.checklistId] ?? '其他清单';
         grouped.putIfAbsent(clName, () => []).add(t);
       }
@@ -60,11 +68,13 @@ class TaskFilter {
     }
 
     if (groupBy == TaskGroupBy.tag) {
-      for (final t in tasks) {
+      for (final tag in allTags) {
+        grouped[tag] = [];
+      }
+      grouped['无标签'] = [];
+      for (final t in regularTasks) {
         if (t.tags.isNotEmpty) {
-          for (final tag in t.tags) {
-            grouped.putIfAbsent(tag, () => []).add(t);
-          }
+          grouped.putIfAbsent(t.tags.first, () => []).add(t);
         } else {
           grouped.putIfAbsent('无标签', () => []).add(t);
         }
@@ -79,13 +89,14 @@ class TaskFilter {
       final sevenDaysLater = today.add(const Duration(days: 7));
 
       grouped['已过期'] = [];
+      grouped['更早'] = [];
       grouped['今天'] = [];
       grouped['明天'] = [];
       grouped['最近7天'] = [];
       grouped['稍后'] = [];
       grouped['无日期'] = [];
 
-      for (final t in tasks) {
+      for (final t in regularTasks) {
         if (t.scheduleAnchor == null) {
           grouped['无日期']!.add(t);
         } else {
@@ -98,7 +109,7 @@ class TaskFilter {
             if (!t.isDone) {
               grouped['已过期']!.add(t);
             } else {
-              grouped['今天']!.add(t);
+              grouped['更早']!.add(t);
             }
           } else if (date.isAtSameMomentAs(today)) {
             grouped['今天']!.add(t);
@@ -112,7 +123,6 @@ class TaskFilter {
         }
       }
 
-      grouped.removeWhere((key, value) => value.isEmpty);
       return grouped;
     }
 

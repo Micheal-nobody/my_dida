@@ -87,7 +87,7 @@ void main() {
         ChecklistColumn(checklistId: 41, name: '后', sortOrder: 9)..id = 8,
         ChecklistColumn(checklistId: 41, name: '前', sortOrder: 1)..id = 7,
       ]);
-      expect(groups.map((group) => group.title), ['未分组', '前', '后']);
+      expect(groups.map((group) => group.title), ['已置顶', '未分组', '前', '后']);
       expect(groups.last.tasks.map((task) => task.name), ['父']);
       expect(
         physicalProvider
@@ -97,7 +97,7 @@ void main() {
       );
     });
 
-    test('智能清单始终无物理看板状态且计算排序禁拖', () async {
+    test('智能清单无自定义列但允许按属性分组拖动', () async {
       final smartProvider = TaskProvider(
         const ChecklistVO(
           id: -4,
@@ -107,7 +107,7 @@ void main() {
         taskRepository: harness.taskRepository,
       );
       expect(smartProvider.getPhysicalTaskGroups(const []), isEmpty);
-      expect(smartProvider.canDragCurrentTasks, isFalse);
+      expect(smartProvider.canDragCurrentTasks, isTrue);
     });
 
     test('非默认 ID 收集箱仍使用持久化看板与自定义拖动能力', () async {
@@ -122,6 +122,22 @@ void main() {
         ChecklistViewMode.kanban,
       );
       expect(inboxProvider.canDragCurrentTasks, isTrue);
+    });
+
+    test('每个清单独立持久化视图与分组偏好', () async {
+      final first = harness.createProvider(checklistId: 42);
+      await Future<void>.delayed(Duration.zero);
+      first
+        ..setViewMode(TaskViewMode.board)
+        ..setGroupBy(TaskGroupBy.priority)
+        ..setSortBy(TaskSortBy.title);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      final restored = harness.createProvider(checklistId: 42);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(restored.viewMode, TaskViewMode.board);
+      expect(restored.groupBy, TaskGroupBy.priority);
+      expect(restored.sortBy, TaskSortBy.title);
     });
 
     test('完成和取消完成保持 columnId 与 sortOrder', () async {

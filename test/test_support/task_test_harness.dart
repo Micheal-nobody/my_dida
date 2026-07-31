@@ -10,6 +10,7 @@ import 'package:my_dida/features/checklist/repositories/checklist_repository.dar
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_view_preference.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
@@ -58,7 +59,13 @@ class TaskTestHarness {
 
     final tempDir = await Directory.systemTemp.createTemp('my_dida_task_test_');
     final isar = await Isar.open(
-      [TaskSchema, HabitSchema, ChecklistSchema, SidebarConfigSchema],
+      [
+        TaskSchema,
+        TaskViewPreferenceSchema,
+        HabitSchema,
+        ChecklistSchema,
+        SidebarConfigSchema,
+      ],
       directory: tempDir.path,
       name: 'task_test_${DateTime.now().microsecondsSinceEpoch}',
     );

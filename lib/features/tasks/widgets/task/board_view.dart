@@ -69,9 +69,10 @@ class _KanbanViewState extends State<KanbanView> {
                 onWillAcceptWithDetails: (details) =>
                     provider.canDragCurrentTasks &&
                     details.data.parentTaskId == null,
-                onAcceptWithDetails: (details) => provider.moveTopLevelTask(
+                onAcceptWithDetails: (details) => provider.moveTaskToGroup(
                   details.data,
-                  targetColumnId: group.columnId,
+                  groupTitle: group.title,
+                  columnId: group.columnId,
                   targetIndex: group.tasks.length,
                 ),
                 builder: (context, candidates, rejected) => ListView.builder(
@@ -92,9 +93,10 @@ class _KanbanViewState extends State<KanbanView> {
                     return DragTarget<Task>(
                       onMove: (details) => _switchAtEdge(details.offset),
                       onAcceptWithDetails: (details) =>
-                          provider.moveTopLevelTask(
+                          provider.moveTaskToGroup(
                             details.data,
-                            targetColumnId: group.columnId,
+                            groupTitle: group.title,
+                            columnId: group.columnId,
                             targetIndex: index,
                           ),
                       builder: (context, candidates, rejected) =>

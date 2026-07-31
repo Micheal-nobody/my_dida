@@ -23,6 +23,7 @@ import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_view_preference.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_message_service.dart';
@@ -194,6 +195,7 @@ Future<Isar> initializeIsar(AppConfig config) async {
   return Isar.open(
     [
       TaskSchema,
+      TaskViewPreferenceSchema,
       ChecklistSchema,
       ChecklistFolderSchema,
       ChecklistColumnSchema,

@@ -27,7 +27,8 @@ class TaskListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (currentChecklist.isSmartList) {
+    final provider = context.watch<TaskProvider>();
+    if (provider.groupBy != TaskGroupBy.custom) {
       final sections = groupedTasks.entries
           .where((entry) => entry.value.isNotEmpty)
           .map(
@@ -55,67 +56,69 @@ class TaskListView extends StatelessWidget {
       );
     }
 
-    final provider = context.watch<TaskProvider>();
     return CustomScrollView(
       slivers: [
         SliverList.list(
           children: [
             for (final group in physicalGroups)
-              DragTarget<Task>(
-                onWillAcceptWithDetails: (details) =>
-                    provider.canDragCurrentTasks &&
-                    details.data.parentTaskId == null,
-                onAcceptWithDetails: (details) => provider.moveTopLevelTask(
-                  details.data,
-                  targetColumnId: group.columnId,
-                  targetIndex: group.tasks.length,
-                ),
-                builder: (context, candidates, rejected) => ExpansionTile(
-                  key: ValueKey('list_group_${group.columnId}'),
-                  initiallyExpanded: true,
-                  title: Text('${group.title}  ${group.tasks.length}'),
-                  children: [
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: group.tasks.length,
-                      itemBuilder: (context, index) {
-                        final task = group.tasks[index];
-                        final card = TaskCard(
-                          key: ValueKey('list_task_${task.id}'),
-                          task: task,
-                          children: provider.childrenOf(task),
-                          checklistName: currentChecklist.name,
-                          checklistColor: currentChecklist.color,
-                          isFirst: index == 0,
-                          isLast: index == group.tasks.length - 1,
-                          onToggleDone: (value) =>
-                              provider.updateTaskIsDone(task, value ?? false),
-                          onTap: () => TaskDetailPage.show(context, task),
-                        );
-                        if (!provider.canDragCurrentTasks) return card;
-                        return DragTarget<Task>(
-                          onAcceptWithDetails: (details) =>
-                              provider.moveTopLevelTask(
-                                details.data,
-                                targetColumnId: group.columnId,
-                                targetIndex: index,
-                              ),
-                          builder: (context, candidates, rejected) =>
-                              LongPressDraggable<Task>(
-                                key: ValueKey('list_drag_${task.id}'),
-                                data: task,
-                                feedback: Material(
-                                  child: SizedBox(width: 320, child: card),
+              if (group.tasks.isNotEmpty)
+                DragTarget<Task>(
+                  onWillAcceptWithDetails: (details) =>
+                      provider.canDragCurrentTasks &&
+                      details.data.parentTaskId == null,
+                  onAcceptWithDetails: (details) => provider.moveTaskToGroup(
+                    details.data,
+                    groupTitle: group.title,
+                    columnId: group.columnId,
+                    targetIndex: group.tasks.length,
+                  ),
+                  builder: (context, candidates, rejected) => ExpansionTile(
+                    key: ValueKey('list_group_${group.columnId}'),
+                    initiallyExpanded: true,
+                    title: Text('${group.title}  ${group.tasks.length}'),
+                    children: [
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: group.tasks.length,
+                        itemBuilder: (context, index) {
+                          final task = group.tasks[index];
+                          final card = TaskCard(
+                            key: ValueKey('list_task_${task.id}'),
+                            task: task,
+                            children: provider.childrenOf(task),
+                            checklistName: currentChecklist.name,
+                            checklistColor: currentChecklist.color,
+                            isFirst: index == 0,
+                            isLast: index == group.tasks.length - 1,
+                            onToggleDone: (value) =>
+                                provider.updateTaskIsDone(task, value ?? false),
+                            onTap: () => TaskDetailPage.show(context, task),
+                          );
+                          if (!provider.canDragCurrentTasks) return card;
+                          return DragTarget<Task>(
+                            onAcceptWithDetails: (details) =>
+                                provider.moveTaskToGroup(
+                                  details.data,
+                                  groupTitle: group.title,
+                                  columnId: group.columnId,
+                                  targetIndex: index,
                                 ),
-                                child: card,
-                              ),
-                        );
-                      },
-                    ),
-                  ],
+                            builder: (context, candidates, rejected) =>
+                                LongPressDraggable<Task>(
+                                  key: ValueKey('list_drag_${task.id}'),
+                                  data: task,
+                                  feedback: Material(
+                                    child: SizedBox(width: 320, child: card),
+                                  ),
+                                  child: card,
+                                ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
           ],
         ),
         SliverFillRemaining(

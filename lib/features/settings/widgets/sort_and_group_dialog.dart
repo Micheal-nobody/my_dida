@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -37,24 +36,24 @@ class SortAndGroupDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (!physical)
-              const Text(
-                '分组方式',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey,
-                ),
+            const Text(
+              '分组方式',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
               ),
-            if (!physical) const SizedBox(height: 8),
-            if (!physical)
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final item in TaskGroupBy.values)
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final item in TaskGroupBy.values)
+                  if ((physical || item != TaskGroupBy.custom) &&
+                      (!physical || item != TaskGroupBy.checklist))
                     _buildGroupChip(context, taskProvider, item, item.label),
-                ],
-              ),
+              ],
+            ),
             const SizedBox(height: 16),
             const Text(
               '排序方式',
@@ -68,24 +67,8 @@ class SortAndGroupDialog extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                if (physical)
-                  for (final item in ChecklistSortMode.values)
-                    ChoiceChip(
-                      label: Text(_physicalSortLabel(item)),
-                      selected:
-                          checklistProvider.currentCheckList.sortMode == item,
-                      onSelected: (selected) {
-                        if (selected) {
-                          checklistProvider.updateChecklistSettings(
-                            checklistProvider.currentCheckList.id,
-                            sortMode: item,
-                          );
-                        }
-                      },
-                    )
-                else
-                  for (final item in TaskSortBy.values)
-                    _buildSortChip(context, taskProvider, item, item.label),
+                for (final item in TaskSortBy.values)
+                  _buildSortChip(context, taskProvider, item, item.label),
               ],
             ),
             const SizedBox(height: 16),
@@ -94,13 +77,6 @@ class SortAndGroupDialog extends StatelessWidget {
       ),
     );
   }
-
-  String _physicalSortLabel(ChecklistSortMode mode) => switch (mode) {
-    ChecklistSortMode.custom => '自定义',
-    ChecklistSortMode.dueDate => '截止时间',
-    ChecklistSortMode.priority => '优先级',
-    ChecklistSortMode.title => '标题',
-  };
 
   Widget _buildGroupChip(
     BuildContext context,

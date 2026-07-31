@@ -438,6 +438,11 @@ class TaskLifecycleManager {
     }
   }
 
+  Future<void> setPinned(Task task, bool value) async {
+    if (task.isPinned == value) return;
+    await togglePin(task);
+  }
+
   // ==================================================================
   // 业务私有辅助方法
   // ==================================================================

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/themes/color_themes.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
@@ -70,5 +71,23 @@ void main() {
     expect(borderRadius.topRight, Radius.zero);
     expect(borderRadius.bottomLeft, const Radius.circular(12));
     expect(borderRadius.bottomRight, const Radius.circular(12));
+  });
+
+  testWidgets('重复任务在时间区域显示重复图标', (tester) async {
+    await tester.pumpWidget(
+      Provider<ColorTheme>.value(
+        value: OrangeColorTheme(),
+        child: MaterialApp(
+          home: Scaffold(
+            body: TaskCard(
+              task: Task(name: '重复任务', rrule: const RepeatPattern.daily()),
+              checklistName: '收集箱',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.repeat_rounded), findsOneWidget);
   });
 }

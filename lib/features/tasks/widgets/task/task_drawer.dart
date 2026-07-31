@@ -552,7 +552,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
         top: false,
         child: Row(
           children: [
-            // Left button: Add custom list
             Expanded(
               child: Material(
                 color: Colors.transparent,
@@ -582,7 +581,6 @@ class _TodoDrawerState extends State<TodoDrawer> {
                 ),
               ),
             ),
-            // Right button: Settings
             Material(
               color: Colors.transparent,
               child: IconButton(

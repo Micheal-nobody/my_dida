@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
@@ -13,8 +14,11 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/models/task_view_preference.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_query.dart';
@@ -32,6 +36,7 @@ class TaskProvider with ChangeNotifier {
     TaskLifecycleManager? taskLifecycleManager,
     TaskOrganizationManager? taskOrganizationManager,
     TaskQuery? taskQuery,
+    TaskViewPreferenceRepository? viewPreferenceRepository,
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _taskLifecycleManager =
            taskLifecycleManager ?? getIt<TaskLifecycleManager>(),
@@ -48,17 +53,22 @@ class TaskProvider with ChangeNotifier {
                  taskCalendarProjectionService ??
                  getIt<TaskCalendarProjectionService>(),
            ),
+       _viewPreferenceRepository =
+           viewPreferenceRepository ?? TaskViewPreferenceRepository(),
        currentChecklist = newChecklist {
     updateCurrentTasks(currentChecklist);
+    unawaited(_loadGlobalTags());
   }
 
   final TaskRepository _taskRepository;
   final TaskLifecycleManager _taskLifecycleManager;
   final TaskOrganizationManager _taskOrganizationManager;
   final TaskQuery _taskQuery;
+  final TaskViewPreferenceRepository _viewPreferenceRepository;
 
   List<Task> _tasks = [];
   List<Task> _currentTasks = [];
+  List<ChecklistVO> _lastAllChecklists = const [];
   StreamSubscription<List<Task>>? _currentTasksSubscription;
   List<String>? _cachedGlobalTags;
 
@@ -68,7 +78,8 @@ class TaskProvider with ChangeNotifier {
 
   ChecklistVO? currentChecklist;
 
-  final TaskViewState _viewState = TaskViewState();
+  TaskViewState _viewState = TaskViewState();
+  int _viewRevision = 0;
 
   TaskViewMode get viewMode => _viewState.viewMode;
 
@@ -78,26 +89,40 @@ class TaskProvider with ChangeNotifier {
 
   TaskVisibleRange get visibleRange => _viewState.visibleRange;
 
-  bool get canDragCurrentTasks =>
-      currentChecklist?.isSmartList == false &&
-      currentChecklist?.sortMode == ChecklistSortMode.custom;
+  bool get canDragCurrentTasks => currentChecklist?.isTrash != true;
 
   bool get canUndoTreeMove => _taskOrganizationManager.canUndoTreeMove;
 
   void setViewMode(TaskViewMode val) {
-    if (_viewState.updateViewMode(val)) notifyListeners();
+    if (_viewState.updateViewMode(val)) {
+      _viewRevision++;
+      notifyListeners();
+      unawaited(_saveViewPreference());
+    }
   }
 
   void setGroupBy(TaskGroupBy val) {
-    if (_viewState.updateGroupBy(val)) notifyListeners();
+    if (_viewState.updateGroupBy(val)) {
+      _viewRevision++;
+      notifyListeners();
+      unawaited(_saveViewPreference());
+    }
   }
 
   void setSortBy(TaskSortBy val) {
-    if (_viewState.updateSortBy(val)) notifyListeners();
+    if (_viewState.updateSortBy(val)) {
+      _viewRevision++;
+      notifyListeners();
+      unawaited(_saveViewPreference());
+    }
   }
 
   void setVisibleRange(TaskVisibleRange val) {
-    if (_viewState.updateVisibleRange(val)) notifyListeners();
+    if (_viewState.updateVisibleRange(val)) {
+      _viewRevision++;
+      notifyListeners();
+      unawaited(_saveViewPreference());
+    }
   }
 
   Future<void> updatePriority(Task task, TaskPriority newPriority) async {
@@ -106,20 +131,13 @@ class TaskProvider with ChangeNotifier {
 
   Future<void> updateTags(Task task, List<String> newTags) async {
     await _taskLifecycleManager.updateTags(task, newTags);
-    if (_cachedGlobalTags != null) {
-      final uniqueNewTags = newTags
-          .where((t) => !_cachedGlobalTags!.contains(t))
-          .toList();
-      if (uniqueNewTags.isNotEmpty) {
-        _cachedGlobalTags!.addAll(uniqueNewTags);
-        _cachedGlobalTags!.sort();
-      }
-    }
+    await _refreshGlobalTags();
   }
 
   Map<String, List<Task>> getGroupedCurrentTasks(
     List<ChecklistVO> allChecklists,
   ) {
+    _lastAllChecklists = allChecklists;
     // 1. 过滤可见范围
     List<Task> filtered = List.from(_currentTasks);
     if (currentChecklist != null &&
@@ -140,6 +158,7 @@ class TaskProvider with ChangeNotifier {
       filtered,
       groupBy,
       allChecklists,
+      allTags: _cachedGlobalTags ?? const [],
     );
 
     return grouped;
@@ -154,15 +173,20 @@ class TaskProvider with ChangeNotifier {
     final orderedColumns = List<ChecklistColumn>.from(columns)
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final groups = <TaskColumnGroup>[
+      TaskColumnGroup(columnId: null, title: '已置顶', isPinnedGroup: true),
       TaskColumnGroup(columnId: null, title: '未分组'),
       for (final column in orderedColumns)
         TaskColumnGroup(columnId: column.id, title: column.name),
     ];
     for (final group in groups) {
       group.tasks.addAll(
-        visible.where((task) => task.columnId == group.columnId),
+        visible.where(
+          (task) => group.isPinnedGroup
+              ? task.isPinned
+              : !task.isPinned && task.columnId == group.columnId,
+        ),
       );
-      _sortPhysical(group.tasks, checklist.sortMode);
+      _sortTasksForView(group.tasks);
     }
     return groups;
   }
@@ -171,10 +195,7 @@ class TaskProvider with ChangeNotifier {
     final children = _currentTasks
         .where((task) => task.parentTaskId == parent.id)
         .toList();
-    _sortPhysical(
-      children,
-      currentChecklist?.sortMode ?? ChecklistSortMode.custom,
-    );
+    _sortTasksForView(children);
     return children;
   }
 
@@ -188,23 +209,12 @@ class TaskProvider with ChangeNotifier {
     return List<Task>.from(source);
   }
 
-  void _sortPhysical(List<Task> tasks, ChecklistSortMode mode) {
-    tasks.sort(switch (mode) {
-      ChecklistSortMode.custom => (a, b) => a.sortOrder.compareTo(b.sortOrder),
-      ChecklistSortMode.dueDate => (a, b) {
-        final left = a.endTime;
-        final right = b.endTime;
-        if (left == null) return right == null ? 0 : 1;
-        if (right == null) return -1;
-        return left.compareTo(right);
-      },
-      ChecklistSortMode.priority => (a, b) => b.priority.index.compareTo(
-        a.priority.index,
-      ),
-      ChecklistSortMode.title => (a, b) => a.name.toLowerCase().compareTo(
-        b.name.toLowerCase(),
-      ),
-    });
+  void _sortTasksForView(List<Task> tasks) {
+    if (sortBy == TaskSortBy.custom) {
+      tasks.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return;
+    }
+    TaskFilter.sortTasks(tasks, sortBy);
   }
 
   Future<void> moveTopLevelTask(
@@ -271,6 +281,7 @@ class TaskProvider with ChangeNotifier {
       _currentTasks = tasks;
       notifyListeners();
     });
+    unawaited(_loadViewPreference(newChecklist));
   }
 
   Future<void> loadAllTasks() async {
@@ -325,7 +336,12 @@ class TaskProvider with ChangeNotifier {
 
   Future<Task> addTask(Task newTask, {TaskSchedule? schedule}) async {
     _cachedGlobalTags = null;
-    return _taskLifecycleManager.addTask(newTask, schedule: schedule);
+    final task = await _taskLifecycleManager.addTask(
+      newTask,
+      schedule: schedule,
+    );
+    await _refreshGlobalTags();
+    return task;
   }
 
   Future<void> updateTaskIsDone(Task task, bool value) async {
@@ -396,9 +412,13 @@ class TaskProvider with ChangeNotifier {
     try {
       _cachedGlobalTags = null;
       if (currentChecklist != null && currentChecklist!.isTrash) {
-        return _taskLifecycleManager.deletePermanently(task);
+        final result = await _taskLifecycleManager.deletePermanently(task);
+        await _refreshGlobalTags();
+        return result;
       }
-      return _taskLifecycleManager.deleteTask(task);
+      final result = await _taskLifecycleManager.deleteTask(task);
+      await _refreshGlobalTags();
+      return result;
     } catch (e) {
       throw TaskException('Failed to delete task: ${e.toString()}');
     }
@@ -406,7 +426,9 @@ class TaskProvider with ChangeNotifier {
 
   Future<TaskMutationResult> restoreTask(Task task) async {
     _cachedGlobalTags = null;
-    return _taskLifecycleManager.restoreTask(task);
+    final result = await _taskLifecycleManager.restoreTask(task);
+    await _refreshGlobalTags();
+    return result;
   }
 
   Future<TaskMutationResult> emptyTrash() async {
@@ -426,6 +448,142 @@ class TaskProvider with ChangeNotifier {
     await _taskLifecycleManager.togglePin(task);
   }
 
+  Future<void> _loadGlobalTags() async {
+    _cachedGlobalTags = await getGlobalTags();
+    notifyListeners();
+  }
+
+  Future<void> _refreshGlobalTags() async {
+    _cachedGlobalTags = null;
+    await _loadGlobalTags();
+  }
+
+  Future<void> _loadViewPreference(ChecklistVO? checklist) async {
+    if (checklist == null) return;
+    final revision = _viewRevision;
+    final stored = await _viewPreferenceRepository.findByChecklistId(
+      checklist.id,
+    );
+    if (currentChecklist?.id != checklist.id || revision != _viewRevision) {
+      return;
+    }
+    _viewState = TaskViewState(
+      viewMode: stored?.viewMode ?? TaskViewMode.list,
+      groupBy:
+          stored?.groupBy ??
+          (checklist.isSmartList ? TaskGroupBy.date : TaskGroupBy.custom),
+      sortBy: stored?.sortBy ?? TaskSortBy.dueDate,
+      visibleRange: stored?.visibleRange ?? TaskVisibleRange.undone,
+    );
+    notifyListeners();
+  }
+
+  Future<void> _saveViewPreference() async {
+    final checklist = currentChecklist;
+    if (checklist == null) return;
+    final existing = await _viewPreferenceRepository.findByChecklistId(
+      checklist.id,
+    );
+    await _viewPreferenceRepository.save(
+      TaskViewPreference(
+        checklistId: checklist.id,
+        viewMode: viewMode,
+        groupBy: groupBy,
+        sortBy: sortBy,
+        visibleRange: visibleRange,
+      )..id = existing?.id ?? Isar.autoIncrement,
+    );
+  }
+
+  Future<void> moveTaskToGroup(
+    Task task, {
+    required String groupTitle,
+    int? columnId,
+    int targetIndex = 0,
+  }) async {
+    final targetPinned = groupTitle == '已置顶';
+    await _taskLifecycleManager.setPinned(task, targetPinned);
+    if (targetPinned) return;
+
+    switch (groupBy) {
+      case TaskGroupBy.custom:
+        await moveTopLevelTask(
+          task,
+          targetColumnId: columnId,
+          targetIndex: targetIndex,
+        );
+        return;
+      case TaskGroupBy.priority:
+        await updatePriority(
+          task,
+          TaskPriority.values.firstWhere((item) => item.label == groupTitle),
+        );
+        return;
+      case TaskGroupBy.tag:
+        if (groupTitle == '无标签') {
+          await updateTags(task, const []);
+        } else {
+          final tags = List<String>.from(task.tags)..remove(groupTitle);
+          await updateTags(task, [groupTitle, ...tags]);
+        }
+        return;
+      case TaskGroupBy.checklist:
+        await updateChecklist(
+          task,
+          _lastAllChecklists.firstWhere((item) => item.name == groupTitle).id,
+        );
+        return;
+      case TaskGroupBy.date:
+        await _moveTaskToDateGroup(task, groupTitle);
+        return;
+      case TaskGroupBy.none:
+        return;
+    }
+  }
+
+  Future<void> _moveTaskToDateGroup(Task task, String groupTitle) async {
+    if (groupTitle == '无日期') {
+      await applyTaskSchedule(
+        task,
+        TaskSchedule.unscheduled(timezone: task.time.timezone),
+      );
+      return;
+    }
+    final now = DateTime.now();
+    final target = DateTime(now.year, now.month, now.day).add(
+      Duration(
+        days: switch (groupTitle) {
+          '已过期' || '更早' => -1,
+          '今天' => 0,
+          '明天' => 1,
+          '最近7天' => 2,
+          '稍后' => 7,
+          _ => 0,
+        },
+      ),
+    );
+    final anchor = task.scheduleAnchor;
+    final newTime = anchor == null
+        ? TaskTime(
+            endTime: target,
+            timezone: task.time.timezone,
+            isAllDay: true,
+          )
+        : () {
+            final offset = target.difference(
+              DateTime(anchor.year, anchor.month, anchor.day),
+            );
+            return task.time.copyWith(
+              startTime: task.startTime?.add(offset),
+              endTime: task.endTime?.add(offset),
+            );
+          }();
+    await applyTaskSchedule(
+      task,
+      TaskSchedule.fromTask(task).copyWith(time: newTime),
+    );
+  }
+
   Future<TaskCalendarViewData> loadCalendarTaskViewData({
     required List<DateTime> visibleDates,
     required Map<DateTime, int> rruleBatchLimit,
@@ -442,8 +600,13 @@ class TaskProvider with ChangeNotifier {
 }
 
 class TaskColumnGroup {
-  TaskColumnGroup({required this.columnId, required this.title});
+  TaskColumnGroup({
+    required this.columnId,
+    required this.title,
+    this.isPinnedGroup = false,
+  });
   final int? columnId;
   final String title;
+  final bool isPinnedGroup;
   final List<Task> tasks = [];
 }

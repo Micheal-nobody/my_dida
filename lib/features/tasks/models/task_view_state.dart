@@ -12,6 +12,7 @@ enum TaskViewMode {
 }
 
 enum TaskGroupBy {
+  custom,
   date,
   checklist,
   priority,
@@ -19,6 +20,7 @@ enum TaskGroupBy {
   none;
 
   String get label => switch (this) {
+    TaskGroupBy.custom => '自定义',
     TaskGroupBy.date => '按日期',
     TaskGroupBy.checklist => '按清单',
     TaskGroupBy.priority => '按优先级',
@@ -75,10 +77,17 @@ int _pinFirst(Task a, Task b) {
 }
 
 class TaskViewState {
-  TaskViewMode viewMode = TaskViewMode.list;
-  TaskGroupBy groupBy = TaskGroupBy.date;
-  TaskSortBy sortBy = TaskSortBy.dueDate;
-  TaskVisibleRange visibleRange = TaskVisibleRange.undone;
+  TaskViewState({
+    this.viewMode = TaskViewMode.list,
+    this.groupBy = TaskGroupBy.date,
+    this.sortBy = TaskSortBy.dueDate,
+    this.visibleRange = TaskVisibleRange.undone,
+  });
+
+  TaskViewMode viewMode;
+  TaskGroupBy groupBy;
+  TaskSortBy sortBy;
+  TaskVisibleRange visibleRange;
 
   bool updateViewMode(TaskViewMode value) =>
       _replace(current: viewMode, next: value, assign: () => viewMode = value);
