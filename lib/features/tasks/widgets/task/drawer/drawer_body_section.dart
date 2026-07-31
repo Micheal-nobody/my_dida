@@ -55,9 +55,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                 customSnapshot.data ?? const <int, int>{};
 
             return ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingM,
-              ),
               children: [
                 // 智能清单模块
                 if (config.showSmartLists) ...[
@@ -68,6 +65,17 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                     counts,
                   ),
                 ],
+
+                // 入件箱清单
+                if (checklistProvider.inboxChecklist case final inbox?)
+                  _buildStaticChecklistTile(
+                    icon: Icons.inbox_rounded,
+                    iconColor: Colors.deepOrange,
+                    title: inbox.name,
+                    count: counts[inbox.id] ?? 0,
+                    selected: currentChecklist.isInbox,
+                    onTap: () => _switchChecklist(checklistProvider.convertToVO(inbox)),
+                  ),
 
                 // 标签模块
                 if (config.showTags) ...[
@@ -282,27 +290,11 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
             ),
           ),
-        if (provider.inboxChecklist case final inbox?)
-          _buildStaticChecklistTile(
-            icon: Icons.inbox_rounded,
-            iconColor: Colors.deepOrange,
-            title: inbox.name,
-            count: counts[inbox.id] ?? 0,
-            selected: currentChecklist.isInbox,
-            onTap: () => _switchChecklist(provider.convertToVO(inbox)),
-          ),
-        for (final entity in provider.rootChecklists)
-          _buildCustomChecklistTile(
-            checklist: provider.convertToVO(entity),
-            count: counts[entity.id] ?? 0,
-            selected: currentChecklist.id == entity.id,
-            onTap: () => _switchChecklist(provider.convertToVO(entity)),
-            colorTheme: colorTheme,
-          ),
+
         for (final folder in provider.folders) ...[
           ListTile(
             dense: true,
-            contentPadding: const EdgeInsets.only(left: 8, right: 4),
+            contentPadding: const EdgeInsets.only(left: Dimensions.paddingS, right: Dimensions.paddingXS),
             title: Row(
               children: [
                 Expanded(child: Row(
@@ -312,7 +304,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                           ? Icons.folder_rounded
                           : Icons.folder_open_rounded,
                       color: colorTheme.textSecondary,
-                      size: 20,
+                      size: Dimensions.iconS,
                     ),
                     const SizedBox(width: Dimensions.paddingS),
                     Expanded(
@@ -337,7 +329,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           if (!folder.isCollapsed)
             for (final entity in provider.checklistsInFolder(folder.id))
               Padding(
-                padding: const EdgeInsets.only(left: 20),
+                padding: const EdgeInsets.only(left: Dimensions.paddingM),
                 child: _buildCustomChecklistTile(
                   checklist: provider.convertToVO(entity),
                   count: counts[entity.id] ?? 0,
@@ -347,6 +339,14 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                 ),
               ),
         ],
+        for (final entity in provider.rootChecklists)
+          _buildCustomChecklistTile(
+            checklist: provider.convertToVO(entity),
+            count: counts[entity.id] ?? 0,
+            selected: currentChecklist.id == entity.id,
+            onTap: () => _switchChecklist(provider.convertToVO(entity)),
+            colorTheme: colorTheme,
+          ),
       ],
     );
   }
@@ -448,7 +448,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingM,
               vertical: Dimensions.paddingS,
             ),
             decoration: BoxDecoration(
@@ -508,10 +507,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
       borderRadius: BorderRadius.circular(Dimensions.radiusL),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingS,
-          vertical: Dimensions.paddingXS,
-        ),
         decoration: BoxDecoration(
           color: selected ? checklist.color.withValues(alpha: 0.1) : null,
           borderRadius: BorderRadius.circular(Dimensions.radiusL),
@@ -522,7 +517,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               width: 36,
               child: Icon(Icons.menu_rounded, color: checklist.color),
             ),
-            const SizedBox(width: Dimensions.paddingS),
+            const SizedBox(width: Dimensions.paddingXS),
             Expanded(
               child: Text(
                 checklist.name,
@@ -544,9 +539,11 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               ),
             ),
             const SizedBox(width: Dimensions.paddingXS),
+
             PopupMenuButton<String>(
               padding: EdgeInsets.zero,
               splashRadius: Dimensions.iconM,
+              //TODO: 删除 Button 修改为长按 Tile 环形
               icon: Icon(
                 Icons.more_horiz_rounded,
                 color: colorTheme.textDisabled,

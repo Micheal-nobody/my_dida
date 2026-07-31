@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/drawer_body_section.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/drawer_footer_section.dart';
@@ -25,8 +26,13 @@ class TodoDrawer extends StatelessWidget {
             if (config.showSearch) const DrawerSearchSection(),
 
             // 3. 侧边栏主体内容 (Body Section)
-            const Expanded(
-              child: DrawerBodySection(),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Dimensions.paddingM,
+                ),
+                child: const DrawerBodySection(),
+              ),
             ),
 
             // 4. 底部固定工具栏 (Bottom Toolbar Section)
