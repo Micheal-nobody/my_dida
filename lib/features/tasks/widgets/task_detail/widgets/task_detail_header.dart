@@ -37,12 +37,21 @@ class TaskDetailHeader extends StatelessWidget {
               Row(
                 children: [
                   ChecklistSelector(
-                    value: updatedTask.checklistId,
-                    onChanged: (checklistId) async {
-                      if (checklistId == updatedTask.checklistId) return;
+                    value: updatedTask.checklistId == null
+                        ? null
+                        : ChecklistSelection(
+                            checklistId: updatedTask.checklistId!,
+                            columnId: updatedTask.columnId,
+                          ),
+                    onChanged: (selection) async {
+                      if (selection.checklistId == updatedTask.checklistId &&
+                          selection.columnId == updatedTask.columnId) {
+                        return;
+                      }
                       await taskProvider.updateChecklist(
                         updatedTask,
-                        checklistId,
+                        selection.checklistId,
+                        columnId: selection.columnId,
                       );
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,6 +1,7 @@
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 /// 任务容器归属与稀疏排序的领域模块。
@@ -62,24 +63,32 @@ class TaskOrganizationManager {
 
   Future<void> moveTreeToChecklist(
     int rootTaskId,
-    int targetChecklistId,
-  ) async {
+    int targetChecklistId, {
+    int? targetColumnId,
+  }) async {
     List<_TaskPosition>? snapshot;
     await _isar.writeTxn(() async {
       final root = await _isar.tasks.get(rootTaskId);
       if (root == null || root.parentTaskId != null) {
         throw StateError('只能移动顶层任务树');
       }
+      if (targetColumnId != null) {
+        final column = await _isar.checklistColumns.get(targetColumnId);
+        if (column == null || column.checklistId != targetChecklistId) {
+          throw StateError('目标列不属于目标清单');
+        }
+      }
       final tree = <Task>[];
       await _collectTree(root, tree);
       snapshot = tree.map(_TaskPosition.fromTask).toList();
-      final ungrouped = await _topLevelContainer(targetChecklistId, null);
-      final nextOrder = ungrouped.isEmpty
-          ? 0
-          : ungrouped.last.sortOrder + orderGap;
+      final target = await _topLevelContainer(
+        targetChecklistId,
+        targetColumnId,
+      );
+      final nextOrder = target.isEmpty ? 0 : target.last.sortOrder + orderGap;
       root
         ..checklistId = targetChecklistId
-        ..columnId = null
+        ..columnId = targetColumnId
         ..sortOrder = nextOrder;
       for (final descendant in tree.skip(1)) {
         descendant
@@ -178,7 +187,9 @@ class TaskOrganizationManager {
         .parentTaskIdEqualTo(task.id)
         .sortBySortOrder()
         .findAll();
-    for (final child in children) await _collectTree(child, result);
+    for (final child in children) {
+      await _collectTree(child, result);
+    }
   }
 }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 
@@ -14,7 +15,7 @@ void main() {
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('task_organization_');
     isar = await Isar.open(
-      [TaskSchema],
+      [TaskSchema, ChecklistColumnSchema],
       directory: directory.path,
       name: 'task_organization_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -42,6 +43,12 @@ void main() {
     );
     await isar.writeTxn(() => isar.tasks.put(task));
     return task;
+  }
+
+  Future<ChecklistColumn> addColumn(int checklistId, String name) async {
+    final column = ChecklistColumn(checklistId: checklistId, name: name);
+    await isar.writeTxn(() => isar.checklistColumns.put(column));
+    return column;
   }
 
   test('自定义排序支持同列与跨列移动且重新加载稳定', () async {
@@ -136,6 +143,56 @@ void main() {
       (99, 5, 77),
     );
     expect((moved[1]!.checklistId, moved[1]!.parentTaskId), (99, parent.id));
+  });
+
+  test('显式移动整棵树到目标列末尾并可整体撤销', () async {
+    final column = await addColumn(1234, '进行中');
+    await add('已有任务', checklistId: 1234, columnId: column.id, order: 80);
+    final parent = await add('父', checklistId: 99, columnId: 5, order: 77);
+    final child = await add(
+      '子',
+      checklistId: 99,
+      parentId: parent.id,
+      order: 88,
+    );
+
+    await manager.moveTreeToChecklist(
+      parent.id,
+      1234,
+      targetColumnId: column.id,
+    );
+
+    var moved = await isar.tasks.getAll([parent.id, child.id]);
+    expect(
+      (moved[0]!.checklistId, moved[0]!.columnId, moved[0]!.sortOrder),
+      (1234, column.id, 80 + TaskOrganizationManager.orderGap),
+    );
+    expect((moved[1]!.checklistId, moved[1]!.columnId), (1234, null));
+
+    await manager.undoLastTreeMove();
+    moved = await isar.tasks.getAll([parent.id, child.id]);
+    expect(
+      (moved[0]!.checklistId, moved[0]!.columnId, moved[0]!.sortOrder),
+      (99, 5, 77),
+    );
+    expect((moved[1]!.checklistId, moved[1]!.parentTaskId), (99, parent.id));
+  });
+
+  test('移动整棵树时拒绝不属于目标清单的列', () async {
+    final column = await addColumn(41, '其他清单的列');
+    final parent = await add('父', checklistId: 99, columnId: 5, order: 77);
+
+    await expectLater(
+      manager.moveTreeToChecklist(parent.id, 1234, targetColumnId: column.id),
+      throwsStateError,
+    );
+
+    final stored = await isar.tasks.get(parent.id);
+    expect(
+      (stored!.checklistId, stored.columnId, stored.sortOrder),
+      (99, 5, 77),
+    );
+    expect(manager.canUndoTreeMove, isFalse);
   });
 
   test('事务中途失败不会留下部分树移动', () async {

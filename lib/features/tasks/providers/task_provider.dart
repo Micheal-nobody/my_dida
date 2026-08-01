@@ -227,8 +227,15 @@ class TaskProvider with ChangeNotifier {
     );
   }
 
-  Future<void> moveTreeToChecklist(Task root, int targetChecklistId) =>
-      _taskOrganizationManager.moveTreeToChecklist(root.id, targetChecklistId);
+  Future<void> moveTreeToChecklist(
+    Task root,
+    int targetChecklistId, {
+    int? targetColumnId,
+  }) => _taskOrganizationManager.moveTreeToChecklist(
+    root.id,
+    targetChecklistId,
+    targetColumnId: targetColumnId,
+  );
 
   Future<void> undoLastTreeMove() =>
       _taskOrganizationManager.undoLastTreeMove();
@@ -386,9 +393,13 @@ class TaskProvider with ChangeNotifier {
     String name = UIStrings.subTask,
   }) async => _taskLifecycleManager.createSubTask(parent, name: name);
 
-  Future<void> updateChecklist(Task task, int? newChecklistId) async {
+  Future<void> updateChecklist(
+    Task task,
+    int? newChecklistId, {
+    int? columnId,
+  }) async {
     if (newChecklistId == null) throw StateError('目标清单不能为空');
-    await moveTreeToChecklist(task, newChecklistId);
+    await moveTreeToChecklist(task, newChecklistId, targetColumnId: columnId);
   }
 
   Future<TaskMutationResult> applyTaskSchedule(

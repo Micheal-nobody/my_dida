@@ -426,18 +426,25 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                           ),
                           if (parentTask == null)
                             ChecklistSelector(
-                              value: selectedChecklist?.id,
-                              onChanged: (checklistId) {
+                              value: selectedChecklist == null
+                                  ? null
+                                  : ChecklistSelection(
+                                      checklistId: selectedChecklist!.id,
+                                      columnId: task.columnId,
+                                    ),
+                              onChanged: (selection) {
                                 final checklistProvider = context
                                     .read<ChecklistProvider>();
                                 final checklist = checklistProvider
                                     .allCheckLists
                                     .firstWhere(
-                                      (item) => item.id == checklistId,
+                                      (item) =>
+                                          item.id == selection.checklistId,
                                     );
                                 setState(() {
                                   selectedChecklist = checklist;
                                   task.checklistId = checklist.id;
+                                  task.columnId = selection.columnId;
                                 });
                               },
                             ),
