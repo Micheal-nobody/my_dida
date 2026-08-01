@@ -19,6 +19,19 @@ import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
+import 'package:my_dida/features/tomato/services/tomato_engine.dart';
+
+TomatoProvider createProvider() => TomatoProvider(
+  disposeEngineOnDispose: true,
+  engine: TomatoEngineImpl(
+    tomatoRecordRepository: getIt<TomatoRecordRepository>(),
+    customTomatoRepository: getIt<CustomTomatoRepository>(),
+    eventBus: getIt<EventBus>(),
+    notificationService: getIt<NotificationService>(),
+    checklistRepository: getIt<ChecklistRepository>(),
+    isar: getIt<Isar>(),
+  ),
+);
 
 void main() {
   late Isar isar;
@@ -71,7 +84,7 @@ void main() {
 
   group('TomatoProvider 计时状态测试', () {
     test('初始状态应该为空闲，计时为25分钟', () async {
-      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      final provider = createProvider();
       await provider.initialization;
 
       expect(provider.status, TomatoStatus.idle);
@@ -81,7 +94,7 @@ void main() {
     });
 
     test('选择不同快捷时间应该改变计时时长', () async {
-      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      final provider = createProvider();
       await provider.initialization;
 
       provider.selectShortBreak();
@@ -98,7 +111,7 @@ void main() {
     });
 
     test('关联任务应该更新 associatedTask 属性', () async {
-      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      final provider = createProvider();
       await provider.initialization;
 
       final task = Task(name: '测试专注任务', isAllDay: true);
@@ -111,7 +124,7 @@ void main() {
     });
 
     test('开始计时应该切换状态为专注中并启动运行', () async {
-      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      final provider = createProvider();
       await provider.initialization;
 
       provider.start();
@@ -131,7 +144,7 @@ void main() {
     });
 
     test('在未开始专注前放弃番茄钟不应该记录在数据库', () async {
-      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      final provider = createProvider();
       await provider.initialization;
 
       await provider.abandon();
@@ -140,11 +153,7 @@ void main() {
     });
 
     test('自定义番茄钟的增删、激活和统计测试', () async {
-      final customRepo = getIt<CustomTomatoRepository>();
-      final provider = TomatoProvider(
-        tomatoRecordRepository: tomatoRepository,
-        customTomatoRepository: customRepo,
-      );
+      final provider = createProvider();
       await provider.initialization;
 
       await provider.loadCustomTomatoes();
@@ -202,7 +211,7 @@ void main() {
     });
 
     test('在 Provider 运行中更新设置，定时器不应被停止', () async {
-      final provider = TomatoProvider(tomatoRecordRepository: tomatoRepository);
+      final provider = createProvider();
       await provider.initialization;
 
       provider.start();

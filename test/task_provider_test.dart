@@ -6,6 +6,7 @@ import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 
 import 'test_support/task_test_harness.dart';
@@ -98,13 +99,10 @@ void main() {
     });
 
     test('智能清单无自定义列但允许按属性分组拖动', () async {
-      final smartProvider = TaskProvider(
-        const ChecklistVO(
-          id: -4,
-          name: '所有',
-          viewMode: ChecklistViewMode.kanban,
-        ),
-        taskRepository: harness.taskRepository,
+      final smartProvider = harness.createProvider(
+        checklistId: -4,
+        checklistName: '所有',
+        viewMode: ChecklistViewMode.kanban,
       );
       expect(smartProvider.getPhysicalTaskGroups(const []), isEmpty);
       expect(smartProvider.canDragCurrentTasks, isTrue);

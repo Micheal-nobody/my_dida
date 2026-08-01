@@ -13,9 +13,11 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_preference.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
+import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
@@ -39,14 +41,18 @@ class TaskTestHarness {
     ChecklistViewMode viewMode = ChecklistViewMode.list,
     ChecklistSortMode sortMode = ChecklistSortMode.custom,
   }) => TaskProvider(
-    ChecklistVO(
+    taskRepository: getIt<TaskRepository>(),
+    taskLifecycleManager: getIt<TaskLifecycleManager>(),
+    taskOrganizationManager: getIt<TaskOrganizationManager>(),
+    viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
+    taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
+    currentChecklist: ChecklistVO(
       id: checklistId,
       name: checklistName,
       role: role,
       viewMode: viewMode,
       sortMode: sortMode,
     ),
-    taskRepository: getIt<TaskRepository>(),
   );
 
   static Future<TaskTestHarness> create({
@@ -96,7 +102,7 @@ class TaskTestHarness {
         ),
       )
       ..registerSingleton<TaskCalendarProjectionService>(
-        TaskCalendarProjectionService(),
+        TaskCalendarProjectionService(repository: getIt<TaskRepository>()),
       )
       ..registerSingleton<TaskLifecycleManager>(
         TaskLifecycleManager(
@@ -110,6 +116,12 @@ class TaskTestHarness {
               await getIt<ChecklistRepository>().selectById(checklistId) !=
               null,
         ),
+      )
+      ..registerSingleton<TaskOrganizationManager>(
+        TaskOrganizationManager(isar: isar),
+      )
+      ..registerSingleton<TaskViewPreferenceRepository>(
+        TaskViewPreferenceRepository(isar: isar),
       );
 
     return TaskTestHarness._(isar, tempDir);

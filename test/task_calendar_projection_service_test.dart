@@ -2,13 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 
 void main() {
   group('TaskCalendarProjectionService', () {
     late TaskCalendarProjectionService projectionService;
 
     setUp(() {
-      projectionService = TaskCalendarProjectionService();
+      projectionService = TaskCalendarProjectionService(
+        repository: TaskRepository(),
+      );
     });
 
     test('buildCalendarTaskViewData expands recurring tasks and paginates', () {

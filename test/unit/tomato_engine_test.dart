@@ -22,14 +22,18 @@ import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.da
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
 import 'package:my_dida/features/tomato/services/tomato_engine.dart';
 
+TomatoEngineImpl createEngine() => TomatoEngineImpl(
+  tomatoRecordRepository: getIt<TomatoRecordRepository>(),
+  customTomatoRepository: getIt<CustomTomatoRepository>(),
+  eventBus: getIt<EventBus>(),
+  notificationService: getIt<NotificationService>(),
+  checklistRepository: getIt<ChecklistRepository>(),
+  isar: getIt<Isar>(),
+);
+
 void main() {
   late Isar isar;
   late Directory tempDir;
-  late TomatoRecordRepository recordRepository;
-  late CustomTomatoRepository customRepository;
-  late EventBus eventBus;
-  late NotificationService notificationService;
-  late ChecklistRepository checklistRepository;
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -65,11 +69,7 @@ void main() {
       ..registerSingleton<CustomTomatoRepository>(CustomTomatoRepository())
       ..registerSingleton<NotificationService>(NotificationService());
 
-    recordRepository = getIt<TomatoRecordRepository>();
-    customRepository = getIt<CustomTomatoRepository>();
-    eventBus = getIt<EventBus>();
-    notificationService = getIt<NotificationService>();
-    checklistRepository = getIt<ChecklistRepository>();
+    getIt<TomatoRecordRepository>();
   });
 
   tearDown(() async {
@@ -82,14 +82,7 @@ void main() {
 
   group('TomatoEngineImpl 单元测试', () {
     test('初始化状态验证', () async {
-      final engine = TomatoEngineImpl(
-        tomatoRecordRepository: recordRepository,
-        customTomatoRepository: customRepository,
-        eventBus: eventBus,
-        notificationService: notificationService,
-        checklistRepository: checklistRepository,
-        isar: isar,
-      );
+      final engine = createEngine();
 
       await engine.initialization;
 
@@ -103,14 +96,7 @@ void main() {
     });
 
     test('开始、暂停、继续和放弃流转', () async {
-      final engine = TomatoEngineImpl(
-        tomatoRecordRepository: recordRepository,
-        customTomatoRepository: customRepository,
-        eventBus: eventBus,
-        notificationService: notificationService,
-        checklistRepository: checklistRepository,
-        isar: isar,
-      );
+      final engine = createEngine();
 
       await engine.initialization;
 
@@ -132,14 +118,7 @@ void main() {
     });
 
     test('添加自定义番茄钟并激活', () async {
-      final engine = TomatoEngineImpl(
-        tomatoRecordRepository: recordRepository,
-        customTomatoRepository: customRepository,
-        eventBus: eventBus,
-        notificationService: notificationService,
-        checklistRepository: checklistRepository,
-        isar: isar,
-      );
+      final engine = createEngine();
 
       await engine.initialization;
 
@@ -155,14 +134,7 @@ void main() {
     });
 
     test('后台挂起模拟与时间补偿测试', () async {
-      final engine = TomatoEngineImpl(
-        tomatoRecordRepository: recordRepository,
-        customTomatoRepository: customRepository,
-        eventBus: eventBus,
-        notificationService: notificationService,
-        checklistRepository: checklistRepository,
-        isar: isar,
-      );
+      final engine = createEngine();
 
       await engine.initialization;
 
@@ -172,25 +144,24 @@ void main() {
       expect(engine.duration, 25 * 60);
 
       // 2. 模拟切入后台
-      engine.didChangeAppLifecycleState(AppLifecycleState.paused);
-
-      // 3. 将上一次嘀嗒时间设定为 10 秒前，模拟在后台经过了 10 秒
-      engine.lastTickTimeForTesting = DateTime.now().subtract(
-        const Duration(seconds: 10),
-      );
-
-      // 4. 切回前台，应该立即触发时间补偿（减少 10 秒）
-      engine.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      engine
+        ..didChangeAppLifecycleState(AppLifecycleState.paused)
+        // 3. 将上一次嘀嗒时间设定为 10 秒前，模拟在后台经过了 10 秒
+        ..lastTickTimeForTesting = DateTime.now().subtract(
+          const Duration(seconds: 10),
+        )
+        // 4. 切回前台，应该立即触发时间补偿（减少 10 秒）
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed);
       expect(engine.duration, 25 * 60 - 10);
 
       // 5. 模拟在后台经过了超出剩余时长的时间（比如 30 分钟）
-      engine.didChangeAppLifecycleState(AppLifecycleState.paused);
-      engine.lastTickTimeForTesting = DateTime.now().subtract(
-        const Duration(minutes: 30),
-      );
-
-      // 6. 切回前台，应该立即触发时间补偿，完成番茄钟并流转到休息状态
-      engine.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      engine
+        ..didChangeAppLifecycleState(AppLifecycleState.paused)
+        ..lastTickTimeForTesting = DateTime.now().subtract(
+          const Duration(minutes: 30),
+        )
+        // 6. 切回前台，应该立即触发时间补偿，完成番茄钟并流转到休息状态
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed);
       expect(engine.status, TomatoStatus.shortBreak); // 默认流转为短休
       expect(engine.duration, 5 * 60); // 短休 5 分钟
 
