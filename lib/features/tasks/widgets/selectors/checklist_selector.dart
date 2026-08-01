@@ -1,48 +1,35 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:provider/provider.dart';
 
 class ChecklistSelector extends StatelessWidget {
-  const ChecklistSelector({super.key, required this.task});
+  const ChecklistSelector({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
 
-  final Task task;
+  final int? value;
+  final FutureOr<void> Function(int checklistId) onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = context.read<TaskProvider>();
-
     return Consumer<ChecklistProvider>(
       builder: (context, checklistProvider, child) {
         final allChecklists = checklistProvider.allCheckLists;
         final currentChecklist = allChecklists.firstWhere(
-          (box) => box.id == task.checklistId,
-          orElse: () => ChecklistVO(
-            id: task.checklistId ?? 1,
-            name: '收集箱',
-            color: Colors.grey,
-          ),
+          (box) => box.id == value,
+          orElse: () =>
+              ChecklistVO(id: value ?? 1, name: '收集箱', color: Colors.grey),
         );
 
-        return PopupMenuButton<int?>(
-          initialValue: task.checklistId,
+        return PopupMenuButton<int>(
+          initialValue: value,
           tooltip: '选择清单',
-          onSelected: (val) async {
-            if (val == task.checklistId) return;
-            await taskProvider.updateChecklist(task, val);
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('已移动整棵任务树'),
-                action: SnackBarAction(
-                  label: '撤销',
-                  onPressed: taskProvider.undoLastTreeMove,
-                ),
-              ),
-            );
-          },
+          onSelected: onChanged,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
@@ -72,7 +59,7 @@ class ChecklistSelector extends StatelessWidget {
           ),
           itemBuilder: (context) => [
             for (final box in allChecklists)
-              PopupMenuItem<int?>(
+              PopupMenuItem<int>(
                 value: box.id,
                 child: Row(
                   children: [

@@ -41,10 +41,33 @@ class TaskDetailHeader extends StatelessWidget {
               // 第一行：返回键、checklist选择、优先级选择、更多功能
               Row(
                 children: [
-                  ChecklistSelector(task: task),
+                  ChecklistSelector(
+                    value: updatedTask.checklistId,
+                    onChanged: (checklistId) async {
+                      if (checklistId == updatedTask.checklistId) return;
+                      await taskProvider.updateChecklist(
+                        updatedTask,
+                        checklistId,
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('已移动整棵任务树'),
+                          action: SnackBarAction(
+                            label: '撤销',
+                            onPressed: taskProvider.undoLastTreeMove,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   const Spacer(),
 
-                  TaskPrioritySelector(task: updatedTask),
+                  TaskPrioritySelector(
+                    value: updatedTask.priority,
+                    onChanged: (priority) =>
+                        taskProvider.updatePriority(updatedTask, priority),
+                  ),
                   const SizedBox(width: 4),
 
                   // 更多功能

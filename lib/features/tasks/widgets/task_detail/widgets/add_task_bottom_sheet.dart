@@ -128,7 +128,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       TaskTimeMode.allDay => '全天',
     };
     return '$prefix · $mode · ${time.timezone}';
-
   }
 
   Future<void> addTask(BuildContext context) async {
@@ -184,8 +183,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) =>
-          TagSelectorBottomSheet(initialTags: task.tags, allHistoryTags: allTags),
+      builder: (context) => TagSelectorBottomSheet(
+        initialTags: task.tags,
+        allHistoryTags: allTags,
+      ),
     );
     if (updatedTags != null) {
       setState(() {
@@ -265,7 +266,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final ColorTheme colorTheme = context.theme;
-    final bool isScheduled = scheduleResult != null &&
+    final bool isScheduled =
+        scheduleResult != null &&
         scheduleResult!.time.scheduleKind != TaskScheduleKind.unscheduled;
 
     double totalDragY = 0;
@@ -317,9 +319,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 onSubmitted: (value) => addTask(context),
                 onChanged: (value) {
                   if (hasError && value.isNotEmpty) {
-                      setState(() {
-                        hasError = false;
-                      });
+                    setState(() {
+                      hasError = false;
+                    });
                   }
                 },
               ),
@@ -333,11 +335,14 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              AttributeChips(tags: task.tags, onDelete: (tag) {
-                setState(() {
-                  task.tags.remove(tag);
-                });
-              }),
+              AttributeChips(
+                tags: task.tags,
+                onDelete: (tag) {
+                  setState(() {
+                    task.tags.remove(tag);
+                  });
+                },
+              ),
               if (task.checkpoints.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -350,12 +355,12 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
                 CheckpointListView(
                   checkpoints: task.checkpoints,
-                  setCheckpoint: (index,checkpoint){
+                  setCheckpoint: (index, checkpoint) {
                     setState(() {
                       task.checkpoints[index] = checkpoint;
                     });
                   },
-                  onRemove: (index){
+                  onRemove: (index) {
                     if (index == -999) {
                       return;
                     }
@@ -412,9 +417,31 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                             onPressed: editTags,
                           ),
                           if (parentTask == null)
-                            ChecklistSelector(task:task),
+                            ChecklistSelector(
+                              value: selectedChecklist?.id,
+                              onChanged: (checklistId) {
+                                final checklistProvider = context
+                                    .read<ChecklistProvider>();
+                                final checklist = checklistProvider
+                                    .allCheckLists
+                                    .firstWhere(
+                                      (item) => item.id == checklistId,
+                                    );
+                                setState(() {
+                                  selectedChecklist = checklist;
+                                  task.checklistId = checklist.id;
+                                });
+                              },
+                            ),
 
-                          TaskPrioritySelector(task: task),
+                          TaskPrioritySelector(
+                            value: task.priority,
+                            onChanged: (priority) {
+                              setState(() {
+                                task.priority = priority;
+                              });
+                            },
+                          ),
                           IconButton(
                             icon: Icon(
                               Icons.open_in_full,
