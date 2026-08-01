@@ -210,7 +210,7 @@ class _ChecklistTreeState extends State<_ChecklistTree> {
         _TreeRow(
           key: ValueKey('selector_checklist_${checklist.id}'),
           depth: depth,
-          icon: Icons.menu_rounded,
+          icon: checklist.name=='收集箱'? Icons.inbox_rounded:Icons.menu_rounded,
           iconColor: Color(checklist.colorValue),
           title: checklist.name,
           selected: selected,

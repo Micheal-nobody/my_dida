@@ -121,18 +121,31 @@ void main() {
     test(
       'updateChecklist updates name and color of existing checklist',
       () async {
-        final checklist = Checklist(name: 'Old Name', colorValue: 0x00FF00);
+        final checklist = Checklist(
+          name: 'Old Name',
+          colorValue: 0xFF00FF00,
+          folderId: 42,
+          role: ChecklistRole.normal,
+          viewMode: ChecklistViewMode.kanban,
+          sortMode: ChecklistSortMode.priority,
+          sortOrder: 65536,
+        );
         await checklistRepository.insert(checklist);
 
         checklist.name = 'New Name';
-        checklist.colorValue = 0x0000FF;
+        checklist.colorValue = 0xFF0000FF;
 
         await lifecycleManager.updateChecklist(checklist);
 
         final checklists = await checklistRepository.getAllData();
         expect(checklists.length, 1);
         expect(checklists.first.name, 'New Name');
-        expect(checklists.first.colorValue, 0x0000FF);
+        expect(checklists.first.colorValue, 0xFF0000FF);
+        expect(checklists.first.folderId, 42);
+        expect(checklists.first.role, ChecklistRole.normal);
+        expect(checklists.first.viewMode, ChecklistViewMode.kanban);
+        expect(checklists.first.sortMode, ChecklistSortMode.priority);
+        expect(checklists.first.sortOrder, 65536);
         expect(messageService.successMessages, contains('清单更新成功！'));
       },
     );

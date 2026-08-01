@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
+import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
@@ -168,7 +169,9 @@ class ChecklistProvider extends ChangeNotifier {
   // Update an existing belonging box
   Future<void> updateChecklist(ChecklistVO checklist) async {
     final entity = await _checkListRepository.selectById(checklist.id);
-    if (entity == null) return;
+    if (entity == null) {
+      throw const ChecklistException('清单不存在，无法保存修改');
+    }
     entity
       ..name = checklist.name.trim()
       ..colorValue = checklist.color.toARGB32();
