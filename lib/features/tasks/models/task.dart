@@ -270,6 +270,7 @@ class Task extends RevertibleEntity {
     int? columnId,
     int? sortOrder,
     TaskTime? time,
+    bool copyId = true,
   }) {
     final copy = Task(
       name: name ?? this.name,
@@ -319,7 +320,10 @@ class Task extends RevertibleEntity {
           this.allDayReminders.map((item) => item.copy()).toList(),
       priority: priority ?? this.priority,
       tags: tags ?? List<String>.from(this.tags),
-    )..id = id;
+    );
+    if(copyId){
+      copy.id = id;
+    }
     return copy;
   }
 

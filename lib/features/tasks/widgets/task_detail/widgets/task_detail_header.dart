@@ -5,6 +5,7 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/associate_main_task_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_date_time_picker.dart';
 import 'package:provider/provider.dart';
@@ -141,47 +142,8 @@ class TaskDetailHeader extends StatelessWidget {
                   const SizedBox(width: 8),
 
                   // 优先级选择与显示
-                  PopupMenuButton<TaskPriority>(
-                    initialValue: updatedTask.priority,
-                    onSelected: (val) async {
-                      await taskProvider.updatePriority(updatedTask, val);
-                    },
+                  TaskPrioritySelector(task: updatedTask),
 
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey[300]!),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.flag,
-                        color: updatedTask.priority.color,
-                        size: 16,
-                      ),
-                    ),
-
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: TaskPriority.high,
-                        child: Text('🔴 高优先级'),
-                      ),
-                      PopupMenuItem(
-                        value: TaskPriority.medium,
-                        child: Text('🟠 中优先级'),
-                      ),
-                      PopupMenuItem(
-                        value: TaskPriority.low,
-                        child: Text('🔵 低优先级'),
-                      ),
-                      PopupMenuItem(
-                        value: TaskPriority.none,
-                        child: Text('⚪ 无优先级'),
-                      ),
-                    ],
-                  ),
 
                   const SizedBox(width: 4),
 

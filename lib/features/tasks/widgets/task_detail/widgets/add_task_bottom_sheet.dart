@@ -3,8 +3,6 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/core/themes/color_themes.dart';
 import 'package:my_dida/core/themes/theme_provider.dart';
-import 'package:my_dida/core/utils/time_formatter.dart';
-import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
@@ -17,8 +15,8 @@ import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/attribute_chips.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/checkpoint_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
-import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
 class AddTaskBottomSheet extends StatefulWidget {
@@ -51,13 +49,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   final TextEditingController textController = TextEditingController();
   final TextEditingController descController = TextEditingController();
   late final Task? parentTask;
+  late final Task task;
 
-  late CustomDateTimePickerValue dateTimePickerValue;
   bool notificationEnabled = false;
   List<int> reminderOffsets = [];
-  TaskPriority priority = TaskPriority.none;
-  List<String> tags = [];
-  List<CheckPoint> checkpoints = [];
   TaskScheduleEditResult? scheduleResult;
   ChecklistVO? selectedChecklist;
 
@@ -68,21 +63,13 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   void initState() {
     super.initState();
     parentTask = widget.parentTask;
-    final now = DateTime.now();
     final checklistProvider = context.read<ChecklistProvider>();
 
     if (widget.initTask != null) {
       hasInitPreset = true;
       textController.text = widget.initTask!.name;
       descController.text = widget.initTask!.description;
-      priority = widget.initTask!.priority;
-      tags = List.from(widget.initTask!.tags);
-      checkpoints = widget.initTask!.checkpoints
-          .map((cp) => CheckPoint(name: cp.name, isDone: cp.isDone))
-          .toList();
-
-      final taskStart = widget.initTask!.startTime;
-      final taskEnd = widget.initTask!.endTime;
+      task = widget.initTask!.copyWith(copyId: false);
 
       notificationEnabled = widget.initTask!.notificationEnabled;
       reminderOffsets = List.from(widget.initTask!.reminderOffsets);
@@ -91,21 +78,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         reminderOffsets.add(widget.initTask!.reminderOffsetMinutes!);
       }
 
-      dateTimePickerValue = CustomDateTimePickerValue(
-        selectedDate: taskStart?.dateOnly ?? now.toBeijingTime.dateOnly,
-        startTime: taskStart != null && !taskStart.justDate
-            ? TimeOfDay.fromDateTime(taskStart)
-            : null,
-        endTime: taskEnd != null && !taskEnd.justDate
-            ? TimeOfDay.fromDateTime(taskEnd)
-            : null,
-        startDate: taskStart?.dateOnly,
-        endDate: taskEnd?.dateOnly,
-        isAllDay: widget.initTask!.isAllDay,
-        rrule: widget.initTask!.rrule,
-        reminderOffsets: reminderOffsets,
-        notificationEnabled: notificationEnabled,
-      );
       scheduleResult = TaskScheduleEditResult(
         time: widget.initTask!.time.copyWith(),
         repeat: widget.initTask!.rrule,
@@ -130,7 +102,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         selectedChecklist = _resolveInitialChecklist(checklistProvider);
       }
     } else {
-      dateTimePickerValue = const CustomDateTimePickerValue();
+      task = Task(name: '默认值');
       selectedChecklist = _resolveInitialChecklist(checklistProvider);
     }
   }
@@ -145,21 +117,13 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
   void setCheckpoint(int index, CheckPoint cp) {
     setState(() {
-      checkpoints[index] = cp;
+      task.checkpoints[index] = cp;
     });
   }
 
   String getDateDisplayText() {
     if (scheduleResult != null) return _scheduleLabel(scheduleResult!.time);
-    final date = dateTimePickerValue.selectedDate;
-    if (date == null) return '设置日期';
-    return TimeFormatter.formatDateTimeRange(
-      date,
-      isAllDay: dateTimePickerValue.isAllDay,
-      startTime: dateTimePickerValue.startTime,
-      endTime: dateTimePickerValue.endTime,
-      now: DateTime.now().toBeijingTime,
-    );
+    return '设置日期';
   }
 
   String _scheduleLabel(TaskTime time) {
@@ -229,11 +193,11 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) =>
-          TagSelectorBottomSheet(initialTags: tags, allHistoryTags: allTags),
+          TagSelectorBottomSheet(initialTags: task.tags, allHistoryTags: allTags),
     );
     if (updatedTags != null) {
       setState(() {
-        tags = updatedTags;
+        task.tags = updatedTags;
       });
     }
   }
@@ -256,9 +220,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     final Task newTask = Task(
       name: taskName,
       initialTime: scheduleResult?.time,
-      priority: priority,
-      tags: tags,
-      checkpoints: checkpoints,
+      priority: task.priority,
+      tags: task.tags,
+      checkpoints: task.checkpoints,
       description: descController.text.trim(),
     );
 
@@ -271,60 +235,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         ..allDayReminders = scheduleResult!.allDayReminders
             .map((item) => item.copy())
             .toList();
-    }
-
-    DateTime? finalStart;
-    DateTime? finalEnd;
-
-    final date =
-        dateTimePickerValue.startDate ?? dateTimePickerValue.selectedDate;
-    if (date != null) {
-      if (dateTimePickerValue.isAllDay ||
-          dateTimePickerValue.startTime == null) {
-        finalStart = DateTime(date.year, date.month, date.day);
-      } else {
-        finalStart = DateTime(
-          date.year,
-          date.month,
-          date.day,
-          dateTimePickerValue.startTime!.hour,
-          dateTimePickerValue.startTime!.minute,
-        );
-      }
-    }
-
-    final endDate =
-        dateTimePickerValue.endDate ?? dateTimePickerValue.selectedDate;
-    if (endDate != null &&
-        dateTimePickerValue.endTime != null &&
-        !dateTimePickerValue.isAllDay) {
-      finalEnd = DateTime(
-        endDate.year,
-        endDate.month,
-        endDate.day,
-        dateTimePickerValue.endTime!.hour,
-        dateTimePickerValue.endTime!.minute,
-      );
-    }
-
-    if (scheduleResult == null) {
-      newTask
-        ..time = finalStart != null && finalEnd == null
-            ? TaskTime(
-                endTime: finalStart,
-                timezone: newTask.time.timezone,
-                isAllDay: dateTimePickerValue.isAllDay,
-              )
-            : TaskTime(
-                startTime: finalStart,
-                endTime: finalEnd,
-                timezone: newTask.time.timezone,
-                isAllDay: dateTimePickerValue.isAllDay,
-              )
-        ..rrule = dateTimePickerValue.rrule
-        ..notificationEnabled = notificationEnabled
-        ..reminderOffsets = reminderOffsets
-        ..reminderOffsetMinutes = reminderOffsets.firstOrNull;
     }
 
     if (parentTask != null) {
@@ -348,7 +258,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       return;
     }
     setState(() {
-      checkpoints.removeAt(index);
+      task.checkpoints.removeAt(index);
     });
   }
 
@@ -379,6 +289,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final ColorTheme colorTheme = context.theme;
+    final bool isScheduled = scheduleResult != null &&
+        scheduleResult!.time.scheduleKind != TaskScheduleKind.unscheduled;
 
     double totalDragY = 0;
 
@@ -445,12 +357,12 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              AttributeChips(tags: tags, onDelete: (tag) {
+              AttributeChips(tags: task.tags, onDelete: (tag) {
                 setState(() {
-                  tags.remove(tag);
+                  task.tags.remove(tag);
                 });
               }),
-              if (checkpoints.isNotEmpty) ...[
+              if (task.checkpoints.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
                   '检查点',
@@ -461,7 +373,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   ),
                 ),
                 CheckpointListView(
-                  checkpoints: checkpoints,
+                  checkpoints: task.checkpoints,
                   setCheckpoint: setCheckpoint,
                   onRemove: removeCheckpoint,
                 ),
@@ -486,14 +398,14 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                             icon: Icon(
                               Icons.calendar_today,
                               size: 18,
-                              color: dateTimePickerValue.selectedDate != null
+                              color: isScheduled
                                   ? colorTheme.primary
                                   : colorTheme.unselectedLabelColor,
                             ),
                             label: Text(
                               getDateDisplayText(),
                               style: TextStyle(
-                                color: dateTimePickerValue.selectedDate != null
+                                color: isScheduled
                                     ? colorTheme.primary
                                     : colorTheme.unselectedLabelColor,
                                 fontSize: 13,
@@ -506,7 +418,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                             icon: Icon(
                               Icons.label_outline,
                               size: 20,
-                              color: tags.isNotEmpty
+                              color: task.tags.isNotEmpty
                                   ? colorTheme.primary
                                   : colorTheme.unselectedLabelColor,
                             ),
@@ -574,43 +486,45 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                                     ),
                                   ),
                             ),
-                          PopupMenuButton<TaskPriority>(
-                            initialValue: priority,
-                            onSelected: (val) {
-                              setState(() {
-                                priority = val;
-                              });
-                            },
-                            itemBuilder: (context) => const [
-                              PopupMenuItem(
-                                value: TaskPriority.high,
-                                child: Text('🔴 高优先级'),
-                              ),
-                              PopupMenuItem(
-                                value: TaskPriority.medium,
-                                child: Text('🟠 中优先级'),
-                              ),
-                              PopupMenuItem(
-                                value: TaskPriority.low,
-                                child: Text('🔵 低优先级'),
-                              ),
-                              PopupMenuItem(
-                                value: TaskPriority.none,
-                                child: Text('⚪ 无优先级'),
-                              ),
-                            ],
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                                vertical: 8.0,
-                              ),
-                              child: Icon(
-                                Icons.flag,
-                                size: 20,
-                                color: priority.color,
-                              ),
-                            ),
-                          ),
+
+                          TaskPrioritySelector(task: task),
+                          // PopupMenuButton<TaskPriority>(
+                          //   initialValue: priority,
+                          //   onSelected: (val) {
+                          //     setState(() {
+                          //       priority = val;
+                          //     });
+                          //   },
+                          //   itemBuilder: (context) => const [
+                          //     PopupMenuItem(
+                          //       value: TaskPriority.high,
+                          //       child: Text('🔴 高优先级'),
+                          //     ),
+                          //     PopupMenuItem(
+                          //       value: TaskPriority.medium,
+                          //       child: Text('🟠 中优先级'),
+                          //     ),
+                          //     PopupMenuItem(
+                          //       value: TaskPriority.low,
+                          //       child: Text('🔵 低优先级'),
+                          //     ),
+                          //     PopupMenuItem(
+                          //       value: TaskPriority.none,
+                          //       child: Text('⚪ 无优先级'),
+                          //     ),
+                          //   ],
+                          //   child: Padding(
+                          //     padding: const EdgeInsets.symmetric(
+                          //       horizontal: 8.0,
+                          //       vertical: 8.0,
+                          //     ),
+                          //     child: Icon(
+                          //       Icons.flag,
+                          //       size: 20,
+                          //       color: priority.color,
+                          //     ),
+                          //   ),
+                          // ),
                           IconButton(
                             icon: Icon(
                               Icons.open_in_full,
