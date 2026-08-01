@@ -190,6 +190,7 @@ class _TaskPosition {
     this.sortOrder,
     this.parentTaskId,
   );
+
   factory _TaskPosition.fromTask(Task task) => _TaskPosition(
     task.id,
     task.checklistId,

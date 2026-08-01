@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/widgets/task_schedule_editor.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 
 void main() {

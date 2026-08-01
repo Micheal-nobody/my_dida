@@ -15,6 +15,7 @@ class HabitLifecycleManager {
 
   final HabitRepository _habitRepository;
   final HabitCheckInRecordRepository _recordRepository;
+
   Future<void> addHabit(Habit habit) async {
     try {
       await _habitRepository.insert(habit);

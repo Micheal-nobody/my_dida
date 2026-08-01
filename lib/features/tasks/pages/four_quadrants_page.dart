@@ -8,7 +8,7 @@ import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/add_task_bottom_sheet.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:provider/provider.dart';
 
 class FourQuadrantsPage extends StatelessWidget {

@@ -15,8 +15,8 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/models/task_view_preference.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
@@ -628,6 +628,7 @@ class TaskColumnGroup {
     required this.title,
     this.isPinnedGroup = false,
   });
+
   final int? columnId;
   final String title;
   final bool isPinnedGroup;

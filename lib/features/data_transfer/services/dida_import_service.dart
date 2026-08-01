@@ -13,6 +13,7 @@ enum DidaImportIssueSeverity { warning, error }
 
 class DidaImportIssue {
   const DidaImportIssue(this.severity, this.message, {this.row, this.title});
+
   final DidaImportIssueSeverity severity;
   final String message;
   final int? row;
@@ -21,20 +22,26 @@ class DidaImportIssue {
 
 class DidaImportReport {
   DidaImportReport({required this.issues, this.importedTasks = 0});
+
   final List<DidaImportIssue> issues;
   final int importedTasks;
+
   bool get hasErrors =>
       issues.any((i) => i.severity == DidaImportIssueSeverity.error);
+
   List<DidaImportIssue> get warnings => issues
       .where((i) => i.severity == DidaImportIssueSeverity.warning)
       .toList();
+
   List<DidaImportIssue> get errors =>
       issues.where((i) => i.severity == DidaImportIssueSeverity.error).toList();
 }
 
 class DidaImportException implements Exception {
   const DidaImportException(this.report);
+
   final DidaImportReport report;
+
   @override
   String toString() =>
       '滴答 CSV 预检失败：${report.errors.map((e) => '第${e.row ?? '-'}行 ${e.message}').join('；')}';
@@ -406,9 +413,12 @@ class DidaImportService {
   }
 
   static String _key(String value) => value.trim().toLowerCase();
+
   static double _number(String value) => double.tryParse(value) ?? 0;
+
   static bool _bool(String value) =>
       const {'true', 'y', '1'}.contains(value.toLowerCase());
+
   static List<int> _reminderOffsets(String value) {
     final offsets = <int>[];
     final pattern = RegExp(r'-?P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?');
@@ -471,15 +481,18 @@ class _Plan {
 
 class _ListFacts {
   const _ListFacts(this.folder, this.viewMode, this.projectKind);
+
   final String folder;
   final ChecklistViewMode viewMode;
   final String projectKind;
+
   @override
   bool operator ==(Object other) =>
       other is _ListFacts &&
       DidaImportService._key(folder) == DidaImportService._key(other.folder) &&
       viewMode == other.viewMode &&
       projectKind == other.projectKind;
+
   @override
   int get hashCode =>
       Object.hash(DidaImportService._key(folder), viewMode, projectKind);
@@ -507,6 +520,7 @@ class _Row {
     required this.reminder,
     required this.repeat,
   });
+
   final int line;
   final String externalId;
   String parentId;

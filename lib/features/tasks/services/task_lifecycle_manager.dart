@@ -4,13 +4,13 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
-import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
+import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
@@ -47,6 +47,7 @@ class TaskLifecycleManager {
   final Future<String> Function() _defaultTaskTimezone;
   final Future<bool> Function() _useFloatingTaskTime;
   final TaskTimeDomain _timeDomain;
+
   Future<void> updatePriority(Task task, TaskPriority newPriority) async {
     try {
       await _updateTaskHelper(

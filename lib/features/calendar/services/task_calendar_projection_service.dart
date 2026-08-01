@@ -10,6 +10,7 @@ class TaskCalendarProjectionService {
     : _scheduleDomain = scheduleDomain ?? TaskScheduleDomain();
 
   final TaskScheduleDomain _scheduleDomain;
+
   TaskCalendarViewData buildCalendarTaskViewData({
     required List<Task> tasks,
     required List<DateTime> visibleDates,

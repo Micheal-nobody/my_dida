@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/tasks/widgets/add_task_bottom_sheet.dart';
 
 class AttributeChips extends StatelessWidget {
-  const AttributeChips({super.key});
+  const AttributeChips({super.key, required this.tags, required this.onDelete,});
+
+  final List<String> tags;
+  final Function(String) onDelete;
+
 
   @override
   Widget build(BuildContext context) {
-    final state = AddTaskStateScope.of(context);
-    final tags = state.tags;
 
     if (tags.isEmpty) {
       return const SizedBox.shrink();
@@ -21,7 +22,7 @@ class AttributeChips extends StatelessWidget {
             .map(
               (tag) => InputChip(
                 label: Text(tag, style: const TextStyle(fontSize: 11)),
-                onDeleted: () => state.deleteTag(tag),
+                onDeleted: () => onDelete(tag),
               ),
             )
             .toList(),

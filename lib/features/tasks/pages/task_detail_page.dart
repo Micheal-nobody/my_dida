@@ -8,8 +8,8 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/task_description_editor.dart';
-import 'package:my_dida/features/tasks/widgets/task_detail/tag_picker_dialog.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_description_editor.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/tag_picker_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/checkpoint_item_widget.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/sub_task_section.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_bottom_bar.dart';
@@ -33,7 +33,11 @@ class TaskDetailPage extends StatefulWidget {
   @override
   State<StatefulWidget> createState() => _TaskDetailPageState();
 
-  static void show(BuildContext context, Task task) {
+  static void show(
+    BuildContext context,
+    Task task, {
+    double initialChildSize = 0.6,
+  }) {
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -42,7 +46,7 @@ class TaskDetailPage extends StatefulWidget {
       builder: (context) => DraggableScrollableSheet(
         expand: false,
         // 仅两种可见状态：默认 0.6 和 全屏 1.0
-        initialChildSize: 0.6,
+        initialChildSize: initialChildSize,
         minChildSize: 0.6,
         snap: true,
         // snap 开启后，snapSizes 设置可切换状态
@@ -271,6 +275,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                   task,
                                   entry.key,
                                 );
+                              },
+                              onSubmitted: () async {
+                                await _taskProvider.addCheckpoint(task);
                               },
                             ),
                         ],

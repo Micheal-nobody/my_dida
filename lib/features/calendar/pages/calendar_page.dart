@@ -11,7 +11,7 @@ import 'package:my_dida/features/calendar/widgets/calendar_widgets/calendar_date
 import 'package:my_dida/features/calendar/widgets/calendar_widgets/calendar_scrollable_content.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_widgets/calendar_task_list_bottom.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/widgets/add_task_bottom_sheet.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:my_dida/shared/widgets/datetime/calendar_grid.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_picker_dialog.dart';
 import 'package:my_dida/shared/widgets/datetime/time_axis_column.dart';

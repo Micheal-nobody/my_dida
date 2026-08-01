@@ -106,29 +106,29 @@ class TaskCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                            Row(
-                              children: [
-                                Text(
-                                  TimeFormatter.formatTaskDate(
-                                    task.scheduleAnchor,
-                                    now: now,
-                                  ),
-                                  style: TextStyle(
-                                    color: colorTheme.primary,
-                                    fontSize: 12,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (!task.rrule.isNone) ...[
-                                  const SizedBox(width: 4),
-                                  Icon(
-                                    Icons.repeat_rounded,
-                                    size: 14,
-                                    color: colorTheme.primary,
-                                  ),
-                                ],
-                              ],
+                        Row(
+                          children: [
+                            Text(
+                              TimeFormatter.formatTaskDate(
+                                task.scheduleAnchor,
+                                now: now,
+                              ),
+                              style: TextStyle(
+                                color: colorTheme.primary,
+                                fontSize: 12,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
+                            if (!task.rrule.isNone) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.repeat_rounded,
+                                size: 14,
+                                color: colorTheme.primary,
+                              ),
+                            ],
+                          ],
+                        ),
 
                         const SizedBox(width: 8),
                         Expanded(

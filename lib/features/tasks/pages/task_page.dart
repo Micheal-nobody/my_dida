@@ -10,7 +10,7 @@ import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
 import 'package:my_dida/features/settings/widgets/view_changer_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/add_task_bottom_sheet.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:my_dida/features/tasks/widgets/task/board_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';

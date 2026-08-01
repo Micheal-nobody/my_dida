@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
+import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:provider/provider.dart';
 
 class SortAndGroupDialog extends StatelessWidget {

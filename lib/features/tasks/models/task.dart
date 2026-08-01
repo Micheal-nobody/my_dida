@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
-import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
+import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/shared/models/revertible_entity.dart';
@@ -216,25 +216,33 @@ class Task extends RevertibleEntity {
 
   @ignore
   bool get isDone => completedAt != null;
+
   set isDone(bool value) =>
       completedAt = value ? (completedAt ?? DateTime.now().toUtc()) : null;
+
   @ignore
   bool get isAllDay => time.isAllDay;
+
   @ignore
   DateTime? get startTime => time.startTime;
+
   @ignore
   DateTime? get endTime => time.endTime;
+
   @ignore
   DateTime? get scheduleAnchor => time.scheduleKind == TaskScheduleKind.range
       ? time.startTime
       : time.endTime;
+
   @ignore
   RepeatPattern get rrule => RepeatPattern.parse(rruleString);
+
   set rrule(RepeatPattern pattern) =>
       rruleString = pattern.isNone ? null : pattern.toRRuleString();
 
   ChecklistVO getChecklist(List<ChecklistVO> all) =>
       all.firstWhere((item) => item.id == checklistId, orElse: () => all.first);
+
   String getChecklistName(List<ChecklistVO> all) => getChecklist(all).name;
 
   Task copyWith({

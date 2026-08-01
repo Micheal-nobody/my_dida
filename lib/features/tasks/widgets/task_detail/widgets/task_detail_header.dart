@@ -5,8 +5,8 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/associate_main_task_dialog.dart';
-import 'package:my_dida/features/tasks/widgets/task_date_time_picker.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/associate_main_task_dialog.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
 class TaskDetailHeader extends StatelessWidget {
@@ -78,9 +78,7 @@ class TaskDetailHeader extends StatelessWidget {
                               content: const Text('已移动整棵任务树'),
                               action: SnackBarAction(
                                 label: '撤销',
-                                onPressed: () {
-                                  taskProvider.undoLastTreeMove();
-                                },
+                                onPressed: taskProvider.undoLastTreeMove,
                               ),
                             ),
                           );
@@ -145,7 +143,6 @@ class TaskDetailHeader extends StatelessWidget {
                   // 优先级选择与显示
                   PopupMenuButton<TaskPriority>(
                     initialValue: updatedTask.priority,
-                    tooltip: '选择优先级',
                     onSelected: (val) async {
                       await taskProvider.updatePriority(updatedTask, val);
                     },
@@ -159,26 +156,10 @@ class TaskDetailHeader extends StatelessWidget {
                         border: Border.all(color: Colors.grey[300]!),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.flag,
-                            color: updatedTask.priority.color,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            updatedTask.priority.label,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                          const SizedBox(width: 2),
-                          const Icon(
-                            Icons.arrow_drop_down,
-                            color: Colors.grey,
-                            size: 16,
-                          ),
-                        ],
+                      child: Icon(
+                        Icons.flag,
+                        color: updatedTask.priority.color,
+                        size: 16,
                       ),
                     ),
 

@@ -9,7 +9,7 @@ import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
-import 'package:my_dida/features/tasks/widgets/task_date_time_picker.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_date_time_picker.dart';
 import 'package:my_dida/features/tomato/events/tomato_events.dart';
 
 import 'test_support/task_test_harness.dart';

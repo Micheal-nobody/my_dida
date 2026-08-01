@@ -6,19 +6,23 @@ enum LocalTimeResolutionKind { unique, nonexistent, ambiguous }
 
 class LocalTimeCandidate {
   const LocalTimeCandidate({required this.utc, required this.offset});
+
   final DateTime utc;
   final Duration offset;
 }
 
 class LocalTimeResolution {
   const LocalTimeResolution(this.kind, this.candidates);
+
   final LocalTimeResolutionKind kind;
   final List<LocalTimeCandidate> candidates;
 }
 
 class TaskTimeDomainException implements Exception {
   const TaskTimeDomainException(this.message);
+
   final String message;
+
   @override
   String toString() => message;
 }

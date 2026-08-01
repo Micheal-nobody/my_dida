@@ -30,12 +30,14 @@ class TaskTime {
   DateTime? get startTime => startValue == null
       ? null
       : DateTime.fromMicrosecondsSinceEpoch(startValue!, isUtc: true);
+
   set startTime(DateTime? value) => startValue = _encode(value);
 
   @ignore
   DateTime? get endTime => endValue == null
       ? null
       : DateTime.fromMicrosecondsSinceEpoch(endValue!, isUtc: true);
+
   set endTime(DateTime? value) => endValue = _encode(value);
 
   int? _encode(DateTime? value) {

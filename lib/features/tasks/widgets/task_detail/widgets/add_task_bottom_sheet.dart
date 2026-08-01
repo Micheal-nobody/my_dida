@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/logger/logger.dart';
+import 'package:my_dida/core/themes/color_themes.dart';
+import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
@@ -12,54 +14,18 @@ import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/add_task/add_task_full_screen_content.dart';
-import 'package:my_dida/features/tasks/widgets/add_task/add_task_standard_content.dart';
+import 'package:my_dida/features/tasks/widgets/add_task/attribute_chips.dart';
+import 'package:my_dida/features/tasks/widgets/add_task/checkpoint_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
-import 'package:my_dida/features/tasks/widgets/task_schedule_editor.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
-class AddTaskStateScope extends InheritedWidget {
-  const AddTaskStateScope({
-    required this.state,
-    required super.child,
-    super.key,
-  });
-
-  final AddTaskBottomSheetState state;
-
-  static AddTaskBottomSheetState of(
-    BuildContext context, {
-    bool listen = true,
-  }) {
-    if (listen) {
-      final scope = context
-          .dependOnInheritedWidgetOfExactType<AddTaskStateScope>();
-      assert(scope != null, 'No AddTaskStateScope found in context');
-      return scope!.state;
-    } else {
-      final element = context
-          .getElementForInheritedWidgetOfExactType<AddTaskStateScope>();
-      assert(element != null, 'No AddTaskStateScope found in context');
-      return (element!.widget as AddTaskStateScope).state;
-    }
-  }
-
-  @override
-  bool updateShouldNotify(AddTaskStateScope oldWidget) => true;
-}
-
 class AddTaskBottomSheet extends StatefulWidget {
-  const AddTaskBottomSheet({
-    super.key,
-    this.parentTask,
-    this.initTask,
-    this.initialIsFullScreen = false,
-  });
+  const AddTaskBottomSheet({super.key, this.parentTask, this.initTask});
 
   final Task? parentTask;
   final Task? initTask;
-  final bool initialIsFullScreen;
 
   @override
   State<AddTaskBottomSheet> createState() => AddTaskBottomSheetState();
@@ -68,7 +34,6 @@ class AddTaskBottomSheet extends StatefulWidget {
     required BuildContext context,
     Task? parentTask,
     Task? initTask,
-    bool initialIsFullScreen = false,
   }) => showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,
@@ -77,11 +42,7 @@ class AddTaskBottomSheet extends StatefulWidget {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: AddTaskBottomSheet(
-        parentTask: parentTask,
-        initTask: initTask,
-        initialIsFullScreen: initialIsFullScreen,
-      ),
+      child: AddTaskBottomSheet(parentTask: parentTask, initTask: initTask),
     ),
   );
 }
@@ -101,17 +62,12 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   ChecklistVO? selectedChecklist;
 
   bool hasError = false;
-  late bool isFullScreen;
   bool hasInitPreset = false;
-
-  // 全屏模式下用于检查点聚焦管理的 FocusNode 列表
-  final List<FocusNode> checkpointFocusNodes = [];
 
   @override
   void initState() {
     super.initState();
     parentTask = widget.parentTask;
-    isFullScreen = widget.initialIsFullScreen;
     final now = DateTime.now();
     final checklistProvider = context.read<ChecklistProvider>();
 
@@ -174,13 +130,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         selectedChecklist = _resolveInitialChecklist(checklistProvider);
       }
     } else {
-      dateTimePickerValue = CustomDateTimePickerValue(selectedDate: null);
+      dateTimePickerValue = const CustomDateTimePickerValue();
       selectedChecklist = _resolveInitialChecklist(checklistProvider);
-    }
-
-    // 初始化已存 checkpoint 的 FocusNode
-    for (int i = 0; i < checkpoints.length; i++) {
-      checkpointFocusNodes.add(FocusNode());
     }
   }
 
@@ -188,55 +139,13 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   void dispose() {
     textController.dispose();
     descController.dispose();
-    for (final node in checkpointFocusNodes) {
-      node.dispose();
-    }
     super.dispose();
   }
 
-  // 状态修改方法
-  void setPriority(TaskPriority val) {
-    setState(() {
-      priority = val;
-    });
-  }
-
-  void setSelectedChecklist(ChecklistVO? val) {
-    setState(() {
-      selectedChecklist = val;
-    });
-  }
 
   void setCheckpoint(int index, CheckPoint cp) {
     setState(() {
       checkpoints[index] = cp;
-    });
-  }
-
-  void deleteTag(String tag) {
-    setState(() {
-      tags.remove(tag);
-    });
-  }
-
-  void setHasError(bool val) {
-    setState(() {
-      hasError = val;
-    });
-  }
-
-  void clearDateTimePicker() {
-    setState(() {
-      scheduleResult = null;
-      notificationEnabled = false;
-      reminderOffsets = [];
-      dateTimePickerValue = dateTimePickerValue.copyWith(
-        selectedDate: null,
-        startDate: null,
-        endDate: null,
-        startTime: null,
-        endTime: null,
-      );
     });
   }
 
@@ -245,19 +154,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     final date = dateTimePickerValue.selectedDate;
     if (date == null) return '设置日期';
     return TimeFormatter.formatDateTimeRange(
-      date,
-      isAllDay: dateTimePickerValue.isAllDay,
-      startTime: dateTimePickerValue.startTime,
-      endTime: dateTimePickerValue.endTime,
-      now: DateTime.now().toBeijingTime,
-    );
-  }
-
-  String getFullDateDisplayText() {
-    if (scheduleResult != null) return _scheduleLabel(scheduleResult!.time);
-    final date = dateTimePickerValue.selectedDate;
-    if (date == null) return '设置日期与时间';
-    return TimeFormatter.formatFullDateTimeRange(
       date,
       isAllDay: dateTimePickerValue.isAllDay,
       startTime: dateTimePickerValue.startTime,
@@ -446,31 +342,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     return newTask;
   }
 
-  void addCheckpoint({int? index}) {
-    setState(() {
-      final newCp = CheckPoint();
-      if (index != null) {
-        checkpoints.insert(index + 1, newCp);
-        checkpointFocusNodes.insert(index + 1, FocusNode());
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && index + 1 < checkpointFocusNodes.length) {
-            FocusScope.of(
-              context,
-            ).requestFocus(checkpointFocusNodes[index + 1]);
-          }
-        });
-      } else {
-        checkpoints.add(newCp);
-        checkpointFocusNodes.add(FocusNode());
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && checkpointFocusNodes.isNotEmpty) {
-            FocusScope.of(context).requestFocus(checkpointFocusNodes.last);
-          }
-        });
-      }
-    });
-  }
-
   void removeCheckpoint(int index) {
     if (index == -999) {
       setState(() {});
@@ -478,7 +349,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     }
     setState(() {
       checkpoints.removeAt(index);
-      checkpointFocusNodes.removeAt(index).dispose();
     });
   }
 
@@ -497,26 +367,274 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     final savedTask = await context.read<TaskProvider>().addTask(newTask);
     if (!mounted) return;
     Navigator.pop(context);
-    TaskDetailPage.show(context, savedTask);
+    TaskDetailPage.show(context, savedTask, initialChildSize: 1.0);
   }
 
-  void cancelFullScreen() {
-    Navigator.pop(context);
-    AddTaskBottomSheet.show(
-      context: context,
-      initTask: _buildTaskFromForm(
-        taskName: textController.text.trim(),
-        checklistProvider: context.read<ChecklistProvider>(),
-      ),
-      parentTask: parentTask,
-    );
-  }
+  // @override
+  // Widget build(BuildContext context) => AddTaskStateScope(
+  //   state: this,
+  //   child: const AddTaskStandardContent(),
+  // );
 
   @override
-  Widget build(BuildContext context) => AddTaskStateScope(
-    state: this,
-    child: isFullScreen
-        ? const AddTaskFullScreenContent()
-        : const AddTaskStandardContent(),
-  );
+  Widget build(BuildContext context) {
+    final ColorTheme colorTheme = context.theme;
+
+    double totalDragY = 0;
+
+    return GestureDetector(
+      onVerticalDragUpdate: (details) {
+        totalDragY += details.primaryDelta ?? 0;
+      },
+      onVerticalDragEnd: (details) {
+        if (totalDragY < -40 || (details.primaryVelocity ?? 0) < -300) {
+          triggerExtendedDetail();
+        }
+        totalDragY = 0;
+      },
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.48,
+        ),
+        padding: const EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: 16,
+        ),
+        decoration: BoxDecoration(
+          color: colorTheme.cardBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: textController,
+                autofocus: !hasInitPreset,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: colorTheme.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  hintText: '准备做点什么？',
+                  errorText: hasError ? '请输入任务名称！' : null,
+                  errorStyle: TextStyle(color: colorTheme.error),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                ),
+                onSubmitted: (value) => addTask(context),
+                onChanged: (value) {
+                  if (hasError && value.isNotEmpty) {
+                      setState(() {
+                        hasError = false;
+                      });
+                  }
+                },
+              ),
+              TextField(
+                controller: descController,
+                maxLines: null,
+                style: TextStyle(fontSize: 14, color: colorTheme.textSecondary),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 4),
+                ),
+              ),
+              const SizedBox(height: 8),
+              AttributeChips(tags: tags, onDelete: (tag) {
+                setState(() {
+                  tags.remove(tag);
+                });
+              }),
+              if (checkpoints.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '检查点',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: colorTheme.textPrimary,
+                  ),
+                ),
+                CheckpointListView(
+                  checkpoints: checkpoints,
+                  setCheckpoint: setCheckpoint,
+                  onRemove: removeCheckpoint,
+                ),
+              ],
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              minimumSize: Size.zero,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            icon: Icon(
+                              Icons.calendar_today,
+                              size: 18,
+                              color: dateTimePickerValue.selectedDate != null
+                                  ? colorTheme.primary
+                                  : colorTheme.unselectedLabelColor,
+                            ),
+                            label: Text(
+                              getDateDisplayText(),
+                              style: TextStyle(
+                                color: dateTimePickerValue.selectedDate != null
+                                    ? colorTheme.primary
+                                    : colorTheme.unselectedLabelColor,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            onPressed: () => showDateTimePicker(context),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.label_outline,
+                              size: 20,
+                              color: tags.isNotEmpty
+                                  ? colorTheme.primary
+                                  : colorTheme.unselectedLabelColor,
+                            ),
+                            onPressed: editTags,
+                          ),
+                          if (parentTask == null)
+                            Consumer<ChecklistProvider>(
+                              builder: (context, provider, child) =>
+                                  PopupMenuButton<ChecklistVO>(
+                                    initialValue: selectedChecklist,
+                                    onSelected: (val) {
+                                      setState(() {
+                                        selectedChecklist = val;
+                                      });
+                                    },
+                                    itemBuilder: (context) => provider
+                                        .allCheckLists
+                                        .map(
+                                          (checklist) =>
+                                              PopupMenuItem<ChecklistVO>(
+                                                value: checklist,
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons.folder,
+                                                      color: checklist.color,
+                                                      size: 18,
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Text(checklist.name),
+                                                  ],
+                                                ),
+                                              ),
+                                        )
+                                        .toList(),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8.0,
+                                        vertical: 8.0,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.folder_open,
+                                            size: 20,
+                                            color: selectedChecklist != null
+                                                ? colorTheme.primary
+                                                : context
+                                                      .theme
+                                                      .unselectedLabelColor,
+                                          ),
+                                          if (selectedChecklist != null) ...[
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              selectedChecklist!.name,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: colorTheme.primary,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                            ),
+                          PopupMenuButton<TaskPriority>(
+                            initialValue: priority,
+                            onSelected: (val) {
+                              setState(() {
+                                priority = val;
+                              });
+                            },
+                            itemBuilder: (context) => const [
+                              PopupMenuItem(
+                                value: TaskPriority.high,
+                                child: Text('🔴 高优先级'),
+                              ),
+                              PopupMenuItem(
+                                value: TaskPriority.medium,
+                                child: Text('🟠 中优先级'),
+                              ),
+                              PopupMenuItem(
+                                value: TaskPriority.low,
+                                child: Text('🔵 低优先级'),
+                              ),
+                              PopupMenuItem(
+                                value: TaskPriority.none,
+                                child: Text('⚪ 无优先级'),
+                              ),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8.0,
+                                vertical: 8.0,
+                              ),
+                              child: Icon(
+                                Icons.flag,
+                                size: 20,
+                                color: priority.color,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.open_in_full,
+                              size: 20,
+                              color: colorTheme.unselectedLabelColor,
+                            ),
+                            tooltip: '全屏编辑',
+                            onPressed: triggerExtendedDetail,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: Icon(Icons.send, color: colorTheme.primary, size: 20),
+                    onPressed: () => addTask(context),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

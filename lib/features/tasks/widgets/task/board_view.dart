@@ -13,6 +13,7 @@ class KanbanView extends StatefulWidget {
     required this.currentChecklist,
     super.key,
   });
+
   final List<TaskColumnGroup> groups;
   final ChecklistVO currentChecklist;
 
@@ -20,7 +21,8 @@ class KanbanView extends StatefulWidget {
   State<KanbanView> createState() => _KanbanViewState();
 }
 
-class _KanbanViewState extends State<KanbanView> with SingleTickerProviderStateMixin {
+class _KanbanViewState extends State<KanbanView>
+    with SingleTickerProviderStateMixin {
   final PageController _controller = PageController();
   late TabController _tabController;
   int _page = 0;
@@ -48,10 +50,7 @@ class _KanbanViewState extends State<KanbanView> with SingleTickerProviderStateM
     if (oldWidget.groups.length != widget.groups.length) {
       final oldPage = _page;
       final hasGroups = widget.groups.isNotEmpty;
-      _page = _page.clamp(
-        0,
-        hasGroups ? widget.groups.length - 1 : 0,
-      );
+      _page = _page.clamp(0, hasGroups ? widget.groups.length - 1 : 0);
       final newLength = hasGroups ? widget.groups.length : 1;
       _tabController.dispose();
       _tabController = TabController(
@@ -120,9 +119,10 @@ class _KanbanViewState extends State<KanbanView> with SingleTickerProviderStateM
               fontWeight: FontWeight.normal,
             ),
             tabs: widget.groups
-                .map((group) => Tab(
-                      text: '${group.title} (${group.tasks.length})',
-                    ))
+                .map(
+                  (group) =>
+                      Tab(text: '${group.title} (${group.tasks.length})'),
+                )
                 .toList(),
             onTap: (index) {
               _controller.animateToPage(

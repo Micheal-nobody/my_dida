@@ -12,6 +12,7 @@ class CheckpointItemWidget extends StatefulWidget {
     this.onToggle,
     this.onRename,
     this.onDelete,
+    this.onSubmitted,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class CheckpointItemWidget extends StatefulWidget {
   final ValueChanged<bool>? onToggle;
   final ValueChanged<String>? onRename;
   final VoidCallback? onDelete;
+  final VoidCallback? onSubmitted;
 
   @override
   State<CheckpointItemWidget> createState() => _CheckpointItemWidgetState();
@@ -36,6 +38,14 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.checkpoint.name);
+    if (widget.checkpoint.name.isEmpty) {
+      _isEditing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _focusNode.requestFocus();
+        }
+      });
+    }
     _focusNode.addListener(() {
       if (!_focusNode.hasFocus && _isEditing) {
         _flushRename();
@@ -112,9 +122,13 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
+                  hintText: '步骤内容',
                 ),
                 onSubmitted: (value) async {
                   await _flushRename();
+                  if (value.trim().isNotEmpty && widget.onSubmitted != null) {
+                    widget.onSubmitted!();
+                  }
                 },
                 onChanged: (_) {
                   _scheduleRename();
@@ -131,9 +145,11 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                   _focusNode.requestFocus();
                 },
                 child: Text(
-                  checkpoint.name,
+                  checkpoint.name.isEmpty ? '步骤内容' : checkpoint.name,
                   style: TextStyle(
-                    color: checkpoint.isDone ? Colors.black38 : null,
+                    color: checkpoint.isDone
+                        ? Colors.black38
+                        : (checkpoint.name.isEmpty ? Colors.grey : null),
                   ),
                 ),
               ),

@@ -4,7 +4,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/router/go_router.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
-import 'package:my_dida/features/tasks/widgets/task_remind_dialog.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_remind_dialog.dart';
 
 class ActiveReminderMessageService {
   ActiveReminderMessageService({ActiveReminderManager? reminderManager})
