@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/widgets/habit_day_summary_section.dart';
@@ -44,17 +43,18 @@ class _HabitDataSummaryPageState extends State<HabitDataSummaryPage>
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('打卡数据统计'),
-        backgroundColor: colorTheme.primary,
-        foregroundColor: colorTheme.textOnPrimary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: colorTheme.textOnPrimary,
-          unselectedLabelColor: colorTheme.textOnPrimary.withValues(alpha: 0.7),
-          indicatorColor: colorTheme.textOnPrimary,
+          labelColor: Theme.of(context).colorScheme.onPrimary,
+          unselectedLabelColor: Theme.of(
+            context,
+          ).colorScheme.onPrimary.withValues(alpha: 0.7),
+          indicatorColor: Theme.of(context).colorScheme.onPrimary,
           tabs: const [
             Tab(text: '日汇总'),
             Tab(text: '周汇总'),

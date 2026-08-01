@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 
 class DrawerFooterSection extends StatelessWidget {
@@ -9,16 +8,16 @@ class DrawerFooterSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
-
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Dimensions.paddingM,
         vertical: Dimensions.paddingS,
       ),
       decoration: BoxDecoration(
-        color: colorTheme.background,
-        border: Border(top: BorderSide(color: colorTheme.border)),
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -37,14 +36,17 @@ class DrawerFooterSection extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.add, color: colorTheme.textPrimary),
+                        Icon(
+                          Icons.add,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                         const SizedBox(width: Dimensions.paddingM),
                         Text(
                           '添加清单',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: colorTheme.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ],
@@ -58,7 +60,7 @@ class DrawerFooterSection extends StatelessWidget {
               child: IconButton(
                 icon: Icon(
                   Icons.settings_outlined,
-                  color: colorTheme.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 splashRadius: Dimensions.iconL,
                 onPressed: () {

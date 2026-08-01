@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class DrawerHeaderSection extends StatelessWidget {
   const DrawerHeaderSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
-
     return InkWell(
       onTap: () {
         Navigator.of(context).pop();
@@ -23,8 +20,12 @@ class DrawerHeaderSection extends StatelessWidget {
           Dimensions.paddingM,
         ),
         decoration: BoxDecoration(
-          color: colorTheme.background,
-          border: Border(bottom: BorderSide(color: colorTheme.border)),
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+            bottom: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
         ),
         child: Row(
           children: [
@@ -41,7 +42,7 @@ class DrawerHeaderSection extends StatelessWidget {
                   child: Icon(
                     Icons.account_circle_rounded,
                     size: Dimensions.iconXL,
-                    color: colorTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -59,7 +60,7 @@ class DrawerHeaderSection extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
-                      color: colorTheme.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -69,13 +70,16 @@ class DrawerHeaderSection extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colorTheme.textSecondary),
+            Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
       ),

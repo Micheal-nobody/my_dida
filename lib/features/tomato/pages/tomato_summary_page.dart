@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/widgets/tomato_charts.dart';
@@ -36,23 +36,22 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TomatoProvider>();
-    final colorTheme = context.theme;
 
     return Scaffold(
-      backgroundColor: colorTheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
       appBar: AppBar(
         title: const Text(
           '专注数据统计',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: colorTheme.background,
-        foregroundColor: colorTheme.textPrimary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: colorTheme.primary,
-          unselectedLabelColor: colorTheme.textSecondary,
-          indicatorColor: colorTheme.primary,
+          labelColor: Theme.of(context).colorScheme.primary,
+          unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          indicatorColor: Theme.of(context).colorScheme.primary,
           tabs: const [
             Tab(text: '本日'),
             Tab(text: '本周'),
@@ -195,7 +194,6 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
     required int totalMinutes,
     required List<Widget> children,
   }) {
-    final colorTheme = context.theme;
     final totalCount = records.length;
     final double completionRate = totalCount == 0
         ? 0.0
@@ -212,7 +210,7 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
                 title: '完成番茄',
                 val: '$completedCount',
                 unit: '个',
-                color: colorTheme.error,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
             const SizedBox(width: 12),
@@ -221,7 +219,7 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
                 title: '专注时长',
                 val: '$totalMinutes',
                 unit: '分钟',
-                color: colorTheme.warning,
+                color: context.semanticColors.warning,
               ),
             ),
             const SizedBox(width: 12),
@@ -230,7 +228,7 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
                 title: '番茄完成率',
                 val: (completionRate * 100).toStringAsFixed(0),
                 unit: '%',
-                color: colorTheme.success,
+                color: context.semanticColors.success,
               ),
             ),
           ],
@@ -248,11 +246,13 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
         // 历史明细记录
         Container(
           decoration: BoxDecoration(
-            color: colorTheme.cardBackground,
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: colorTheme.textPrimary.withValues(alpha: 0.04),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.04),
                 blurRadius: 6,
                 offset: const Offset(0, 2),
               ),
@@ -275,7 +275,9 @@ class _TomatoSummaryPageState extends State<TomatoSummaryPage>
                   child: Center(
                     child: Text(
                       '暂无历史专注记录',
-                      style: TextStyle(color: colorTheme.textSecondary),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 )

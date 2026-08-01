@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
+import 'package:my_dida/core/themes/app_color_palette.dart';
+import 'package:my_dida/core/themes/app_theme.dart' as app_theme;
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -58,13 +59,15 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          Provider<ColorTheme>.value(value: OrangeColorTheme()),
           ChangeNotifierProvider<TaskProvider>.value(value: fakeTaskProvider),
           ChangeNotifierProvider<SidebarConfigProvider>.value(
             value: fakeSidebarProvider,
           ),
         ],
-        child: const MaterialApp(home: FourQuadrantsPage()),
+        child: MaterialApp(
+          theme: app_theme.AppTheme.light(AppColorPalette.orange),
+          home: const FourQuadrantsPage(),
+        ),
       ),
     );
 

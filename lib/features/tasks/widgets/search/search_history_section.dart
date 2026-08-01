@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class SearchHistorySection extends StatelessWidget {
   const SearchHistorySection({
@@ -17,13 +16,14 @@ class SearchHistorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
-
     if (history.isEmpty) {
       return Center(
         child: Text(
           '输入关键字搜索任务',
-          style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 14,
+          ),
         ),
       );
     }
@@ -36,20 +36,30 @@ class SearchHistorySection extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: colorTheme.textSecondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 8),
         ...history.map(
           (item) => ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.history, color: colorTheme.textDisabled),
+            leading: Icon(
+              Icons.history,
+              color: Theme.of(context).disabledColor,
+            ),
             title: Text(
               item,
-              style: TextStyle(color: colorTheme.textPrimary, fontSize: 15),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 15,
+              ),
             ),
             trailing: IconButton(
-              icon: Icon(Icons.close, color: colorTheme.textDisabled, size: 18),
+              icon: Icon(
+                Icons.close,
+                color: Theme.of(context).disabledColor,
+                size: 18,
+              ),
               onPressed: () => onHistoryItemRemoved(item),
             ),
             onTap: () => onHistoryItemTapped(item),

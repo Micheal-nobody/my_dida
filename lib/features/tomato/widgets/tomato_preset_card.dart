@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:provider/provider.dart';
@@ -25,7 +25,6 @@ class TomatoPresetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     final provider = context.watch<TomatoProvider>();
     final isCurrentActive = provider.activeCustomTomato?.id == tomato.id;
     final isRunningThis =
@@ -34,7 +33,7 @@ class TomatoPresetCard extends StatelessWidget {
     return GestureDetector(
       onLongPress: onLongPress,
       child: Card(
-        color: colorTheme.cardBackground,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
         elevation: 0.5,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.only(bottom: 12.0),
@@ -47,12 +46,12 @@ class TomatoPresetCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: colorTheme.success.withValues(alpha: 0.1),
+                  color: context.semanticColors.success.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.sentiment_satisfied_alt_rounded,
-                  color: colorTheme.success,
+                  color: context.semanticColors.success,
                   size: 28,
                 ),
               ),
@@ -67,7 +66,7 @@ class TomatoPresetCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: colorTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -79,7 +78,9 @@ class TomatoPresetCard extends StatelessWidget {
                           _formatTodayMinutes(todayMins),
                           style: TextStyle(
                             fontSize: 13,
-                            color: colorTheme.textSecondary,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         );
                       },
@@ -113,25 +114,27 @@ class TomatoPresetCard extends StatelessWidget {
                           value: provider.totalDuration > 0
                               ? provider.duration / provider.totalDuration
                               : 1.0,
-                          strokeWidth: 3,
+                          strokeWidth: 4,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            colorTheme.primary,
+                            Theme.of(context).colorScheme.primary,
                           ),
-                          backgroundColor: colorTheme.primary.withValues(
-                            alpha: 0.2,
-                          ),
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.2),
                         ),
                       )
                     : Container(
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: colorTheme.primary.withValues(alpha: 0.1),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.play_arrow_rounded,
-                          color: colorTheme.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           size: 22,
                         ),
                       ),

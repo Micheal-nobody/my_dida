@@ -6,7 +6,6 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown_editor_plus/markdown_editor_plus.dart';
 import 'package:markdown_editor_plus/src/toolbar.dart' as mep;
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/utils/markdown_utils.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
@@ -253,7 +252,10 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
                   ),
                   const Spacer(),
                   IconButton(
-                    icon: Icon(Icons.check, color: context.theme.iconColor),
+                    icon: Icon(
+                      Icons.check,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     tooltip: '保存',
                     onPressed: _commit,
                   ),

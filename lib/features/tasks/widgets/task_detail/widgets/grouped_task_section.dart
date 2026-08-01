@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -29,7 +29,6 @@ class GroupedTaskSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
-    final colorTheme = context.theme;
     final messageService = getIt<AppMessageService>();
     final isTrashList = currentChecklist.isTrash;
 
@@ -37,14 +36,16 @@ class GroupedTaskSection extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colorTheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          backgroundColor: colorTheme.surface,
-          collapsedBackgroundColor: colorTheme.surface,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+          collapsedBackgroundColor: Theme.of(
+            context,
+          ).colorScheme.surfaceContainer,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
@@ -87,21 +88,21 @@ class GroupedTaskSection extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.only(left: Dimensions.paddingL),
                     color: isTrashList
-                        ? colorTheme.iconColor
-                        : colorTheme.success,
+                        ? Theme.of(context).colorScheme.primary
+                        : context.semanticColors.success,
                     child: Icon(
                       isTrashList ? Icons.settings_backup_restore : Icons.check,
-                      color: colorTheme.iconOnPrimary,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       size: 28,
                     ),
                   ),
                   secondaryBackground: Container(
                     alignment: Alignment.centerRight,
-                    color: colorTheme.error,
+                    color: Theme.of(context).colorScheme.error,
                     padding: const EdgeInsets.only(right: Dimensions.paddingL),
                     child: Icon(
                       Icons.delete,
-                      color: colorTheme.iconOnPrimary,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       size: 28,
                     ),
                   ),

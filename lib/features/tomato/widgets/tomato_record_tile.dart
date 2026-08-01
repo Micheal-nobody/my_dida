@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 
 class TomatoRecordTile extends StatelessWidget {
@@ -15,7 +15,6 @@ class TomatoRecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     final dateStr = DateFormat('MM-dd HH:mm').format(record.startTime);
     final taskName = record.taskName ?? '无关联任务';
     final checklistName = record.categoryName ?? '默认收集箱';
@@ -24,8 +23,8 @@ class TomatoRecordTile extends StatelessWidget {
       leading: Icon(
         record.isCompleted ? Icons.check_circle : Icons.cancel,
         color: record.isCompleted
-            ? colorTheme.success
-            : colorTheme.textSecondary,
+            ? context.semanticColors.success
+            : Theme.of(context).colorScheme.onSurfaceVariant,
         size: 20,
       ),
       title: Text(
@@ -34,8 +33,8 @@ class TomatoRecordTile extends StatelessWidget {
           fontSize: 14,
           fontWeight: FontWeight.bold,
           color: record.isCompleted
-              ? colorTheme.textPrimary
-              : colorTheme.textSecondary,
+              ? Theme.of(context).colorScheme.onSurface
+              : Theme.of(context).colorScheme.onSurfaceVariant,
           decoration: record.isCompleted ? null : TextDecoration.lineThrough,
         ),
       ),
@@ -45,12 +44,18 @@ class TomatoRecordTile extends StatelessWidget {
           children: [
             Text(
               checklistName,
-              style: TextStyle(fontSize: 11, color: colorTheme.primary),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
             const SizedBox(width: 8),
             Text(
               dateStr,
-              style: TextStyle(fontSize: 11, color: colorTheme.textSecondary),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -64,8 +69,8 @@ class TomatoRecordTile extends StatelessWidget {
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: record.isCompleted
-                  ? colorTheme.textPrimary
-                  : colorTheme.textSecondary,
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 4),
@@ -73,7 +78,7 @@ class TomatoRecordTile extends StatelessWidget {
             icon: Icon(
               Icons.delete_outline,
               size: 18,
-              color: colorTheme.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             onPressed: onDeleteTap,
           ),

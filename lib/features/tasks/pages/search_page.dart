@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
@@ -173,11 +172,8 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final query = _searchController.text;
     final showHistory = query.isEmpty;
-
-    final colorTheme = context.theme;
-
     return Scaffold(
-      backgroundColor: colorTheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -192,7 +188,11 @@ class _SearchPageState extends State<SearchPage> {
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingS),
           child: Row(
             children: [
-              Icon(Icons.search, color: colorTheme.textSecondary, size: 20),
+              Icon(
+                Icons.search,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 20,
+              ),
               const SizedBox(width: Dimensions.paddingS),
               Expanded(
                 child: TextField(
@@ -203,7 +203,7 @@ class _SearchPageState extends State<SearchPage> {
                   decoration: InputDecoration(
                     hintText: '搜索任务、步骤、备注',
                     hintStyle: TextStyle(
-                      color: colorTheme.textDisabled,
+                      color: Theme.of(context).disabledColor,
                       fontSize: 15,
                     ),
                     border: InputBorder.none,
@@ -222,7 +222,7 @@ class _SearchPageState extends State<SearchPage> {
                   },
                   child: Icon(
                     Icons.close,
-                    color: colorTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 20,
                   ),
                 ),
@@ -255,7 +255,10 @@ class _SearchPageState extends State<SearchPage> {
               _applyFilter();
             },
           ),
-          Divider(height: 1, color: colorTheme.border),
+          Divider(
+            height: 1,
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
 
           // 主体展示区
           Expanded(
@@ -278,8 +281,6 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildSearchResultsSection(BuildContext context) {
-    final colorTheme = context.theme;
-
     if (_isSearching) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -289,11 +290,18 @@ class _SearchPageState extends State<SearchPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 64, color: colorTheme.textDisabled),
+            Icon(
+              Icons.search_off,
+              size: 64,
+              color: Theme.of(context).disabledColor,
+            ),
             const SizedBox(height: Dimensions.paddingM),
             Text(
               '未找到相关任务',
-              style: TextStyle(color: colorTheme.textSecondary, fontSize: 16),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 16,
+              ),
             ),
           ],
         ),
@@ -308,8 +316,6 @@ class _SearchPageState extends State<SearchPage> {
       padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingS),
       itemCount: _searchResults.length,
       itemBuilder: (context, index) {
-        final colorTheme = context.theme;
-
         final task = _searchResults[index];
         final priorityColor = task.priority.color;
         final dateStr = _getDateString(task.scheduleAnchor);
@@ -388,8 +394,12 @@ class _SearchPageState extends State<SearchPage> {
                                         ? TextDecoration.lineThrough
                                         : TextDecoration.none,
                                     color: task.isDone
-                                        ? colorTheme.textSecondary
-                                        : colorTheme.textPrimary,
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                   ),
                                 ),
                               ),
@@ -407,7 +417,7 @@ class _SearchPageState extends State<SearchPage> {
                                   Icon(
                                     Icons.notes,
                                     size: 14,
-                                    color: colorTheme.textDisabled,
+                                    color: Theme.of(context).disabledColor,
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
@@ -416,7 +426,9 @@ class _SearchPageState extends State<SearchPage> {
                                       highlight: query,
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: colorTheme.textSecondary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
@@ -441,7 +453,7 @@ class _SearchPageState extends State<SearchPage> {
                                           ? Icons.check_box
                                           : Icons.check_box_outline_blank,
                                       size: 14,
-                                      color: colorTheme.textDisabled,
+                                      color: Theme.of(context).disabledColor,
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
@@ -450,7 +462,9 @@ class _SearchPageState extends State<SearchPage> {
                                         highlight: query,
                                         style: TextStyle(
                                           fontSize: 13,
-                                          color: colorTheme.textSecondary,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           decoration: cp.isDone
                                               ? TextDecoration.lineThrough
                                               : TextDecoration.none,

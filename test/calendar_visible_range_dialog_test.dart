@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
+import 'package:my_dida/core/themes/app_color_palette.dart';
+import 'package:my_dida/core/themes/app_theme.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_visible_range_dialog.dart';
@@ -76,7 +77,6 @@ void main() {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
-            Provider<ColorTheme>.value(value: BlueColorTheme()),
             ChangeNotifierProvider<ChecklistProvider>.value(
               value: fakeChecklistProvider,
             ),
@@ -84,8 +84,9 @@ void main() {
               value: fakeCalendarProvider,
             ),
           ],
-          child: const MaterialApp(
-            home: Scaffold(body: CalendarVisibleRangeDialog()),
+          child: MaterialApp(
+            theme: AppTheme.light(AppColorPalette.blue),
+            home: const Scaffold(body: CalendarVisibleRangeDialog()),
           ),
         ),
       );

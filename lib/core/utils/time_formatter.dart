@@ -108,7 +108,7 @@ class TimeFormatter {
     // 详情页会直接传入 start/end，因此不能把 start 为 null
     // 误判为无排期。
     if (start == null) {
-      if (end == null) return '';
+      if (end == null) return '日期与提醒';
       final buffer = StringBuffer('${end.month}月${end.day}日');
       if (end.hasTime) {
         buffer.write(formatTimeOnly(end));

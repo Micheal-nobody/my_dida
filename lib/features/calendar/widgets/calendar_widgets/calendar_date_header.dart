@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
@@ -24,7 +23,6 @@ class CalendarDateHeader extends StatefulWidget {
 class _CalendarDateHeaderState extends State<CalendarDateHeader> {
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     // 构建日期序列：当前选中 -> 选中+1 -> ... -> 选中+(dateRange-1)
     final List<DateTime> dates = [];
     for (int i = 0; i < widget.dateRange; i++) {
@@ -60,7 +58,9 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
                           ),
                           style: TextStyle(
                             fontSize: 12,
-                            color: colorTheme.textSecondary,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -77,7 +77,7 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: colorTheme.textPrimary,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),
@@ -114,7 +114,7 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
                       weekday,
                       style: TextStyle(
                         fontSize: 12,
-                        color: colorTheme.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -125,7 +125,7 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
                           height: 32,
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? colorTheme.primary
+                                ? Theme.of(context).colorScheme.primary
                                 : Colors.transparent,
                             shape: BoxShape.circle,
                           ),
@@ -136,8 +136,8 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: isSelected
-                                    ? colorTheme.textOnPrimary
-                                    : colorTheme.textPrimary,
+                                    ? Theme.of(context).colorScheme.onPrimary
+                                    : Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),
@@ -151,7 +151,7 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
                               width: 8,
                               height: 8,
                               decoration: BoxDecoration(
-                                color: colorTheme.error,
+                                color: Theme.of(context).colorScheme.error,
                                 shape: BoxShape.circle,
                               ),
                             ),

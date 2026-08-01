@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:provider/provider.dart';
@@ -12,8 +11,6 @@ class SmartListsSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = Provider.of<SidebarConfigProvider>(context);
     final config = provider.config;
-    final colorTheme = context.theme;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('智能清单'),
@@ -80,17 +77,21 @@ class SmartListsSettingsPage extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w500,
                 color: config.showFourQuadrants
-                    ? colorTheme.primary
-                    : colorTheme.textPrimary,
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurface,
               ),
             ),
             trailing: Switch(
               value: config.showFourQuadrants,
-              activeThumbColor: colorTheme.primary,
+              activeThumbColor: Theme.of(context).colorScheme.primary,
               onChanged: provider.updateFourQuadrantsVisibility,
             ),
           ),
-          Divider(height: 1, indent: 16, color: colorTheme.border),
+          Divider(
+            height: 1,
+            indent: 16,
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ],
       ),
     );
@@ -105,8 +106,6 @@ class SmartListsSettingsPage extends StatelessWidget {
     String stateText = '显示';
     if (currentValue == SmartListShowOption.hide) stateText = '隐藏';
     if (currentValue == SmartListShowOption.auto) stateText = '自动';
-
-    final colorTheme = context.theme;
     final isEnabled = currentValue != SmartListShowOption.hide;
 
     return Column(
@@ -116,7 +115,9 @@ class SmartListsSettingsPage extends StatelessWidget {
             title,
             style: TextStyle(
               fontWeight: FontWeight.w500,
-              color: isEnabled ? colorTheme.primary : colorTheme.textPrimary,
+              color: isEnabled
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurface,
             ),
           ),
           trailing: Row(
@@ -126,21 +127,27 @@ class SmartListsSettingsPage extends StatelessWidget {
                 stateText,
                 style: TextStyle(
                   color: isEnabled
-                      ? colorTheme.primary
-                      : colorTheme.textSecondary,
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 16,
                 ),
               ),
               Icon(
                 Icons.chevron_right,
-                color: isEnabled ? colorTheme.primary : colorTheme.textDisabled,
+                color: isEnabled
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).disabledColor,
               ),
             ],
           ),
           onTap: () =>
               _showOptionPicker(context, title, currentValue, onChanged),
         ),
-        Divider(height: 1, indent: 16, color: colorTheme.border),
+        Divider(
+          height: 1,
+          indent: 16,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ],
     );
   }
@@ -154,7 +161,6 @@ class SmartListsSettingsPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) {
-        final colorTheme = context.theme;
         return AlertDialog(
           title: Text('$title 的显示设置'),
           content: RadioGroup<SmartListShowOption>(
@@ -167,17 +173,17 @@ class SmartListsSettingsPage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 RadioListTile<SmartListShowOption>(
-                  activeColor: colorTheme.primary,
+                  activeColor: Theme.of(context).colorScheme.primary,
                   title: const Text('显示'),
                   value: SmartListShowOption.show,
                 ),
                 RadioListTile<SmartListShowOption>(
-                  activeColor: colorTheme.primary,
+                  activeColor: Theme.of(context).colorScheme.primary,
                   title: const Text('隐藏'),
                   value: SmartListShowOption.hide,
                 ),
                 RadioListTile<SmartListShowOption>(
-                  activeColor: colorTheme.primary,
+                  activeColor: Theme.of(context).colorScheme.primary,
                   title: const Text('自动 (有任务时显示)'),
                   value: SmartListShowOption.auto,
                 ),

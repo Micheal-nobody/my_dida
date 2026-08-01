@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 
 class TomatoSettingsDialog extends StatefulWidget {
@@ -137,7 +136,7 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
               '$currentValue $unit',
               style: TextStyle(
                 fontSize: 14,
-                color: context.theme.primary,
+                color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -145,8 +144,10 @@ class _TomatoSettingsDialogState extends State<TomatoSettingsDialog> {
         ),
       ),
       Slider(
-        activeColor: context.theme.primary,
-        inactiveColor: context.theme.primary.withValues(alpha: 0.2),
+        activeColor: Theme.of(context).colorScheme.primary,
+        inactiveColor: Theme.of(
+          context,
+        ).colorScheme.primary.withValues(alpha: 0.2),
         value: currentValue.toDouble(),
         min: min,
         max: max,

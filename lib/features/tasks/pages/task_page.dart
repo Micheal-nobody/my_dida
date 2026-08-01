@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/shell_scaffold_key.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
@@ -29,15 +28,14 @@ class _TaskPageState extends State<TaskPage> {
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final currentChecklist = checklistProvider.currentCheckList;
     final allChecklists = checklistProvider.allCheckLists;
-    final colorTheme = context.theme;
     final taskView = context.watch<TaskProvider>();
 
     return Scaffold(
-      backgroundColor: colorTheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       drawerEnableOpenDragGesture: false,
       endDrawerEnableOpenDragGesture: false,
       appBar: AppBar(
-        backgroundColor: colorTheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         leading: IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () => shellScaffoldKey.currentState?.openDrawer(),
@@ -90,7 +88,10 @@ class _TaskPageState extends State<TaskPage> {
                 value: 'sort_group',
                 child: Row(
                   children: [
-                    Icon(Icons.sort, color: colorTheme.textSecondary),
+                    Icon(
+                      Icons.sort,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 8),
                     const Text('排序与分组'),
                   ],
@@ -100,7 +101,10 @@ class _TaskPageState extends State<TaskPage> {
                 value: 'visible_range',
                 child: Row(
                   children: [
-                    Icon(Icons.visibility, color: colorTheme.textSecondary),
+                    Icon(
+                      Icons.visibility,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 8),
                     const Text('可见范围'),
                   ],
@@ -111,7 +115,10 @@ class _TaskPageState extends State<TaskPage> {
                   value: 'list_settings',
                   child: Row(
                     children: [
-                      Icon(Icons.settings, color: colorTheme.textSecondary),
+                      Icon(
+                        Icons.settings,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 8),
                       const Text('清单设置'),
                     ],
@@ -121,9 +128,17 @@ class _TaskPageState extends State<TaskPage> {
                   value: 'delete_list',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_forever, color: colorTheme.error),
+                      Icon(
+                        Icons.delete_forever,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                       const SizedBox(width: 8),
-                      Text('放入垃圾桶', style: TextStyle(color: colorTheme.error)),
+                      Text(
+                        '放入垃圾桶',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -174,9 +189,9 @@ class _TaskPageState extends State<TaskPage> {
       ),
 
       floatingActionButton: FloatingActionButton(
-        backgroundColor: colorTheme.primaryBackground,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         shape: const CircleBorder(),
-        child: Icon(Icons.add, color: colorTheme.iconOnPrimary),
+        child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
         onPressed: () {
           AddTaskBottomSheet.show(context: context);
         },

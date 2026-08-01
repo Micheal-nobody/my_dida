@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
@@ -148,7 +147,6 @@ class _VirtualizedCalendarTimeAreaState
     );
     final tasksForDates = calendarProvider.tasksForDates;
     final habitsForDates = calendarProvider.habitsForDates;
-    final colorTheme = context.theme;
 
     return Selector<TaskProvider, List<Task>>(
       selector: (_, taskProvider) => taskProvider.tasks,
@@ -219,7 +217,9 @@ class _VirtualizedCalendarTimeAreaState
                 height: widget.timeAreaHeight,
                 decoration: BoxDecoration(
                   color: candidateData.isNotEmpty
-                      ? colorTheme.primary.withValues(alpha: 0.1)
+                      ? Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.1)
                       : null,
                 ),
                 child: Stack(
@@ -243,7 +243,7 @@ class _VirtualizedCalendarTimeAreaState
                         child: IgnorePointer(
                           child: Container(
                             height: 2,
-                            color: colorTheme.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -322,10 +322,14 @@ class _VirtualizedCalendarTimeAreaState
           decoration: BoxDecoration(
             border: Border(
               right: BorderSide(
-                color: context.theme.border.withValues(alpha: 0.5),
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
               bottom: BorderSide(
-                color: context.theme.border.withValues(alpha: 0.5),
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
             ),
           ),

@@ -14,7 +14,9 @@ void main() {
       final source = File(path).readAsStringSync();
       expect(
         source,
-        isNot(contains('backgroundColor: colorTheme.background')),
+        isNot(
+          contains('backgroundColor: Theme.of(context).colorScheme.surface'),
+        ),
         reason: '$path 应由 Material 主题控制 Scaffold 背景',
       );
     }

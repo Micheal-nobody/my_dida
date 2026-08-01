@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class TimeAxisGrid extends StatelessWidget {
   const TimeAxisGrid({
@@ -17,7 +16,6 @@ class TimeAxisGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Column(
       children: List.generate(
         hourCount,
@@ -26,7 +24,11 @@ class TimeAxisGrid extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: lineColor ?? colorTheme.divider.withValues(alpha: 0.2),
+                color:
+                    lineColor ??
+                    Theme.of(
+                      context,
+                    ).colorScheme.outline.withValues(alpha: 0.2),
                 width: lineWidth,
               ),
             ),

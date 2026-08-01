@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class TimeAxisColumn extends StatelessWidget {
   const TimeAxisColumn({
@@ -29,8 +28,8 @@ class TimeAxisColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
-    final activeHighlightColor = highlightColor ?? colorTheme.primary;
+    final activeHighlightColor =
+        highlightColor ?? Theme.of(context).colorScheme.primary;
     final hours = List<int>.generate(hourCount, (index) => index);
     final labels = hours.map((h) => h.toString().padLeft(2, '0')).toList();
     final totalHeight = hourHeight * hours.length;
@@ -75,7 +74,9 @@ class TimeAxisColumn extends StatelessWidget {
                         labelStyle ??
                         TextStyle(
                           fontSize: 14,
-                          color: labelColor ?? colorTheme.textSecondary,
+                          color:
+                              labelColor ??
+                              Theme.of(context).colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.normal,
                         ),
                   ),
@@ -112,7 +113,7 @@ class TimeAxisColumn extends StatelessWidget {
                   child: Text(
                     _formatPreviewTime(previewTime!),
                     style: TextStyle(
-                      color: colorTheme.textOnPrimary,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),

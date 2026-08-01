@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/widgets/add_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
@@ -19,12 +18,11 @@ class HabitsPage extends StatefulWidget {
 class _HabitsPageState extends State<HabitsPage> {
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Scaffold(
-      backgroundColor: colorTheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: colorTheme.primary,
-        foregroundColor: colorTheme.textOnPrimary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         title: const Text('习惯'),
         actions: [
           IconButton(
@@ -54,14 +52,14 @@ class _HabitsPageState extends State<HabitsPage> {
                   Icon(
                     Icons.star_outline,
                     size: 80,
-                    color: colorTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(height: 16),
                   Text(
                     '还没有创建任何习惯',
                     style: TextStyle(
                       fontSize: 18,
-                      color: colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -69,7 +67,7 @@ class _HabitsPageState extends State<HabitsPage> {
                     '点击右下角的 + 按钮创建第一个习惯吧！',
                     style: TextStyle(
                       fontSize: 14,
-                      color: colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -121,8 +119,8 @@ class _HabitsPageState extends State<HabitsPage> {
         onPressed: () {
           AddHabitDialog.show(context);
         },
-        backgroundColor: colorTheme.primary,
-        child: Icon(Icons.add, color: colorTheme.textOnPrimary),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
       ),
     );
   }

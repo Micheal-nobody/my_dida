@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
@@ -28,9 +27,6 @@ class TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-
-    final colorTheme = context.theme;
-
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 10),
       elevation: 0,
@@ -57,7 +53,7 @@ class TaskCard extends StatelessWidget {
                   child: Checkbox(
                     value: task.isDone,
                     onChanged: onToggleDone,
-                    activeColor: colorTheme.selectedColor,
+                    activeColor: Theme.of(context).colorScheme.primary,
                     side: BorderSide(color: task.priority.color, width: 2),
                   ),
                 ),
@@ -85,14 +81,18 @@ class TaskCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: colorTheme.cardTagBackground,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             tag,
                             style: TextStyle(
                               fontSize: 10,
-                              color: colorTheme.cardTagLabel,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -114,7 +114,7 @@ class TaskCard extends StatelessWidget {
                                 now: now,
                               ),
                               style: TextStyle(
-                                color: colorTheme.primary,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 12,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -124,7 +124,7 @@ class TaskCard extends StatelessWidget {
                               Icon(
                                 Icons.repeat_rounded,
                                 size: 14,
-                                color: colorTheme.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ],
                           ],

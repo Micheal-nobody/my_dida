@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/shared/widgets/datetime/calendar_grid.dart';
@@ -115,9 +114,6 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     ];
 
     final List<int> tempSelected = List.from(currentOffsets);
-
-    final colorTheme = context.theme;
-
     return showDialog<List<int>>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -132,7 +128,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 return CheckboxListTile(
                   title: Text(opt['label']),
                   value: isChecked,
-                  activeColor: colorTheme.primary,
+                  activeColor: Theme.of(context).colorScheme.primary,
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (checked) {
                     setDialogState(() {
@@ -161,7 +157,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
               },
               child: Text(
                 '确定',
-                style: TextStyle(color: colorTheme.dialogConfirm),
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
               ),
             ),
           ],
@@ -181,9 +177,6 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     final bool isRepeatSelected = !displayRRule.isNone;
     final bool isReminderSelected =
         _value.notificationEnabled && _value.reminderOffsets.isNotEmpty;
-
-    final colorTheme = context.theme;
-
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -206,9 +199,11 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isSelected
-                      ? colorTheme.selectedColor
+                      ? Theme.of(context).colorScheme.primary
                       : (isToday
-                            ? colorTheme.selectedColor.withValues(alpha: 0.6)
+                            ? Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.6)
                             : Colors.transparent),
                 ),
                 child: Center(
@@ -216,8 +211,8 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                     dayDate.day.toString(),
                     style: TextStyle(
                       color: (isSelected || isToday)
-                          ? colorTheme.textOnPrimary
-                          : colorTheme.textPrimary,
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurface,
                       fontWeight: (isSelected || isToday)
                           ? FontWeight.bold
                           : FontWeight.normal,
@@ -233,7 +228,9 @@ class _CalendarWidgetState extends State<CalendarWidget> {
             value: isTimeSelected
                 ? '${_value.selectedTime!.hour.toString().padLeft(2, '0')}:${_value.selectedTime!.minute.toString().padLeft(2, '0')}'
                 : '无',
-            valueColor: isTimeSelected ? colorTheme.selectedColor : null,
+            valueColor: isTimeSelected
+                ? Theme.of(context).colorScheme.primary
+                : null,
             isSelected: isTimeSelected,
             onTap: () async {
               final pickedTime = await CustomTimePicker.show(
@@ -265,7 +262,9 @@ class _CalendarWidgetState extends State<CalendarWidget> {
             value: isReminderSelected
                 ? _value.reminderOffsets.map(_getReminderOptionLabel).join(', ')
                 : '无',
-            valueColor: isReminderSelected ? colorTheme.selectedColor : null,
+            valueColor: isReminderSelected
+                ? Theme.of(context).colorScheme.primary
+                : null,
             isSelected: isReminderSelected,
             onTap: () async {
               final selected = await _showMultiReminderDialog(
@@ -286,7 +285,9 @@ class _CalendarWidgetState extends State<CalendarWidget> {
             icon: Icons.repeat,
             label: '重复',
             value: displayRRule.toReadableString(_value.selectedDate),
-            valueColor: isRepeatSelected ? colorTheme.selectedColor : null,
+            valueColor: isRepeatSelected
+                ? Theme.of(context).colorScheme.primary
+                : null,
             isSelected: isRepeatSelected,
             onTap: () async {
               final repeat = await CustomRepeatPicker.show(

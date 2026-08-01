@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
@@ -145,7 +144,6 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
   @override
   Widget build(BuildContext context) {
     final calendarProvider = context.watch<CalendarPageProvider>();
-    final colorTheme = context.theme;
     final visibleDates = calendarProvider.visibleDates;
     final habitsForDates = calendarProvider.habitsForDates;
     final allDayTasksForDates = calendarProvider.allDayTasksForDates;
@@ -234,13 +232,16 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                   height: dynamicHeight,
                   decoration: BoxDecoration(
                     color: candidateData.isNotEmpty
-                        ? colorTheme.primary.withValues(alpha: 0.1)
+                        ? Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.1)
                         : Colors.transparent,
                     border: Border(
                       bottom: BorderSide(
                         color: candidateData.isNotEmpty
-                            ? colorTheme.primary
-                            : colorTheme.border.withValues(alpha: 0.3),
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outlineVariant
+                                  .withValues(alpha: 0.3),
                         width: candidateData.isNotEmpty ? 2.0 : 1.0,
                       ),
                     ),

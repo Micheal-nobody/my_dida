@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/checklist_organization_dialog.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
@@ -20,8 +19,6 @@ class SettingsPage extends StatelessWidget {
     final configProvider = Provider.of<SidebarConfigProvider>(context);
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final config = configProvider.config;
-
-    final colorTheme = context.theme;
 
     return Scaffold(
       appBar: AppBar(
@@ -44,12 +41,17 @@ class SettingsPage extends StatelessWidget {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(color: colorTheme.border),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: Colors.grey.shade200,
-                child: Icon(Icons.person, color: colorTheme.textSecondary),
+                child: Icon(
+                  Icons.person,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               title: const Text(
                 'Michel-nobody',
@@ -74,7 +76,9 @@ class SettingsPage extends StatelessWidget {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(color: colorTheme.border),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Column(
               children: [
@@ -90,21 +94,31 @@ class SettingsPage extends StatelessWidget {
                             : config.theme == AppTheme.dark
                             ? '深色'
                             : '自动',
-                        style: TextStyle(color: colorTheme.selectedColor),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                       const Icon(Icons.chevron_right),
                     ],
                   ),
                   onTap: () => showThemeDialog(context, configProvider),
                 ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 50,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 ListTile(
                   leading: const Icon(Icons.menu_open),
                   title: const Text('侧边栏'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/settings/sidebar'),
                 ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 50,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 ListTile(
                   leading: const Icon(Icons.volume_up_outlined),
                   title: const Text('声音与振动'),
@@ -115,7 +129,11 @@ class SettingsPage extends StatelessWidget {
                     ).showSnackBar(const SnackBar(content: Text('声音与振动设置开发中')));
                   },
                 ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 50,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 ListTile(
                   leading: const Icon(Icons.language),
                   title: const Text('语言'),
@@ -124,7 +142,9 @@ class SettingsPage extends StatelessWidget {
                     children: [
                       Text(
                         config.language == AppLanguage.zh ? '简体中文' : 'English',
-                        style: TextStyle(color: colorTheme.selectedColor),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                       const Icon(Icons.chevron_right),
                     ],
@@ -146,7 +166,9 @@ class SettingsPage extends StatelessWidget {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(color: colorTheme.border),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Column(
               children: [
@@ -156,7 +178,11 @@ class SettingsPage extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/settings/smart-lists'),
                 ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 50,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 ListTile(
                   leading: const Icon(Icons.tune_rounded),
                   title: const Text('管理清单组织'),
@@ -169,7 +195,11 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 50,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 ListTile(
                   leading: const Icon(Icons.inbox_outlined),
                   title: const Text('默认清单'),
@@ -184,7 +214,9 @@ class SettingsPage extends StatelessWidget {
                                   checklistProvider.allCheckLists.first,
                             )
                             .name,
-                        style: TextStyle(color: colorTheme.selectedColor),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                       const Icon(Icons.chevron_right),
                     ],
@@ -195,7 +227,11 @@ class SettingsPage extends StatelessWidget {
                     checklistProvider,
                   ),
                 ),
-                Divider(height: 1, indent: 50, color: colorTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 50,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 ListTile(
                   leading: const Icon(Icons.access_time),
                   title: const Text('日期与时间'),
@@ -215,7 +251,7 @@ class SettingsPage extends StatelessWidget {
           // 备份与同步 Section
           const SectionHeader('备份与同步'),
           DataManagementSettingsSection(
-            borderColor: colorTheme.border,
+            borderColor: Theme.of(context).colorScheme.outlineVariant,
             onImport: () => showImportDialog(context, checklistProvider),
             onExport: () => showExportDialog(context),
             onDelete: () => showDeleteDialog(context, checklistProvider),
@@ -232,7 +268,9 @@ class SettingsPage extends StatelessWidget {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(color: colorTheme.border),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Column(
               children: [
@@ -267,7 +305,6 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Padding(
       padding: const EdgeInsets.only(
         left: Dimensions.paddingL,
@@ -277,7 +314,7 @@ class SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: TextStyle(
-          color: colorTheme.textSecondary,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),

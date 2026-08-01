@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class SearchHighlightedText extends StatelessWidget {
   const SearchHighlightedText({
@@ -17,7 +16,6 @@ class SearchHighlightedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     if (highlight.isEmpty ||
         !text.toLowerCase().contains(highlight.toLowerCase())) {
       return Text(text, style: style);
@@ -47,7 +45,7 @@ class SearchHighlightedText extends StatelessWidget {
           style:
               highlightStyle ??
               TextStyle(
-                color: colorTheme.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.bold,
               ),
         ),
@@ -61,7 +59,12 @@ class SearchHighlightedText extends StatelessWidget {
 
     return RichText(
       text: TextSpan(
-        style: style ?? TextStyle(color: colorTheme.textPrimary, fontSize: 16),
+        style:
+            style ??
+            TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 16,
+            ),
         children: spans,
       ),
     );

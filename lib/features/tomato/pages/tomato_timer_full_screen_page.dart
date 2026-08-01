@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/widgets/timer_clock_display.dart';
 import 'package:my_dida/features/tomato/widgets/timer_controls.dart';
@@ -51,7 +50,6 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TomatoProvider>();
-    final colorTheme = context.theme;
 
     final isWhiteMode = _currentMode == TimerThemeMode.white;
     final isImmersiveMode = _currentMode == TimerThemeMode.immersive;
@@ -59,14 +57,18 @@ class _TomatoTimerFullScreenPageState extends State<TomatoTimerFullScreenPage> {
     final backgroundColor = isWhiteMode
         ? timerDefaultBackgroundColor
         : Colors.black;
-    final foregroundColor = isWhiteMode ? colorTheme.textPrimary : Colors.white;
+    final foregroundColor = isWhiteMode
+        ? Theme.of(context).colorScheme.onSurface
+        : Colors.white;
     final subForegroundColor = isWhiteMode
-        ? colorTheme.textSecondary
+        ? Theme.of(context).colorScheme.onSurfaceVariant
         : Colors.grey.shade600;
     final buttonBgColor = isWhiteMode
-        ? colorTheme.cardTagBackground
+        ? Theme.of(context).colorScheme.surfaceContainerHighest
         : Colors.grey.shade900;
-    final buttonTextColor = isWhiteMode ? colorTheme.textPrimary : Colors.white;
+    final buttonTextColor = isWhiteMode
+        ? Theme.of(context).colorScheme.onSurface
+        : Colors.white;
 
     return Scaffold(
       backgroundColor: backgroundColor,

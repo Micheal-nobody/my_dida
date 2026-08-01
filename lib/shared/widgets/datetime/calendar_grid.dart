@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 Widget _defaultDayBuilder(
   BuildContext context,
   DateTime dayDate,
   bool isSelected,
 ) {
-  final colorTheme = context.theme;
   return Container(
     height: 40,
     margin: const EdgeInsets.all(2),
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: isSelected ? colorTheme.selectedColor : Colors.transparent,
+      color: isSelected
+          ? Theme.of(context).colorScheme.primary
+          : Colors.transparent,
     ),
     child: Center(
       child: Text(
         dayDate.day.toString(),
         style: TextStyle(
-          color: isSelected ? colorTheme.textOnPrimary : colorTheme.textPrimary,
+          color: isSelected
+              ? Theme.of(context).colorScheme.onPrimary
+              : Theme.of(context).colorScheme.onSurface,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         ),
       ),

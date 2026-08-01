@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class CustomTimePicker extends StatefulWidget {
   const CustomTimePicker({required this.initialTime, super.key});
@@ -38,7 +37,6 @@ class _CustomTimePickerState extends State<CustomTimePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Dialog(
       child: Container(
         width: 280,
@@ -55,7 +53,7 @@ class _CustomTimePickerState extends State<CustomTimePicker> {
                 const Spacer(),
                 Icon(
                   Icons.access_time,
-                  color: colorTheme.textDisabled,
+                  color: Theme.of(context).disabledColor,
                   size: 20,
                 ),
               ],
@@ -124,7 +122,9 @@ class _CustomTimePickerState extends State<CustomTimePicker> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     '取消',
-                    style: TextStyle(color: colorTheme.dialogCancel),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -137,7 +137,9 @@ class _CustomTimePickerState extends State<CustomTimePicker> {
                   },
                   child: Text(
                     '确定',
-                    style: TextStyle(color: colorTheme.dialogConfirm),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ],

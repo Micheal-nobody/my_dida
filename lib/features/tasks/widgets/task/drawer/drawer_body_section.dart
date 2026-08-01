@@ -4,8 +4,6 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
@@ -48,8 +46,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
         return FutureBuilder<Map<int, int>>(
           future: taskProvider.getTaskCountsByChecklistIds(customListIds),
           builder: (context, customSnapshot) {
-            final colorTheme = context.theme;
-
             final customCounts = customSnapshot.data ?? const <int, int>{};
 
             return ListView(
@@ -78,7 +74,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
 
                 // 标签模块
                 if (config.showTags) ...[
-                  DrawerTagsSection(config: config, colorTheme: colorTheme),
+                  DrawerTagsSection(config: config),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: Dimensions.paddingM,
@@ -86,7 +82,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                     child: Divider(
                       height: 1,
                       thickness: Dimensions.borderThin,
-                      color: colorTheme.border,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                   ),
                 ],
@@ -111,7 +107,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                     child: Divider(
                       height: 1,
                       thickness: Dimensions.borderThin,
-                      color: colorTheme.border,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                   ),
                 ],
@@ -275,8 +271,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     Map<int, int> counts,
     ChecklistVO currentChecklist,
   ) {
-    final colorTheme = context.theme;
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -286,7 +280,10 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
             child: Text(
               '暂无自定义清单',
               textAlign: TextAlign.center,
-              style: TextStyle(color: colorTheme.textSecondary, fontSize: 14),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 14,
+              ),
             ),
           ),
 
@@ -297,11 +294,10 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
             provider: provider,
             counts: counts,
             currentChecklist: currentChecklist,
-            colorTheme: colorTheme,
             onChecklistTap: _switchChecklist,
             onChecklistLongPress: (checklist, tapPosition) {
               _tapPosition = tapPosition;
-              _showChecklistContextMenu(checklist, colorTheme);
+              _showChecklistContextMenu(checklist);
             },
           ),
         for (final entity in provider.rootChecklists)
@@ -310,7 +306,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
             count: counts[entity.id] ?? 0,
             selected: currentChecklist.id == entity.id,
             onTap: () => _switchChecklist(provider.convertToVO(entity)),
-            colorTheme: colorTheme,
           ),
       ],
     );
@@ -318,8 +313,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
 
   // Filters placeholder
   Widget _buildFiltersGroup(BuildContext context) {
-    final colorTheme = context.theme;
-
     return Padding(
       padding: const EdgeInsets.only(top: Dimensions.paddingM),
       child: Row(
@@ -333,7 +326,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: colorTheme.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -345,7 +338,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               padding: const EdgeInsets.all(Dimensions.paddingS),
               child: Icon(
                 Icons.add_rounded,
-                color: colorTheme.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 size: Dimensions.iconS,
               ),
             ),
@@ -363,8 +356,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final colorTheme = context.theme;
-
     return Padding(
       key: ValueKey('smart_list_$title'),
       padding: const EdgeInsets.only(top: Dimensions.paddingS),
@@ -413,7 +404,9 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? iconColor : colorTheme.textPrimary,
+                      color: selected
+                          ? iconColor
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -421,7 +414,9 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                   '$count',
                   style: TextStyle(
                     fontSize: 14,
-                    color: selected ? iconColor : colorTheme.textSecondary,
+                    color: selected
+                        ? iconColor
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
@@ -438,7 +433,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     required int count,
     required bool selected,
     required VoidCallback onTap,
-    required ColorTheme colorTheme,
     bool isNested = false,
   }) {
     final leftPadding = Dimensions.paddingS + (isNested ? 24.0 : 0.0);
@@ -454,7 +448,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           onTapDown: (details) {
             _tapPosition = details.globalPosition;
           },
-          onLongPress: () => _showChecklistContextMenu(checklist, colorTheme),
+          onLongPress: () => _showChecklistContextMenu(checklist),
           child: Container(
             padding: EdgeInsets.only(
               left: leftPadding,
@@ -490,7 +484,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                       color: selected
                           ? checklist.color
-                          : colorTheme.textPrimary,
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -500,7 +494,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                     fontSize: 14,
                     color: selected
                         ? checklist.color
-                        : colorTheme.textSecondary,
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
@@ -512,7 +506,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     );
   }
 
-  void _showChecklistContextMenu(ChecklistVO checklist, ColorTheme colorTheme) {
+  void _showChecklistContextMenu(ChecklistVO checklist) {
     showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(
@@ -539,10 +533,13 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               Icon(
                 Icons.delete,
                 size: Dimensions.iconS,
-                color: colorTheme.error,
+                color: Theme.of(context).colorScheme.error,
               ),
               const SizedBox(width: Dimensions.paddingS),
-              Text(UIStrings.delete, style: TextStyle(color: colorTheme.error)),
+              Text(
+                UIStrings.delete,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
           ),
         ),
@@ -585,8 +582,6 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
   }
 
   void _showDeleteChecklistDialog(ChecklistVO checklist) {
-    final colorTheme = context.theme;
-
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -606,7 +601,9 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               );
               await provider.deleteChecklist(checklist);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: colorTheme.error),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
             child: const Text(UIStrings.delete),
           ),
         ],
@@ -617,13 +614,8 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
 
 class DrawerTagsSection extends StatefulWidget {
   final dynamic config;
-  final ColorTheme colorTheme;
 
-  const DrawerTagsSection({
-    super.key,
-    required this.config,
-    required this.colorTheme,
-  });
+  const DrawerTagsSection({super.key, required this.config});
 
   @override
   State<DrawerTagsSection> createState() => _DrawerTagsSectionState();
@@ -688,7 +680,7 @@ class _DrawerTagsSectionState extends State<DrawerTagsSection>
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: widget.colorTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -702,7 +694,7 @@ class _DrawerTagsSectionState extends State<DrawerTagsSection>
                     turns: _iconTurns,
                     child: Icon(
                       Icons.chevron_right_rounded,
-                      color: widget.colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: Dimensions.iconS,
                     ),
                   ),
@@ -727,7 +719,7 @@ class _DrawerTagsSectionState extends State<DrawerTagsSection>
                     '暂无标签',
                     style: TextStyle(
                       fontSize: 14,
-                      color: widget.colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 );
@@ -746,7 +738,7 @@ class _DrawerTagsSectionState extends State<DrawerTagsSection>
                           label: Text(tag),
                           labelStyle: TextStyle(
                             fontSize: 12,
-                            color: widget.colorTheme.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           padding: EdgeInsets.zero,
                           materialTapTargetSize:

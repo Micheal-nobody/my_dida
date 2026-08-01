@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
@@ -12,7 +11,6 @@ class DrawerFolderSection extends StatefulWidget {
   final ChecklistProvider provider;
   final Map<int, int> counts;
   final ChecklistVO currentChecklist;
-  final ColorTheme colorTheme;
   final ValueChanged<ChecklistVO> onChecklistTap;
   final void Function(ChecklistVO, Offset) onChecklistLongPress;
 
@@ -23,7 +21,6 @@ class DrawerFolderSection extends StatefulWidget {
     required this.provider,
     required this.counts,
     required this.currentChecklist,
-    required this.colorTheme,
     required this.onChecklistTap,
     required this.onChecklistLongPress,
   });
@@ -115,7 +112,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                           _isCollapsed
                               ? Icons.folder_rounded
                               : Icons.folder_open_rounded,
-                          color: widget.colorTheme.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: Dimensions.iconS,
                         ),
                       ),
@@ -129,7 +126,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: widget.colorTheme.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -137,7 +134,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                       turns: _iconTurns,
                       child: Icon(
                         Icons.chevron_right_rounded,
-                        color: widget.colorTheme.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         size: Dimensions.iconS,
                       ),
                     ),
@@ -161,7 +158,6 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                   onTap: () => widget.onChecklistTap(
                     widget.provider.convertToVO(entity),
                   ),
-                  colorTheme: widget.colorTheme,
                   isNested: true,
                 ),
             ],
@@ -176,7 +172,6 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
     required int count,
     required bool selected,
     required VoidCallback onTap,
-    required ColorTheme colorTheme,
     bool isNested = false,
   }) {
     final leftPadding = Dimensions.paddingS + (isNested ? 24.0 : 0.0);
@@ -229,7 +224,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                       color: selected
                           ? checklist.color
-                          : colorTheme.textPrimary,
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -239,7 +234,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                     fontSize: 14,
                     color: selected
                         ? checklist.color
-                        : colorTheme.textSecondary,
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),

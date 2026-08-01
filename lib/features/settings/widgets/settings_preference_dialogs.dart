@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
@@ -10,7 +9,6 @@ void showThemeDialog(BuildContext context, SidebarConfigProvider provider) {
   showDialog(
     context: context,
     builder: (context) {
-      final colorTheme = context.theme;
       return AlertDialog(
         title: const Text('主题设置'),
         content: RadioGroup<AppTheme>(
@@ -23,17 +21,17 @@ void showThemeDialog(BuildContext context, SidebarConfigProvider provider) {
             mainAxisSize: MainAxisSize.min,
             children: [
               RadioListTile<AppTheme>(
-                activeColor: colorTheme.selectedColor,
+                activeColor: Theme.of(context).colorScheme.primary,
                 title: const Text('自动'),
                 value: AppTheme.system,
               ),
               RadioListTile<AppTheme>(
-                activeColor: colorTheme.selectedColor,
+                activeColor: Theme.of(context).colorScheme.primary,
                 title: const Text('浅色'),
                 value: AppTheme.light,
               ),
               RadioListTile<AppTheme>(
-                activeColor: colorTheme.selectedColor,
+                activeColor: Theme.of(context).colorScheme.primary,
                 title: const Text('深色'),
                 value: AppTheme.dark,
               ),
@@ -49,7 +47,6 @@ void showLanguageDialog(BuildContext context, SidebarConfigProvider provider) {
   showDialog(
     context: context,
     builder: (context) {
-      final colorTheme = context.theme;
       return AlertDialog(
         title: const Text('语言设置'),
         content: RadioGroup<AppLanguage>(
@@ -62,12 +59,12 @@ void showLanguageDialog(BuildContext context, SidebarConfigProvider provider) {
             mainAxisSize: MainAxisSize.min,
             children: [
               RadioListTile<AppLanguage>(
-                activeColor: colorTheme.selectedColor,
+                activeColor: Theme.of(context).colorScheme.primary,
                 title: const Text('简体中文'),
                 value: AppLanguage.zh,
               ),
               RadioListTile<AppLanguage>(
-                activeColor: colorTheme.selectedColor,
+                activeColor: Theme.of(context).colorScheme.primary,
                 title: const Text('English'),
                 value: AppLanguage.en,
               ),
@@ -87,7 +84,6 @@ void showDefaultChecklistDialog(
   showDialog(
     context: context,
     builder: (context) {
-      final colorTheme = context.theme;
       return AlertDialog(
         title: const Text('选择默认清单'),
         content: SizedBox(
@@ -106,7 +102,7 @@ void showDefaultChecklistDialog(
               itemBuilder: (context, index) {
                 final list = checklistProvider.allCheckLists[index];
                 return RadioListTile<int>(
-                  activeColor: colorTheme.selectedColor,
+                  activeColor: Theme.of(context).colorScheme.primary,
                   title: Text(list.name),
                   value: list.id,
                 );

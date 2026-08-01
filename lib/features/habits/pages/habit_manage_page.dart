@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
@@ -17,18 +17,20 @@ class HabitManagePage extends StatefulWidget {
 class _HabitManagePageState extends State<HabitManagePage> {
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('习惯管理'),
-        backgroundColor: colorTheme.primary,
-        foregroundColor: colorTheme.textOnPrimary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         actions: [
           TextButton.icon(
-            icon: Icon(Icons.archive_outlined, color: colorTheme.textOnPrimary),
+            icon: Icon(
+              Icons.archive_outlined,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
             label: Text(
               '已归档',
-              style: TextStyle(color: colorTheme.textOnPrimary),
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
             onPressed: () => context.push('/habits/manage/archived'),
           ),
@@ -42,7 +44,10 @@ class _HabitManagePageState extends State<HabitManagePage> {
             return Center(
               child: Text(
                 '没有进行中的习惯',
-                style: TextStyle(color: colorTheme.textSecondary, fontSize: 16),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 16,
+                ),
               ),
             );
           }
@@ -65,7 +70,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
                 key: ValueKey('manage_${habit.id}'),
                 leading: Icon(
                   Icons.drag_handle,
-                  color: colorTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 title: Text(
                   habit.name,
@@ -76,11 +81,17 @@ class _HabitManagePageState extends State<HabitManagePage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: Icon(Icons.edit, color: colorTheme.primary),
+                      icon: Icon(
+                        Icons.edit,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       onPressed: () => EditHabitDialog.show(context, habit),
                     ),
                     IconButton(
-                      icon: Icon(Icons.archive, color: colorTheme.warning),
+                      icon: Icon(
+                        Icons.archive,
+                        color: context.semanticColors.warning,
+                      ),
                       onPressed: () async {
                         final confirmed = await DialogUtils.showConfirmDialog(
                           context: context,
@@ -93,7 +104,10 @@ class _HabitManagePageState extends State<HabitManagePage> {
                       },
                     ),
                     IconButton(
-                      icon: Icon(Icons.delete, color: colorTheme.error),
+                      icon: Icon(
+                        Icons.delete,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                       onPressed: () async {
                         final confirmed = await DialogUtils.showConfirmDialog(
                           context: context,

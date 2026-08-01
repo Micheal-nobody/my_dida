@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -16,7 +16,6 @@ class TomatoMiniControlBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     final provider = context.watch<TomatoProvider>();
 
     return GestureDetector(
@@ -25,10 +24,12 @@ class TomatoMiniControlBar extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: colorTheme.cardBackground,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           boxShadow: [
             BoxShadow(
-              color: colorTheme.textPrimary.withValues(alpha: 0.05),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, -4),
             ),
@@ -42,12 +43,12 @@ class TomatoMiniControlBar extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: colorTheme.success.withValues(alpha: 0.1),
+                color: context.semanticColors.success.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.sentiment_satisfied_alt_rounded,
-                color: colorTheme.success,
+                color: context.semanticColors.success,
                 size: 30,
               ),
             ),
@@ -66,7 +67,7 @@ class TomatoMiniControlBar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: colorTheme.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -76,7 +77,7 @@ class TomatoMiniControlBar extends StatelessWidget {
                     provider.statusText,
                     style: TextStyle(
                       fontSize: 12,
-                      color: colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -88,7 +89,7 @@ class TomatoMiniControlBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.bold,
-                color: colorTheme.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 letterSpacing: 0.5,
               ),
             ),
@@ -110,14 +111,16 @@ class TomatoMiniControlBar extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: colorTheme.primary.withValues(alpha: 0.1),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   provider.isRunning && !provider.isPaused
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,
-                  color: colorTheme.primary,
+                  color: Theme.of(context).colorScheme.primary,
                   size: 24,
                 ),
               ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class DialogUtils {
   /// 显示通用的确认/取消对话框
@@ -12,8 +11,6 @@ class DialogUtils {
     String cancelText = '取消',
     bool isDestructive = false,
   }) {
-    final colorTheme = context.theme;
-
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -28,8 +25,8 @@ class DialogUtils {
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: colorTheme.error,
-                foregroundColor: colorTheme.textOnPrimary,
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
               child: Text(confirmText),
             )

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/logger/logger.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
@@ -265,7 +263,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorTheme colorTheme = context.theme;
     final bool isScheduled =
         scheduleResult != null &&
         scheduleResult!.time.scheduleKind != TaskScheduleKind.unscheduled;
@@ -293,7 +290,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
           bottom: 16,
         ),
         decoration: BoxDecoration(
-          color: colorTheme.cardBackground,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: SingleChildScrollView(
@@ -307,12 +304,14 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: colorTheme.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 decoration: InputDecoration(
                   hintText: '准备做点什么？',
                   errorText: hasError ? '请输入任务名称！' : null,
-                  errorStyle: TextStyle(color: colorTheme.error),
+                  errorStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 ),
@@ -328,7 +327,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
               TextField(
                 controller: descController,
                 maxLines: null,
-                style: TextStyle(fontSize: 14, color: colorTheme.textSecondary),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(vertical: 4),
@@ -350,7 +352,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: colorTheme.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 CheckpointListView(
@@ -391,15 +393,19 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                               Icons.calendar_today,
                               size: 18,
                               color: isScheduled
-                                  ? colorTheme.primary
-                                  : colorTheme.unselectedLabelColor,
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                             ),
                             label: Text(
                               getDateDisplayText(),
                               style: TextStyle(
                                 color: isScheduled
-                                    ? colorTheme.primary
-                                    : colorTheme.unselectedLabelColor,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -411,8 +417,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                               Icons.label_outline,
                               size: 20,
                               color: task.tags.isNotEmpty
-                                  ? colorTheme.primary
-                                  : colorTheme.unselectedLabelColor,
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                             ),
                             onPressed: editTags,
                           ),
@@ -446,7 +454,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                             icon: Icon(
                               Icons.open_in_full,
                               size: 20,
-                              color: colorTheme.unselectedLabelColor,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                             tooltip: '全屏编辑',
                             onPressed: triggerExtendedDetail,
@@ -457,7 +467,11 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    icon: Icon(Icons.send, color: colorTheme.primary, size: 20),
+                    icon: Icon(
+                      Icons.send,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 20,
+                    ),
                     onPressed: () => addTask(context),
                   ),
                 ],

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class TomatoMetricCard extends StatelessWidget {
   final String title;
@@ -17,15 +16,16 @@ class TomatoMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
       decoration: BoxDecoration(
-        color: colorTheme.cardBackground,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: colorTheme.textPrimary.withValues(alpha: 0.04),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -35,7 +35,10 @@ class TomatoMetricCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(fontSize: 11, color: colorTheme.textSecondary),
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -54,7 +57,10 @@ class TomatoMetricCard extends StatelessWidget {
               const SizedBox(width: 2),
               Text(
                 unit,
-                style: TextStyle(fontSize: 9, color: colorTheme.textSecondary),
+                style: TextStyle(
+                  fontSize: 9,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
 import 'package:my_dida/features/tomato/pages/tomato_summary_page.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
@@ -16,26 +15,27 @@ class TomatoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TomatoProvider>();
-    final colorTheme = context.theme;
 
     return Scaffold(
-      backgroundColor: colorTheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: colorTheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         title: Text(
           '番茄专注',
           style: TextStyle(
-            color: colorTheme.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
         elevation: 0,
-        iconTheme: IconThemeData(color: colorTheme.textPrimary),
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
         actions: [
           IconButton(
             icon: Icon(
               Icons.add_circle_outline_rounded,
-              color: colorTheme.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 26,
             ),
             tooltip: '新建番茄钟',
@@ -44,7 +44,7 @@ class TomatoPage extends StatelessWidget {
           IconButton(
             icon: Icon(
               Icons.bar_chart_rounded,
-              color: colorTheme.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 28,
             ),
             tooltip: '专注统计',
@@ -59,7 +59,7 @@ class TomatoPage extends StatelessWidget {
           IconButton(
             icon: Icon(
               Icons.settings_outlined,
-              color: colorTheme.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 24,
             ),
             tooltip: '番茄设置',
@@ -81,22 +81,28 @@ class TomatoPage extends StatelessWidget {
                           Icon(
                             Icons.hourglass_empty_rounded,
                             size: 64,
-                            color: colorTheme.textDisabled,
+                            color: Theme.of(context).disabledColor,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             '暂无自定义番茄钟',
                             style: TextStyle(
                               fontSize: 16,
-                              color: colorTheme.textSecondary,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 8),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: colorTheme.primary,
-                              foregroundColor: colorTheme.textOnPrimary,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary,
                             ),
                             onPressed: () =>
                                 AddTomatoDialog.show(context, provider),

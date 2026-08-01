@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -21,14 +20,10 @@ class TaskDetailHeader extends StatelessWidget {
 
     return Consumer<TaskProvider>(
       builder: (context, provider, child) {
-        // Get the updated task from the provider
         final updatedTask = provider.tasks.firstWhere(
           (t) => t.id == task.id,
           orElse: () => task,
         );
-
-        final colorTheme = context.theme;
-
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           decoration: BoxDecoration(
@@ -38,7 +33,7 @@ class TaskDetailHeader extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 第一行：返回键、checklist选择、优先级选择、更多功能
+              // 第一行：checklist选择、优先级选择、更多功能
               Row(
                 children: [
                   ChecklistSelector(
@@ -72,7 +67,10 @@ class TaskDetailHeader extends StatelessWidget {
 
                   // 更多功能
                   PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert, color: colorTheme.iconColor),
+                    icon: Icon(
+                      Icons.more_vert,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     tooltip: '更多功能',
                     onSelected: (value) async {
                       switch (value) {
@@ -104,7 +102,7 @@ class TaskDetailHeader extends StatelessWidget {
                                   ? Icons.push_pin
                                   : Icons.push_pin_outlined,
                               color: updatedTask.isPinned
-                                  ? colorTheme.primary
+                                  ? Theme.of(context).colorScheme.primary
                                   : Colors.grey,
                             ),
                             const SizedBox(width: 8),
@@ -163,13 +161,16 @@ class TaskDetailHeader extends StatelessWidget {
                       width: 20,
                       height: 20,
                       decoration: BoxDecoration(
-                        border: Border.all(color: colorTheme.primary, width: 2),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        ),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: updatedTask.isDone
                           ? Icon(
                               Icons.check,
-                              color: colorTheme.iconColor,
+                              color: Theme.of(context).colorScheme.primary,
                               size: 16,
                             )
                           : null,
@@ -191,7 +192,7 @@ class TaskDetailHeader extends StatelessWidget {
                             updatedTask.endTime,
                           ),
                           style: TextStyle(
-                            color: colorTheme.selectedColor,
+                            color: Theme.of(context).colorScheme.primary,
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
                           ),

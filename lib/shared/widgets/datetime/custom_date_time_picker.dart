@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/shared/widgets/datetime/calendar_widget.dart';
 import 'package:my_dida/shared/widgets/datetime/time_slot_tab_widget.dart';
@@ -199,8 +198,6 @@ class _CustomDateTimePickerState extends State<CustomDateTimePicker>
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
-
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
       decoration: const BoxDecoration(
@@ -224,13 +221,18 @@ class _CustomDateTimePickerState extends State<CustomDateTimePicker>
                       Tab(text: '日期'),
                       Tab(text: '时间段'),
                     ],
-                    labelColor: colorTheme.selectedColor,
-                    unselectedLabelColor: colorTheme.unselectedLabelColor,
-                    indicatorColor: colorTheme.selectedColor,
+                    labelColor: Theme.of(context).colorScheme.primary,
+                    unselectedLabelColor: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant,
+                    indicatorColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.check, color: colorTheme.iconColor),
+                  icon: Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   onPressed: () {
                     Navigator.pop(context, _normalizeValue());
                   },
@@ -311,7 +313,7 @@ class _CustomDateTimePickerState extends State<CustomDateTimePicker>
                 },
                 child: Text(
                   '清除',
-                  style: TextStyle(color: colorTheme.deleteButton),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             ),

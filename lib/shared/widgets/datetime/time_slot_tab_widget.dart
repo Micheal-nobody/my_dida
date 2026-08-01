@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_repeat_picker.dart';
 import 'package:my_dida/shared/widgets/datetime/repeat_picker_utils.dart';
@@ -218,7 +217,6 @@ class _TimeSlotTabWidgetState extends State<TimeSlotTabWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Column(
       children: [
         const SizedBox(height: 20),
@@ -236,7 +234,9 @@ class _TimeSlotTabWidgetState extends State<TimeSlotTabWidget> {
             const Spacer(),
             Text(
               _getDuration(),
-              style: TextStyle(color: colorTheme.textSecondary),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -285,7 +285,10 @@ class _TimeSlotTabWidgetState extends State<TimeSlotTabWidget> {
           },
           child: Row(
             children: [
-              Icon(Icons.refresh, color: colorTheme.textSecondary),
+              Icon(
+                Icons.refresh,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 12),
               const Text('重复'),
               const Spacer(),

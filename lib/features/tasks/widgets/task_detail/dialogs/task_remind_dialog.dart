@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -25,7 +24,6 @@ class TaskRemindDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final colorTheme = context.theme;
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).canvasColor,
@@ -41,7 +39,7 @@ class TaskRemindDialog extends StatelessWidget {
             children: [
               Icon(
                 Icons.notifications_active,
-                color: colorTheme.iconColor,
+                color: Theme.of(context).colorScheme.primary,
                 size: 24,
               ),
               const SizedBox(width: 8),
@@ -100,8 +98,10 @@ class TaskRemindDialog extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: colorTheme.textPrimary,
-                    side: BorderSide(color: colorTheme.border),
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                     shape: const StadiumBorder(),
                     textStyle: const TextStyle(fontSize: 14),
                   ),
@@ -119,8 +119,10 @@ class TaskRemindDialog extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: colorTheme.textPrimary,
-                    side: BorderSide(color: colorTheme.border),
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                     shape: const StadiumBorder(),
                     textStyle: const TextStyle(fontSize: 14),
                   ),
@@ -132,8 +134,8 @@ class TaskRemindDialog extends StatelessWidget {
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: colorTheme.primaryBackground,
-                    foregroundColor: colorTheme.textOnPrimary,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: const StadiumBorder(),
                     elevation: 0,
                     textStyle: const TextStyle(fontSize: 14),

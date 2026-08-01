@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_widgets/calendar_entry_card.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
@@ -101,7 +100,9 @@ class CalendarTimedHabitEntry extends StatelessWidget {
     width: columnWidth,
     child: CalendarEntryCard(
       text: habit.name,
-      backgroundColor: context.theme.primary.withValues(alpha: 0.8),
+      backgroundColor: Theme.of(
+        context,
+      ).colorScheme.primary.withValues(alpha: 0.8),
       onPressed: () {
         HabitCheckInDialog.show(context: context, habit: habit);
       },
@@ -248,7 +249,9 @@ class CalendarAllDayHabitEntry extends StatelessWidget {
       height: entryHeight,
       child: CalendarEntryCard(
         text: habit.name,
-        backgroundColor: context.theme.primary.withValues(alpha: 0.8),
+        backgroundColor: Theme.of(
+          context,
+        ).colorScheme.primary.withValues(alpha: 0.8),
         onPressed: () {
           HabitCheckInDialog.show(context: context, habit: habit);
         },
@@ -291,8 +294,6 @@ class CalendarGridDay extends StatelessWidget {
     }
 
     final isToday = date.isToday();
-    final colorTheme = context.theme;
-
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -303,9 +304,11 @@ class CalendarGridDay extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isSelected
-                  ? colorTheme.primary
+                  ? Theme.of(context).colorScheme.primary
                   : (isToday
-                        ? colorTheme.primary.withValues(alpha: 0.1)
+                        ? Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.1)
                         : Colors.transparent),
             ),
             child: Center(
@@ -313,8 +316,10 @@ class CalendarGridDay extends StatelessWidget {
                 date.day.toString(),
                 style: TextStyle(
                   color: isSelected
-                      ? colorTheme.textOnPrimary
-                      : (isToday ? colorTheme.primary : colorTheme.textPrimary),
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : (isToday
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurface),
                   fontWeight: isSelected || isToday
                       ? FontWeight.bold
                       : FontWeight.normal,

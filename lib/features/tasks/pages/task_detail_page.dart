@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -56,7 +55,7 @@ class TaskDetailPage extends StatefulWidget {
           return Material(
             child: Container(
               decoration: BoxDecoration(
-                color: context.theme.cardBackground,
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(16),
                 ),
@@ -145,7 +144,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     final task = _task;
     final sortedCheckpointEntries =
         (task?.checkpoints.asMap().entries.toList() ??
@@ -300,11 +298,15 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                     label: Text(
                                       tag,
                                       style: TextStyle(
-                                        color: colorTheme.primary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    backgroundColor: colorTheme.primary
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .primary
                                         .withValues(alpha: 0.1),
                                     side: BorderSide.none,
                                     padding: const EdgeInsets.symmetric(
@@ -338,7 +340,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                       // 子任务
                       SubTaskSection(
                         onOpenSubTask: _navigateToSubTask,
-                        getSubTasks: () => _taskProvider.getTasksByParentIds(task.id),
+                        getSubTasks: () =>
+                            _taskProvider.getTasksByParentIds(task.id),
                         onToggleSubTask: (subTask, isDone) async {
                           await _taskProvider.updateTaskIsDone(subTask, isDone);
                         },

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class TagSelectorBottomSheet extends StatefulWidget {
   const TagSelectorBottomSheet({
@@ -50,7 +49,7 @@ class _TagSelectorBottomSheetState extends State<TagSelectorBottomSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: context.theme.cardBackground,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.only(
@@ -70,7 +69,9 @@ class _TagSelectorBottomSheetState extends State<TagSelectorBottomSheet> {
                 onPressed: () => Navigator.pop(context),
                 child: Text(
                   '取消',
-                  style: TextStyle(color: context.theme.unselectedLabelColor),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               Text(
@@ -78,14 +79,16 @@ class _TagSelectorBottomSheetState extends State<TagSelectorBottomSheet> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: context.theme.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, _selectedTags),
                 child: Text(
                   '保存',
-                  style: TextStyle(color: context.theme.primary),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ),
             ],
@@ -96,7 +99,7 @@ class _TagSelectorBottomSheetState extends State<TagSelectorBottomSheet> {
               '当前已选标签',
               style: TextStyle(
                 fontSize: 12,
-                color: context.theme.unselectedLabelColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -134,7 +137,7 @@ class _TagSelectorBottomSheetState extends State<TagSelectorBottomSheet> {
               '推荐常用标签',
               style: TextStyle(
                 fontSize: 12,
-                color: context.theme.unselectedLabelColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.bold,
               ),
             ),

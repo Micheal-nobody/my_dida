@@ -29,7 +29,6 @@ This file provides guidance to ZCode and other agents when working with code in 
 * **依赖注入 (Dependency Injection)**：在 `lib/core/di/locator.dart` 中使用 `locator (GetIt)` 进行注册和管理。根据当前运行的 `AppConfig` 初始化注入 `Isar` 数据库实例，并注册各个仓储类 (Repositories)、服务单例与领域撤销管理器。
 * **数据库与实体模型 (Database & Entities)**：使用 Isar 数据库 (`isar_community`)。实体定义位于各模块的 `models/` 目录中，依赖 build_runner 自动生成对应的 Isar 数据表结构文件 (`*.g.dart`)。
 * **路由管理 (Routing)**：使用 `go_router` 库，配置定义在 `lib/core/router/go_router.dart` 中。
-* **操作历史与撤销重做 (Undo/Redo System)**：通过操作栈控制用户的操作历史。引入 `DomainOperationReverter` 领域撤销委托接口，各业务模块（`tasks`、`habits`）注册具体实现至 `EntityRegistry`，由 `GenericOperationReverter` 实现真正的领域边界隔离。
 
 ## Agent skills
 

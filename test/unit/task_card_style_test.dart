@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
+import 'package:my_dida/core/themes/app_color_palette.dart';
+import 'package:my_dida/core/themes/app_theme.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
-import 'package:provider/provider.dart';
 
 void main() {
   Future<Card> pumpCard(
@@ -13,16 +13,14 @@ void main() {
     required bool isLast,
   }) async {
     await tester.pumpWidget(
-      Provider<ColorTheme>.value(
-        value: OrangeColorTheme(),
-        child: MaterialApp(
-          home: Scaffold(
-            body: TaskCard(
-              task: Task(name: '任务'),
-              checklistName: '收集箱',
-              isFirst: isFirst,
-              isLast: isLast,
-            ),
+      MaterialApp(
+        theme: AppTheme.light(AppColorPalette.orange),
+        home: Scaffold(
+          body: TaskCard(
+            task: Task(name: '任务'),
+            checklistName: '收集箱',
+            isFirst: isFirst,
+            isLast: isLast,
           ),
         ),
       ),
@@ -75,14 +73,12 @@ void main() {
 
   testWidgets('重复任务在时间区域显示重复图标', (tester) async {
     await tester.pumpWidget(
-      Provider<ColorTheme>.value(
-        value: OrangeColorTheme(),
-        child: MaterialApp(
-          home: Scaffold(
-            body: TaskCard(
-              task: Task(name: '重复任务', rrule: const RepeatPattern.daily()),
-              checklistName: '收集箱',
-            ),
+      MaterialApp(
+        theme: AppTheme.light(AppColorPalette.orange),
+        home: Scaffold(
+          body: TaskCard(
+            task: Task(name: '重复任务', rrule: const RepeatPattern.daily()),
+            checklistName: '收集箱',
           ),
         ),
       ),

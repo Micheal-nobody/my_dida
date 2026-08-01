@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
@@ -97,19 +96,20 @@ class _KanbanViewState extends State<KanbanView>
   Widget build(BuildContext context) {
     if (widget.groups.isEmpty) return const Center(child: Text('暂无任务'));
     final provider = context.watch<TaskProvider>();
-    final colorTheme = context.theme;
     return Column(
       children: [
         Container(
-          color: colorTheme.cardBackground,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           width: double.infinity,
           child: TabBar(
             controller: _tabController,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            labelColor: colorTheme.primary,
-            unselectedLabelColor: colorTheme.textSecondary,
-            indicatorColor: colorTheme.primary,
+            labelColor: Theme.of(context).colorScheme.primary,
+            unselectedLabelColor: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant,
+            indicatorColor: Theme.of(context).colorScheme.primary,
             labelStyle: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
@@ -10,12 +10,11 @@ class HabitArchivedPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('已归档的习惯'),
-        backgroundColor: colorTheme.primary,
-        foregroundColor: colorTheme.textOnPrimary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
       ),
       body: Consumer<HabitProvider>(
         builder: (context, habitProvider, child) {
@@ -25,7 +24,10 @@ class HabitArchivedPage extends StatelessWidget {
             return Center(
               child: Text(
                 '没有已归档的习惯',
-                style: TextStyle(color: colorTheme.textSecondary, fontSize: 16),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 16,
+                ),
               ),
             );
           }
@@ -38,7 +40,7 @@ class HabitArchivedPage extends StatelessWidget {
                 title: Text(
                   habit.name,
                   style: TextStyle(
-                    color: colorTheme.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     decoration: TextDecoration.lineThrough,
                   ),
                 ),
@@ -49,7 +51,10 @@ class HabitArchivedPage extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: Icon(Icons.unarchive, color: colorTheme.success),
+                      icon: Icon(
+                        Icons.unarchive,
+                        color: context.semanticColors.success,
+                      ),
                       onPressed: () async {
                         final confirmed = await DialogUtils.showConfirmDialog(
                           context: context,
@@ -62,7 +67,10 @@ class HabitArchivedPage extends StatelessWidget {
                       },
                     ),
                     IconButton(
-                      icon: Icon(Icons.delete_forever, color: colorTheme.error),
+                      icon: Icon(
+                        Icons.delete_forever,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                       onPressed: () async {
                         final confirmed = await DialogUtils.showConfirmDialog(
                           context: context,

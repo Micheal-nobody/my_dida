@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/shared/widgets/datetime/repeat_picker_utils.dart';
 
 class CustomRepeatPicker extends StatefulWidget {
@@ -38,8 +37,6 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
   @override
   Widget build(BuildContext context) {
     final repeatOptions = buildRepeatOptions(widget.baseDate);
-    final colorTheme = context.theme;
-
     return Dialog(
       child: Container(
         width: 320,
@@ -64,15 +61,18 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
                       option,
                       style: TextStyle(
                         color: isSelected
-                            ? colorTheme.selectedColor
-                            : colorTheme.textPrimary,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurface,
                         fontWeight: isSelected
                             ? FontWeight.w500
                             : FontWeight.normal,
                       ),
                     ),
                     trailing: isSelected
-                        ? Icon(Icons.check, color: colorTheme.selectedColor)
+                        ? Icon(
+                            Icons.check,
+                            color: Theme.of(context).colorScheme.primary,
+                          )
                         : null,
                     onTap: () {
                       setState(() {
@@ -81,7 +81,10 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
                     },
                   ),
                   if (index == 4 || index == 7)
-                    Divider(height: 1, color: colorTheme.divider),
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                 ],
               );
             }),
@@ -95,7 +98,9 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
                   },
                   child: Text(
                     '取消',
-                    style: TextStyle(color: colorTheme.dialogCancel),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -105,7 +110,9 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
                   },
                   child: Text(
                     '确定',
-                    style: TextStyle(color: colorTheme.dialogConfirm),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ],

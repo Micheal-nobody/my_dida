@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +8,6 @@ class TomatoPresetStatsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TomatoProvider>();
-    final colorTheme = context.theme;
 
     if (provider.customTomatoes.isEmpty) {
       return const SizedBox.shrink();
@@ -17,11 +15,13 @@ class TomatoPresetStatsSection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colorTheme.cardBackground,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: colorTheme.textPrimary.withValues(alpha: 0.04),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -55,7 +55,7 @@ class TomatoPresetStatsSection extends StatelessWidget {
                   return ListTile(
                     leading: Icon(
                       Icons.hourglass_full_rounded,
-                      color: colorTheme.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 20,
                     ),
                     title: Text(
@@ -69,7 +69,7 @@ class TomatoPresetStatsSection extends StatelessWidget {
                       '单次时长: ${tomato.focusMinutes}分钟',
                       style: TextStyle(
                         fontSize: 11,
-                        color: colorTheme.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     trailing: Column(
@@ -88,7 +88,9 @@ class TomatoPresetStatsSection extends StatelessWidget {
                           '累计 $minutes分钟',
                           style: TextStyle(
                             fontSize: 11,
-                            color: colorTheme.textSecondary,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],

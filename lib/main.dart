@@ -8,8 +8,8 @@ import 'package:my_dida/core/config/prod_config.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/core/router/go_router.dart';
-import 'package:my_dida/core/themes/color_themes.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
+import 'package:my_dida/core/themes/app_theme.dart';
+import 'package:my_dida/core/themes/app_theme_controller.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/adapters/provider_calendar_data_sources.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
@@ -44,13 +44,7 @@ void mainCommon(AppConfig config) async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (context) => ThemeProvider(BlueColorTheme()),
-        ),
-        ProxyProvider<ThemeProvider, ColorTheme>(
-          update: (context, themeProvider, previousTheme) =>
-              themeProvider.theme,
-        ),
+        ChangeNotifierProvider(create: (_) => AppThemeController()),
         ChangeNotifierProvider(create: (context) => getIt<ChecklistProvider>()),
         ChangeNotifierProvider(create: (context) => getIt<HabitProvider>()),
         ChangeNotifierProvider(create: (context) => getIt<TomatoProvider>()),
@@ -158,26 +152,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'My dida',
-    scaffoldMessengerKey: getIt<AppMessageService>().scaffoldMessengerKey,
+  Widget build(BuildContext context) {
+    final themeController = context.watch<AppThemeController>();
+    return MaterialApp.router(
+      title: 'My dida',
+      theme: AppTheme.light(themeController.palette),
+      themeMode: themeController.themeMode,
+      scaffoldMessengerKey: getIt<AppMessageService>().scaffoldMessengerKey,
 
-    /// 路由配置
-    routerConfig: goRouter,
+      /// 路由配置
+      routerConfig: goRouter,
 
-    /// builder 作用是 在 MaterialApp.router 构建任意子组件时，插入额外的 widget
-    /// 只不过这里没有插入而是直接返回了child，原因：Material.router会创建新的context，导致子widget无法通过context获取Provider，所以通过builder传入 MultiProvider 的context，
-    builder: (context, child) => child!,
+      /// builder 作用是 在 MaterialApp.router 构建任意子组件时，插入额外的 widget
+      /// 只不过这里没有插入而是直接返回了child，原因：Material.router会创建新的context，导致子widget无法通过context获取Provider，所以通过builder传入 MultiProvider 的context，
+      builder: (context, child) => child!,
 
-    // 本地化：强制中文并提供所需 delegate（含 Cupertino）
-    locale: const Locale('zh', 'CN'),
-    supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-  );
+      // 本地化：强制中文并提供所需 delegate（含 Cupertino）
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+    );
+  }
 }
 
 Future<void> _runAttachmentCleanup() async {

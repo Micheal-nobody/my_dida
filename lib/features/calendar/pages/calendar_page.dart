@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
@@ -106,13 +105,10 @@ class _CalendarPageState extends State<CalendarPage> {
     final calendarPageProvider = Provider.of<CalendarPageProvider>(context);
     final config = calendarPageProvider.config;
     final selectedDate = calendarPageProvider.selectedDate;
-
-    final colorTheme = context.theme;
-
     return Scaffold(
-      backgroundColor: colorTheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: colorTheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         title: GestureDetector(
           onTap: () => _showDatePicker(selectedDate, calendarPageProvider),
           child: Row(
@@ -123,10 +119,13 @@ class _CalendarPageState extends State<CalendarPage> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: colorTheme.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              Icon(Icons.arrow_drop_down, color: colorTheme.textSecondary),
+              Icon(
+                Icons.arrow_drop_down,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
@@ -134,7 +133,10 @@ class _CalendarPageState extends State<CalendarPage> {
         actions: [
           IconButton(
             tooltip: '刷新',
-            icon: Icon(Icons.refresh, color: colorTheme.textSecondary),
+            icon: Icon(
+              Icons.refresh,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onPressed: calendarPageProvider.loadCalendarData,
           ),
           IconButton(
@@ -145,7 +147,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   : (config.viewMode == CalendarViewMode.week
                         ? Icons.view_week
                         : Icons.view_day),
-              color: colorTheme.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             onPressed: () {
               showModalBottomSheet(
@@ -171,11 +173,14 @@ class _CalendarPageState extends State<CalendarPage> {
                       ListTile(
                         leading: Icon(
                           Icons.view_module,
-                          color: colorTheme.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         title: const Text('月视图'),
                         trailing: config.viewMode == CalendarViewMode.month
-                            ? Icon(Icons.check, color: colorTheme.primary)
+                            ? Icon(
+                                Icons.check,
+                                color: Theme.of(context).colorScheme.primary,
+                              )
                             : null,
                         onTap: () {
                           calendarPageProvider.updateConfig(
@@ -187,11 +192,14 @@ class _CalendarPageState extends State<CalendarPage> {
                       ListTile(
                         leading: Icon(
                           Icons.view_week,
-                          color: colorTheme.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         title: const Text('周视图 (7天)'),
                         trailing: config.viewMode == CalendarViewMode.week
-                            ? Icon(Icons.check, color: colorTheme.primary)
+                            ? Icon(
+                                Icons.check,
+                                color: Theme.of(context).colorScheme.primary,
+                              )
                             : null,
                         onTap: () {
                           calendarPageProvider.updateConfig(
@@ -203,11 +211,14 @@ class _CalendarPageState extends State<CalendarPage> {
                       ListTile(
                         leading: Icon(
                           Icons.view_day,
-                          color: colorTheme.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         title: const Text('3天视图'),
                         trailing: config.viewMode == CalendarViewMode.threeDay
-                            ? Icon(Icons.check, color: colorTheme.primary)
+                            ? Icon(
+                                Icons.check,
+                                color: Theme.of(context).colorScheme.primary,
+                              )
                             : null,
                         onTap: () {
                           calendarPageProvider.updateConfig(
@@ -224,7 +235,10 @@ class _CalendarPageState extends State<CalendarPage> {
             },
           ),
           PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert, color: colorTheme.textSecondary),
+            icon: Icon(
+              Icons.more_vert,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onSelected: (value) {
               if (value == 'visible_range') {
                 CalendarVisibleRangeDialog.show(context);
@@ -239,7 +253,10 @@ class _CalendarPageState extends State<CalendarPage> {
                 value: 'visible_range',
                 child: Row(
                   children: [
-                    Icon(Icons.filter_list, color: colorTheme.textSecondary),
+                    Icon(
+                      Icons.filter_list,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 8),
                     const Text('显示范围'),
                   ],
@@ -253,7 +270,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       config.showCompletedTasks
                           ? Icons.check_box
                           : Icons.check_box_outline_blank,
-                      color: colorTheme.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 8),
                     const Text('显示已完成任务'),
@@ -324,9 +341,9 @@ class _CalendarPageState extends State<CalendarPage> {
               ],
             ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: colorTheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         shape: const CircleBorder(),
-        child: Icon(Icons.add, color: colorTheme.iconOnPrimary),
+        child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
         onPressed: () {
           AddTaskBottomSheet.show(
             context: context,

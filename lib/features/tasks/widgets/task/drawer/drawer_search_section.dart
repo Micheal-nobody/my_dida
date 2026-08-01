@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 
 class DrawerSearchSection extends StatelessWidget {
   const DrawerSearchSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = context.theme;
-
     return Padding(
       padding: const EdgeInsets.all(Dimensions.paddingM),
       child: Container(
@@ -17,7 +14,9 @@ class DrawerSearchSection extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.grey.shade100,
           borderRadius: BorderRadius.circular(Dimensions.radiusM),
-          border: Border.all(color: colorTheme.border),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingS),
         child: InkWell(
@@ -27,11 +26,18 @@ class DrawerSearchSection extends StatelessWidget {
           },
           child: Row(
             children: [
-              Icon(Icons.search, color: colorTheme.textSecondary, size: 20),
+              Icon(
+                Icons.search,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 20,
+              ),
               const SizedBox(width: Dimensions.paddingS),
               Text(
                 '搜索',
-                style: TextStyle(color: colorTheme.textDisabled, fontSize: 15),
+                style: TextStyle(
+                  color: Theme.of(context).disabledColor,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),

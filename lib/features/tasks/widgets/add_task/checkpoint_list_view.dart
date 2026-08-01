@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 
 class CheckpointListView extends StatelessWidget {
-  const CheckpointListView({super.key, required this.checkpoints, required this.setCheckpoint, required this.onRemove});
+  const CheckpointListView({
+    super.key,
+    required this.checkpoints,
+    required this.setCheckpoint,
+    required this.onRemove,
+  });
 
   final List<CheckPoint> checkpoints;
   final void Function(int, CheckPoint) setCheckpoint;
   final Function(int) onRemove;
 
-
   @override
   Widget build(BuildContext context) {
-
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -25,7 +27,7 @@ class CheckpointListView extends StatelessWidget {
           children: [
             Checkbox(
               value: cp.isDone,
-              activeColor: context.theme.primary,
+              activeColor: Theme.of(context).colorScheme.primary,
               onChanged: (val) {
                 setCheckpoint(
                   index,
@@ -51,7 +53,7 @@ class CheckpointListView extends StatelessWidget {
             IconButton(
               icon: Icon(
                 Icons.close,
-                color: context.theme.unselectedLabelColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 size: 24,
               ),
               onPressed: () => onRemove(index),

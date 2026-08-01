@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:provider/provider.dart';
@@ -132,7 +131,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
           icon: Icon(
             Icons.check,
             color: _selectedTask != null
-                ? context.theme.iconColor
+                ? Theme.of(context).colorScheme.primary
                 : Colors.grey,
           ),
           onPressed: _selectedTask != null ? _confirmAssociation : null,
@@ -158,7 +157,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: context.theme.primary),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
         ),
       ),
       onChanged: _searchTasks,
@@ -191,7 +190,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
-                  ? context.theme.selectedColor
+                  ? Theme.of(context).colorScheme.primary
                   : Colors.grey.shade300,
               width: isSelected ? 2 : 1,
             ),
@@ -202,7 +201,9 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                 isSelected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: isSelected ? context.theme.selectedColor : Colors.grey,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.grey,
               ),
               onPressed: () => _selectTask(task),
             ),
@@ -210,7 +211,9 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
               task.name,
               style: TextStyle(
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? context.theme.selectedColor : Colors.black,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.black,
               ),
             ),
             subtitle: task.scheduleAnchor != null
@@ -218,7 +221,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                     _formatDateTime(task.scheduleAnchor!),
                     style: TextStyle(
                       color: isSelected
-                          ? context.theme.selectedColor
+                          ? Theme.of(context).colorScheme.primary
                           : Colors.grey.shade600,
                     ),
                   )
