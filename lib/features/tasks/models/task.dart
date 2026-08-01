@@ -49,7 +49,6 @@ class Task extends RevertibleEntity {
     DateTime? initialCreatedAt,
     DateTime? completedAt,
     this.parentTaskId,
-    this.subTaskIds = const [],
     this.columnId,
     this.sortOrder = 0,
     this.checklistId = 1,
@@ -75,7 +74,7 @@ class Task extends RevertibleEntity {
              isAllDay,
              isFloating,
            ) {
-    this.time.validate();
+    time.validate();
     if (rrule != null) this.rrule = rrule;
     if (reminderOffsetMinutes == null && reminderOffsets.isNotEmpty) {
       reminderOffsetMinutes = reminderOffsets.first;
@@ -195,9 +194,6 @@ class Task extends RevertibleEntity {
   @Index()
   int? parentTaskId;
 
-  /// 仅为旧 UI 过渡保留，不持久化；真实关系由 parentTaskId 查询。
-  @ignore
-  List<int> subTaskIds;
   @Index()
   int? columnId;
   int sortOrder;
@@ -306,7 +302,6 @@ class Task extends RevertibleEntity {
       initialCreatedAt: createdAt,
       completedAt: completedAt ?? ((isDone == false) ? null : this.completedAt),
       parentTaskId: parentTaskId ?? this.parentTaskId,
-      subTaskIds: subTaskIds ?? List<int>.from(this.subTaskIds),
       columnId: columnId ?? this.columnId,
       sortOrder: sortOrder ?? this.sortOrder,
       checklistId: checklistId ?? this.checklistId,

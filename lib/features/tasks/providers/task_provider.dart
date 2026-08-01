@@ -21,11 +21,11 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
-import 'package:my_dida/features/tasks/services/task_query.dart';
+import 'package:my_dida/features/tasks/repositories/task_query.dart';
 
 export 'package:my_dida/features/tasks/models/task_view_state.dart'
     show TaskGroupBy, TaskSortBy, TaskViewMode;
-export 'package:my_dida/features/tasks/services/task_query.dart'
+export 'package:my_dida/features/tasks/repositories/task_query.dart'
     show TaskVisibleRange;
 
 class TaskProvider with ChangeNotifier {
@@ -323,7 +323,9 @@ class TaskProvider with ChangeNotifier {
 
   Future<Task?> getTaskById(int id) => _taskQuery.byId(id);
 
-  Future<List<Task>> getTasksByIds(List<int> ids) => _taskQuery.byIds(ids);
+  Future<List<Task>> getTasksByIds(List<int> ids) => _taskRepository.selectByIds(ids);
+
+  Future<List<Task>> getTasksByParentIds(int parentId) => _taskQuery.byParentId(parentId);
 
   Future<Map<int, int>> getTaskCountsByChecklistIds(Iterable<int> ids) async {
     final counts = <int, int>{};
@@ -399,10 +401,6 @@ class TaskProvider with ChangeNotifier {
     Task parent, {
     String name = UIStrings.subTask,
   }) async => _taskLifecycleManager.createSubTask(parent, name: name);
-
-  Future<void> deleteSubTask(Task parent, int subTaskId) async {
-    await _taskLifecycleManager.deleteSubTask(parent, subTaskId);
-  }
 
   Future<void> updateChecklist(Task task, int? newChecklistId) async {
     if (newChecklistId == null) throw StateError('目标清单不能为空');

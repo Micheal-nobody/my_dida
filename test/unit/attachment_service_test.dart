@@ -137,7 +137,6 @@ void main() {
       await taskDir.create(recursive: true);
 
       // 模拟当前已经占用了 490MB
-      const currentSize = 490 * 1024 * 1024;
       await File(p.join(taskDir.path, 'large.bin')).writeAsBytes(
         Uint8List(10), // 我们不需要真的写 490MB 撑爆内存，直接在 totalSizeOfTask 上 mock 或规避。
       );

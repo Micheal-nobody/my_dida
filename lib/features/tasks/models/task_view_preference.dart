@@ -1,6 +1,6 @@
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
-import 'package:my_dida/features/tasks/services/task_query.dart';
+import 'package:my_dida/features/tasks/repositories/task_query.dart';
 
 part 'task_view_preference.g.dart';
 

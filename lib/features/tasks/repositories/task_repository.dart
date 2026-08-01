@@ -1,57 +1,38 @@
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
-class TaskRepository extends BaseRepository<Task> {
-  TaskRepository() : _isar = getIt<Isar>();
-  final Isar _isar;
+mixin TaskQueryMixin{
 
-  @override
-  IsarCollection<Task> get collection => _isar.tasks;
+  IsarCollection<Task> get collection;
 
-  Future<List<Task>> getChildren(int parentTaskId) => collection
-      .where()
-      .parentTaskIdEqualTo(parentTaskId)
-      .sortBySortOrder()
-      .findAll();
+  Future<List<Task>> selectByIds(List<int> ids) async {
+    final tasks = await collection.getAll(ids);
 
-  @override
-  Future<Task?> selectById(int id) async {
-    final task = await collection.get(id);
-    if (task != null) {
-      task.subTaskIds = (await getChildren(
-        id,
-      )).map((child) => child.id).toList();
-    }
-    return task;
+    return tasks.whereType<Task>().toList();
   }
+}
+
+class TaskRepository extends BaseRepository<Task> with TaskQueryMixin {
 
   @override
-  Future<List<Task>> selectAll() async {
-    final tasks = await collection.where().findAll();
-    _hydrateChildren(tasks);
-    return tasks;
-  }
+  IsarCollection<Task> get collection => isar.tasks;
 
   // 获取所有数据
   Future<List<Task>> getAllData() async {
     final tasks = await selectAll();
     final activeTasks = tasks.where((task) => task.deletedAt == null).toList();
-    _hydrateChildren(activeTasks);
     return activeTasks;
   }
 
-  void _hydrateChildren(List<Task> tasks) {
-    final byParent = <int, List<int>>{};
-    for (final task in tasks) {
-      final parentId = task.parentTaskId;
-      if (parentId != null)
-        byParent.putIfAbsent(parentId, () => []).add(task.id);
-    }
-    for (final task in tasks) task.subTaskIds = byParent[task.id] ?? const [];
-  }
+  Future<List<Task>> selectByParentId(int parentId) => collection
+      .where()
+      .filter()
+      .parentTaskIdEqualTo(parentId)
+      .and()
+      .deletedAtIsNull()
+      .findAll();
 
   Future<Task?> selectActiveById(int id) => collection
       .where()
@@ -121,7 +102,7 @@ class TaskRepository extends BaseRepository<Task> {
 
   Future<void> addTask(Task newTask) async {
     newTask.time.validate();
-    await _isar.writeTxn(() async {
+    await isar.writeTxn(() async {
       await collection.put(newTask);
     });
   }
@@ -129,7 +110,7 @@ class TaskRepository extends BaseRepository<Task> {
   @override
   Future<void> update(Task entity) async {
     entity.time.validate();
-    await _isar.writeTxn(() async => collection.put(entity));
+    await isar.writeTxn(() async => collection.put(entity));
   }
 
   Future<List<Task>> getTasksByChecklistId(int id) async => collection
@@ -141,7 +122,7 @@ class TaskRepository extends BaseRepository<Task> {
       .findAll();
 
   Future<void> updateTaskIsDone(Task task, bool value) async {
-    await _isar.writeTxn(() async {
+    await isar.writeTxn(() async {
       task.isDone = value;
       await collection.put(task);
     });
@@ -283,7 +264,7 @@ class TaskRepository extends BaseRepository<Task> {
 
   Future<List<Task>> softDeleteTree(int rootTaskId, DateTime deletedAt) async {
     final affected = <Task>[];
-    await _isar.writeTxn(() async {
+    await isar.writeTxn(() async {
       Future<void> mark(int taskId) async {
         final task = await collection.get(taskId);
         if (task == null || task.deletedAt != null) {
@@ -319,7 +300,7 @@ class TaskRepository extends BaseRepository<Task> {
     }
 
     final affected = <Task>[];
-    await _isar.writeTxn(() async {
+    await isar.writeTxn(() async {
       Future<void> restore(int taskId) async {
         final task = await collection.get(taskId);
         if (task == null || task.deletedAt != deletionMarker) {
@@ -350,7 +331,7 @@ class TaskRepository extends BaseRepository<Task> {
 
   Future<List<Task>> deleteTreePermanently(int rootTaskId) async {
     final removed = <Task>[];
-    await _isar.writeTxn(() async {
+    await isar.writeTxn(() async {
       Future<void> collect(int taskId) async {
         final task = await collection.get(taskId);
         if (task == null) {
@@ -381,7 +362,7 @@ class TaskRepository extends BaseRepository<Task> {
         .filter()
         .deletedAtIsNotNull()
         .findAll();
-    await _isar.writeTxn(() async {
+    await isar.writeTxn(() async {
       await collection.deleteAll(trashed.map((task) => task.id).toList());
     });
     return trashed;
@@ -404,7 +385,7 @@ class TaskRepository extends BaseRepository<Task> {
     for (final task in invalid) {
       task.checklistId = 1;
     }
-    await _isar.writeTxn(() async => collection.putAll(invalid));
+    await isar.writeTxn(() async => collection.putAll(invalid));
   }
 
   bool _overlaps(Task task, DateTime start, DateTime end) {

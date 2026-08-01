@@ -71,7 +71,6 @@ void main() {
 
       final reloadedParent = await harness.taskRepository.selectById(parent.id);
       expect(child.parentTaskId, parent.id);
-      expect(reloadedParent?.subTaskIds, contains(child.id));
     });
 
     test('createTask schedules reminder when configuration is valid', () async {
@@ -113,7 +112,6 @@ void main() {
       final reloadedParent = await harness.taskRepository.selectById(parent.id);
       final deletedChild = await harness.taskRepository.selectById(child.id);
       expect(deletedChild?.deletedAt, isNotNull);
-      expect(reloadedParent?.subTaskIds, contains(child.id));
       expect(scheduler.canceledTaskIds, contains(child.id));
     });
 
@@ -137,7 +135,6 @@ void main() {
         (task) => task.name == 'Child (副本)',
       );
 
-      expect(copiedParent.subTaskIds, contains(copiedChild.id));
       expect(copiedChild.parentTaskId, copiedParent.id);
     });
 

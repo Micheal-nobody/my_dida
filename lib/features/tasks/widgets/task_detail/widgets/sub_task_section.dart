@@ -3,17 +3,15 @@ import 'package:my_dida/features/tasks/models/task.dart';
 
 class SubTaskSection extends StatelessWidget {
   const SubTaskSection({
-    required this.task,
+    required this.getSubTasks,
     required this.onOpenSubTask,
-    this.getSubTasks,
     this.onToggleSubTask,
     this.onDeleteSubTask,
     super.key,
   });
 
-  final Task task;
+  final Future<List<Task>> Function() getSubTasks;
   final void Function(int subTaskId) onOpenSubTask;
-  final Future<List<Task>> Function(List<int> ids)? getSubTasks;
   final void Function(Task subTask, bool isDone)? onToggleSubTask;
   final void Function(Task subTask)? onDeleteSubTask;
 
@@ -32,7 +30,7 @@ class SubTaskSection extends StatelessWidget {
           children: [
             const SizedBox(height: 6),
             FutureBuilder<List<Task>>(
-              future: getSubTasks?.call(task.subTaskIds) ?? Future.value([]),
+              future: getSubTasks.call(),
               builder: (context, snapshot) {
                 final List<Task> subs = snapshot.data ?? [];
                 if (subs.isEmpty) {

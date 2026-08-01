@@ -270,20 +270,6 @@ class TaskLifecycleManager {
     return task.id;
   }
 
-  Future<void> deleteSubTask(Task parent, int subTaskId) async {
-    try {
-      final subTask = await _taskRepository.selectById(subTaskId);
-      if (subTask == null) {
-        final newIds = List<int>.from(parent.subTaskIds)..remove(subTaskId);
-        await _taskRepository.update(parent..subTaskIds = newIds);
-        return;
-      }
-      await deleteTask(subTask);
-    } catch (e) {
-      throw TaskException('Failed to delete sub task: ${e.toString()}');
-    }
-  }
-
   Future<void> updateChecklist(Task task, int? newChecklistId) async {
     try {
       TaskValidator.validateChecklistId(newChecklistId);
@@ -397,17 +383,9 @@ class TaskLifecycleManager {
 
   Future<void> associateMainTask(Task subTask, Task mainTask) async {
     try {
-      if (subTask.parentTaskId != null && subTask.parentTaskId != mainTask.id) {
-        await _updateParentTaskSubIds(
-          subTask.parentTaskId!,
-          subTask.id,
-          isAdd: false,
-        );
-      }
 
       await _taskRepository.update(subTask..parentTaskId = mainTask.id);
 
-      await _updateParentTaskSubIds(mainTask.id, subTask.id, isAdd: true);
     } catch (e) {
       throw TaskException('Failed to associate main task: ${e.toString()}');
     }
@@ -502,10 +480,6 @@ class TaskLifecycleManager {
 
       await _taskRepository.addTask(task);
 
-      if (parentTaskId != null) {
-        await _updateParentTaskSubIds(parentTaskId, task.id, isAdd: true);
-      }
-
       await _taskScheduleManager.syncReminder(task);
       return task;
     } catch (e) {
@@ -583,7 +557,6 @@ class TaskLifecycleManager {
           .toList(),
       initialTime: nextTime,
       parentTaskId: task.parentTaskId,
-      subTaskIds: List<int>.from(task.subTaskIds),
       checklistId: task.checklistId,
       columnId: task.columnId,
       sortOrder: task.sortOrder,
@@ -596,27 +569,6 @@ class TaskLifecycleManager {
 
     await _taskRepository.addTask(newRecurring);
     await _syncTaskReminder(newRecurring);
-  }
-
-  Future<void> _updateParentTaskSubIds(
-    int parentTaskId,
-    int subTaskId, {
-    required bool isAdd,
-  }) async {
-    final parentTask = await _taskRepository.selectById(parentTaskId);
-    if (parentTask == null) {
-      return;
-    }
-
-    final newIds = List<int>.from(parentTask.subTaskIds);
-    if (isAdd) {
-      if (!newIds.contains(subTaskId)) {
-        newIds.add(subTaskId);
-      }
-    } else {
-      newIds.remove(subTaskId);
-    }
-    await _taskRepository.update(parentTask..subTaskIds = newIds);
   }
 
   Future<Task> _copyTaskRecursively(
@@ -633,7 +585,6 @@ class TaskLifecycleManager {
       startTime: originalTask.startTime,
       endTime: originalTask.endTime,
       parentTaskId: newParentTaskId,
-      subTaskIds: [],
       checklistId: originalTask.checklistId,
       rrule: originalTask.rrule,
       notificationEnabled: originalTask.notificationEnabled,
@@ -644,17 +595,17 @@ class TaskLifecycleManager {
     await _taskRepository.addTask(copiedTask);
     await _syncTaskReminder(copiedTask);
 
-    final newSubTaskIds = <int>[];
-    for (final subTaskId in originalTask.subTaskIds) {
-      final subTask = await _taskRepository.selectById(subTaskId);
-      if (subTask == null) {
-        continue;
-      }
-      final copiedSubTask = await _copyTaskRecursively(subTask, copiedTask.id);
-      newSubTaskIds.add(copiedSubTask.id);
-    }
+    // final newSubTaskIds = <int>[];
+    // for (final subTaskId in originalTask.subTaskIds) {
+    //   final subTask = await _taskRepository.selectById(subTaskId);
+    //   if (subTask == null) {
+    //     continue;
+    //   }
+    //   final copiedSubTask = await _copyTaskRecursively(subTask, copiedTask.id);
+    //   newSubTaskIds.add(copiedSubTask.id);
+    // }
+    // await _taskRepository.update(copiedTask..subTaskIds = newSubTaskIds);
 
-    await _taskRepository.update(copiedTask..subTaskIds = newSubTaskIds);
     return copiedTask;
   }
 

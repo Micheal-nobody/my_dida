@@ -1,3 +1,4 @@
+import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
@@ -19,14 +20,7 @@ class TaskQuery {
 
   Future<Task?> byId(int id) => _repository.selectActiveById(id);
 
-  Future<List<Task>> byIds(List<int> ids) async {
-    final tasks = <Task>[];
-    for (final id in ids) {
-      final task = await byId(id);
-      if (task != null) tasks.add(task);
-    }
-    return tasks;
-  }
+  Future<List<Task>> byParentId(int parentId) => _repository.selectByParentId(parentId);
 
   Future<Map<int, int>> smartListCounts() async => {
     AppConstants.todayCheckList.id: await _repository.getTodayTasksCount(),

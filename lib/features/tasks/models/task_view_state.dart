@@ -1,5 +1,5 @@
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/services/task_query.dart';
+import 'package:my_dida/features/tasks/repositories/task_query.dart';
 
 enum TaskViewMode {
   list,

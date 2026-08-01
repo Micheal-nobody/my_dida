@@ -6,7 +6,6 @@ import 'package:my_dida/core/themes/theme_provider.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
-import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
@@ -15,6 +14,7 @@ import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/attribute_chips.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/checkpoint_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
 import 'package:provider/provider.dart';
@@ -114,19 +114,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     super.dispose();
   }
 
-
-  void setCheckpoint(int index, CheckPoint cp) {
-    setState(() {
-      task.checkpoints[index] = cp;
-    });
-  }
-
   String getDateDisplayText() {
-    if (scheduleResult != null) return _scheduleLabel(scheduleResult!.time);
-    return '设置日期';
-  }
+    if (scheduleResult == null) return '设置日期';
 
-  String _scheduleLabel(TaskTime time) {
+    final time = scheduleResult!.time;
     if (time.scheduleKind == TaskScheduleKind.unscheduled) return '设置日期';
     final prefix = time.scheduleKind == TaskScheduleKind.deadline
         ? '截止'
@@ -137,6 +128,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       TaskTimeMode.allDay => '全天',
     };
     return '$prefix · $mode · ${time.timezone}';
+
   }
 
   Future<void> addTask(BuildContext context) async {
@@ -252,16 +244,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     return newTask;
   }
 
-  void removeCheckpoint(int index) {
-    if (index == -999) {
-      setState(() {});
-      return;
-    }
-    setState(() {
-      task.checkpoints.removeAt(index);
-    });
-  }
-
   Future<void> triggerExtendedDetail() async {
     final String taskName = textController.text.trim();
     if (taskName.isEmpty) {
@@ -279,12 +261,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     Navigator.pop(context);
     TaskDetailPage.show(context, savedTask, initialChildSize: 1.0);
   }
-
-  // @override
-  // Widget build(BuildContext context) => AddTaskStateScope(
-  //   state: this,
-  //   child: const AddTaskStandardContent(),
-  // );
 
   @override
   Widget build(BuildContext context) {
@@ -374,8 +350,19 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
                 CheckpointListView(
                   checkpoints: task.checkpoints,
-                  setCheckpoint: setCheckpoint,
-                  onRemove: removeCheckpoint,
+                  setCheckpoint: (index,checkpoint){
+                    setState(() {
+                      task.checkpoints[index] = checkpoint;
+                    });
+                  },
+                  onRemove: (index){
+                    if (index == -999) {
+                      return;
+                    }
+                    setState(() {
+                      task.checkpoints.removeAt(index);
+                    });
+                  },
                 ),
               ],
               const SizedBox(height: 6),
@@ -425,106 +412,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                             onPressed: editTags,
                           ),
                           if (parentTask == null)
-                            Consumer<ChecklistProvider>(
-                              builder: (context, provider, child) =>
-                                  PopupMenuButton<ChecklistVO>(
-                                    initialValue: selectedChecklist,
-                                    onSelected: (val) {
-                                      setState(() {
-                                        selectedChecklist = val;
-                                      });
-                                    },
-                                    itemBuilder: (context) => provider
-                                        .allCheckLists
-                                        .map(
-                                          (checklist) =>
-                                              PopupMenuItem<ChecklistVO>(
-                                                value: checklist,
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.folder,
-                                                      color: checklist.color,
-                                                      size: 18,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(checklist.name),
-                                                  ],
-                                                ),
-                                              ),
-                                        )
-                                        .toList(),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8.0,
-                                        vertical: 8.0,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.folder_open,
-                                            size: 20,
-                                            color: selectedChecklist != null
-                                                ? colorTheme.primary
-                                                : context
-                                                      .theme
-                                                      .unselectedLabelColor,
-                                          ),
-                                          if (selectedChecklist != null) ...[
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              selectedChecklist!.name,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: colorTheme.primary,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                            ),
+                            ChecklistSelector(task:task),
 
                           TaskPrioritySelector(task: task),
-                          // PopupMenuButton<TaskPriority>(
-                          //   initialValue: priority,
-                          //   onSelected: (val) {
-                          //     setState(() {
-                          //       priority = val;
-                          //     });
-                          //   },
-                          //   itemBuilder: (context) => const [
-                          //     PopupMenuItem(
-                          //       value: TaskPriority.high,
-                          //       child: Text('🔴 高优先级'),
-                          //     ),
-                          //     PopupMenuItem(
-                          //       value: TaskPriority.medium,
-                          //       child: Text('🟠 中优先级'),
-                          //     ),
-                          //     PopupMenuItem(
-                          //       value: TaskPriority.low,
-                          //       child: Text('🔵 低优先级'),
-                          //     ),
-                          //     PopupMenuItem(
-                          //       value: TaskPriority.none,
-                          //       child: Text('⚪ 无优先级'),
-                          //     ),
-                          //   ],
-                          //   child: Padding(
-                          //     padding: const EdgeInsets.symmetric(
-                          //       horizontal: 8.0,
-                          //       vertical: 8.0,
-                          //     ),
-                          //     child: Icon(
-                          //       Icons.flag,
-                          //       size: 20,
-                          //       color: priority.color,
-                          //     ),
-                          //   ),
-                          // ),
                           IconButton(
                             icon: Icon(
                               Icons.open_in_full,
