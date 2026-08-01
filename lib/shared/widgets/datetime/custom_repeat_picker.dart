@@ -40,7 +40,7 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
     return Dialog(
       child: Container(
         width: 320,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -48,47 +48,63 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
               '重复',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 20),
-            ...repeatOptions.asMap().entries.map((entry) {
-              final index = entry.key;
-              final option = entry.value;
-              final isSelected = option == _currentSelection;
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: repeatOptions.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final option = entry.value;
+                    final isSelected = option == _currentSelection;
 
-              return Column(
-                children: [
-                  ListTile(
-                    title: Text(
-                      option,
-                      style: TextStyle(
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.onSurface,
-                        fontWeight: isSelected
-                            ? FontWeight.w500
-                            : FontWeight.normal,
-                      ),
-                    ),
-                    trailing: isSelected
-                        ? Icon(
-                            Icons.check,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : null,
-                    onTap: () {
-                      setState(() {
-                        _currentSelection = option;
-                      });
-                    },
-                  ),
-                  if (index == 4 || index == 7)
-                    Divider(
-                      height: 1,
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                ],
-              );
-            }),
-            const SizedBox(height: 20),
+                    return Column(
+                      children: [
+                        ListTile(
+                          dense: true,
+                          visualDensity: const VisualDensity(
+                            vertical: -3,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                          title: Text(
+                            option,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.onSurface,
+                              fontWeight: isSelected
+                                  ? FontWeight.w500
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  Icons.check,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 18,
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() {
+                              _currentSelection = option;
+                            });
+                          },
+                        ),
+                        if (index == 4 || index == 7)
+                          Divider(
+                            height: 1,
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                      ],
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
