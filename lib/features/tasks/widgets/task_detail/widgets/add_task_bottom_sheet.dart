@@ -5,6 +5,7 @@ import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
+import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
@@ -15,7 +16,6 @@ import 'package:my_dida/features/tasks/widgets/add_task/add_task_full_screen_con
 import 'package:my_dida/features/tasks/widgets/add_task/add_task_standard_content.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
 import 'package:my_dida/features/tasks/widgets/task_schedule_editor.dart';
-import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 import 'package:provider/provider.dart';
 

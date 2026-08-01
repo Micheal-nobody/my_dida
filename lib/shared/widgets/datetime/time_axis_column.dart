@@ -7,7 +7,6 @@ class TimeAxisColumn extends StatelessWidget {
     this.width = 60,
     this.hourHeight = 60,
     this.hourCount = 24,
-    this.highlightedHours = const {8, 9},
     this.highlightColor,
     this.labelColor,
     this.labelStyle,
@@ -17,7 +16,6 @@ class TimeAxisColumn extends StatelessWidget {
   final double width;
   final double hourHeight;
   final int hourCount;
-  final Set<int> highlightedHours;
   final Color? highlightColor;
   final Color? labelColor;
   final TextStyle? labelStyle;
@@ -63,17 +61,11 @@ class TimeAxisColumn extends StatelessWidget {
         children: [
           Column(
             children: labels.asMap().entries.map((entry) {
-              final idx = entry.key;
               final time = entry.value;
-              final hour = hours[idx];
-              final isHighlighted = highlightedHours.contains(hour);
 
               return Container(
                 height: hourHeight,
                 decoration: BoxDecoration(
-                  color: isHighlighted
-                      ? activeHighlightColor.withValues(alpha: 0.1)
-                      : null,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Center(
@@ -84,9 +76,7 @@ class TimeAxisColumn extends StatelessWidget {
                         TextStyle(
                           fontSize: 14,
                           color: labelColor ?? colorTheme.textSecondary,
-                          fontWeight: isHighlighted
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                          fontWeight: FontWeight.normal,
                         ),
                   ),
                 ),

@@ -36,7 +36,7 @@ class CalendarTimedTaskEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (task.startTime == null) {
+    if (task.scheduleAnchor == null) {
       return const SizedBox.shrink();
     }
 
@@ -164,11 +164,8 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
       );
     }
 
-    final taskCount = displayedCount.clamp(1, 6);
-    const taskSpacing = 1.0;
-    final totalSpacing = (taskCount - 1) * taskSpacing;
-    final taskHeight = (availableHeight - totalSpacing) / taskCount;
-    final topPosition = stackIndex * (taskHeight + taskSpacing);
+    final taskHeight = entryHeight;
+    final topPosition = stackIndex * entryHeight;
 
     Widget buildCard({
       required Color backgroundColor,

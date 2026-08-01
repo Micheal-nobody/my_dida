@@ -10,6 +10,7 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:provider/provider.dart';
 
 /// Virtualized calendar_page time area that only renders visible hours for better performance
@@ -299,11 +300,16 @@ class _VirtualizedCalendarTimeAreaState
     final tasksForDate = tasksForDates[date] ?? [];
     final habitsForDate = habitsForDates[date] ?? [];
 
+    final scheduleDomain = TaskScheduleDomain();
     final tasksForHour = tasksForDate.where((task) {
-      if (task.scheduleAnchor == null || task.isAllDay) {
+      if (task.isAllDay) {
         return false;
       }
-      return task.scheduleAnchor!.hour == hourIndex;
+      final anchor = scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
+      if (anchor == null) {
+        return false;
+      }
+      return anchor.hour == hourIndex;
     }).toList();
 
     final habitsForHour = habitsForDate

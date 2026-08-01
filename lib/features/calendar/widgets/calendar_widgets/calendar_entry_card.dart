@@ -30,8 +30,9 @@ class CalendarEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayText = text.length > 7 ? '${text.substring(0, 7)}...' : text;
     final child = Text(
-      text,
+      displayText,
       style:
           textStyle ??
           const TextStyle(
