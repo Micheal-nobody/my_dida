@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
@@ -21,41 +20,23 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
-import 'package:my_dida/features/tasks/repositories/task_query.dart';
 
 export 'package:my_dida/features/tasks/models/task_view_state.dart'
     show TaskGroupBy, TaskSortBy, TaskViewMode;
-export 'package:my_dida/features/tasks/repositories/task_query.dart'
-    show TaskVisibleRange;
 
 class TaskProvider with ChangeNotifier {
-  TaskProvider(
-    ChecklistVO? newChecklist, {
-    TaskRepository? taskRepository,
-    TaskCalendarProjectionService? taskCalendarProjectionService,
-    TaskLifecycleManager? taskLifecycleManager,
-    TaskOrganizationManager? taskOrganizationManager,
-    TaskQuery? taskQuery,
-    TaskViewPreferenceRepository? viewPreferenceRepository,
-  }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
-       _taskLifecycleManager =
-           taskLifecycleManager ?? getIt<TaskLifecycleManager>(),
-       _taskOrganizationManager =
-           taskOrganizationManager ??
-           (getIt.isRegistered<TaskOrganizationManager>()
-               ? getIt<TaskOrganizationManager>()
-               : TaskOrganizationManager()),
-       _taskQuery =
-           taskQuery ??
-           TaskQuery(
-             repository: taskRepository ?? getIt<TaskRepository>(),
-             calendarProjection:
-                 taskCalendarProjectionService ??
-                 getIt<TaskCalendarProjectionService>(),
-           ),
-       _viewPreferenceRepository =
-           viewPreferenceRepository ?? TaskViewPreferenceRepository(),
-       currentChecklist = newChecklist {
+  TaskProvider({
+    required TaskRepository taskRepository,
+    required TaskLifecycleManager taskLifecycleManager,
+    required TaskOrganizationManager taskOrganizationManager,
+    required TaskViewPreferenceRepository viewPreferenceRepository,
+    required TaskCalendarProjectionService taskCalendarProjectionService,
+    this.currentChecklist,
+  }) : _taskRepository = taskRepository,
+       _taskLifecycleManager = taskLifecycleManager,
+       _taskOrganizationManager = taskOrganizationManager,
+       _viewPreferenceRepository = viewPreferenceRepository,
+       _taskCalendarProjectionService = taskCalendarProjectionService {
     updateCurrentTasks(currentChecklist);
     unawaited(_loadGlobalTags());
   }
@@ -63,8 +44,8 @@ class TaskProvider with ChangeNotifier {
   final TaskRepository _taskRepository;
   final TaskLifecycleManager _taskLifecycleManager;
   final TaskOrganizationManager _taskOrganizationManager;
-  final TaskQuery _taskQuery;
   final TaskViewPreferenceRepository _viewPreferenceRepository;
+  final TaskCalendarProjectionService _taskCalendarProjectionService;
 
   List<Task> _tasks = [];
   List<Task> _currentTasks = [];
@@ -293,7 +274,7 @@ class TaskProvider with ChangeNotifier {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    final tasks = await _taskRepository.getTasksForDateRange(
+    final tasks = await _taskRepository.selectTasksByDateRange(
       startDate,
       endDate,
     );
@@ -321,11 +302,13 @@ class TaskProvider with ChangeNotifier {
     return tags;
   }
 
-  Future<Task?> getTaskById(int id) => _taskQuery.byId(id);
+  Future<Task?> getTaskById(int id) => _taskRepository.selectActiveById(id);
 
-  Future<List<Task>> getTasksByIds(List<int> ids) => _taskRepository.selectByIds(ids);
+  Future<List<Task>> getTasksByIds(List<int> ids) =>
+      _taskRepository.selectByIds(ids);
 
-  Future<List<Task>> getTasksByParentIds(int parentId) => _taskQuery.byParentId(parentId);
+  Future<List<Task>> getTasksByParentIds(int parentId) =>
+      _taskRepository.selectByParentId(parentId);
 
   Future<Map<int, int>> getTaskCountsByChecklistIds(Iterable<int> ids) async {
     final counts = <int, int>{};
@@ -353,7 +336,8 @@ class TaskProvider with ChangeNotifier {
     return counts;
   }
 
-  Future<Map<int, int>> getSmartListCounts() => _taskQuery.smartListCounts();
+  Future<Map<int, int>> getSmartListCounts() =>
+      _taskRepository.smartListCounts();
 
   // ==================================================================
   // 写入方法 (完全委派给 TaskService 处理，随后刷新本地状态与缓存)
@@ -413,7 +397,7 @@ class TaskProvider with ChangeNotifier {
   ) => _taskLifecycleManager.applyTaskSchedule(task, schedule);
 
   Future<List<Task>> searchIncompleteTasks(String query) =>
-      _taskQuery.searchIncomplete(query);
+      _taskRepository.searchIncomplete(query);
 
   Future<List<Task>> searchTasks({
     required String query,
@@ -421,7 +405,7 @@ class TaskProvider with ChangeNotifier {
     required bool searchInText,
     required bool searchInSubtasks,
     required bool searchInNotes,
-  }) => _taskQuery.search(
+  }) => _taskRepository.search(
     query: query,
     statusFilter: statusFilter,
     searchInText: searchInText,
@@ -609,7 +593,7 @@ class TaskProvider with ChangeNotifier {
     required List<DateTime> visibleDates,
     required Map<DateTime, int> rruleBatchLimit,
     int futureHorizonDays = 30,
-  }) => _taskQuery.calendarView(
+  }) => _taskCalendarProjectionService.calendarView(
     visibleDates: visibleDates,
     rruleBatchLimit: rruleBatchLimit,
     futureHorizonDays: futureHorizonDays,

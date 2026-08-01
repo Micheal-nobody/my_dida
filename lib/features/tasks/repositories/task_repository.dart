@@ -1,30 +1,14 @@
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/repositories/task_repository/task_query_mixin.dart';
+import 'package:my_dida/features/tasks/repositories/task_repository/task_smartTasks_query.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
-mixin TaskQueryMixin{
-
-  IsarCollection<Task> get collection;
-
-  Future<List<Task>> selectByIds(List<int> ids) async {
-    final tasks = await collection.getAll(ids);
-
-    return tasks.whereType<Task>().toList();
-  }
-}
-
-class TaskRepository extends BaseRepository<Task> with TaskQueryMixin {
+class TaskRepository extends BaseRepository<Task> with TaskQueryMixin,TaskSmartTasksQuery {
 
   @override
   IsarCollection<Task> get collection => isar.tasks;
-
-  // 获取所有数据
-  Future<List<Task>> getAllData() async {
-    final tasks = await selectAll();
-    final activeTasks = tasks.where((task) => task.deletedAt == null).toList();
-    return activeTasks;
-  }
 
   Future<List<Task>> selectByParentId(int parentId) => collection
       .where()
@@ -61,7 +45,7 @@ class TaskRepository extends BaseRepository<Task> with TaskQueryMixin {
   }
 
   // Optimized method to get tasks for a specific date range
-  Future<List<Task>> getTasksForDateRange(
+  Future<List<Task>> selectTasksByDateRange(
     DateTime startDate,
     DateTime endDate,
   ) async {
@@ -86,7 +70,7 @@ class TaskRepository extends BaseRepository<Task> with TaskQueryMixin {
     final startDate = dates.reduce((a, b) => a.isBefore(b) ? a : b);
     final endDate = dates.reduce((a, b) => a.isAfter(b) ? a : b);
 
-    return getTasksForDateRange(startDate, endDate);
+    return selectTasksByDateRange(startDate, endDate);
   }
 
   // Get only incomplete tasks for better performance when completed tasks aren't needed
@@ -94,7 +78,7 @@ class TaskRepository extends BaseRepository<Task> with TaskQueryMixin {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    return (await getTasksForDateRange(
+    return (await selectTasksByDateRange(
       startDate,
       endDate,
     )).where((task) => !task.isDone).toList();
@@ -203,64 +187,6 @@ class TaskRepository extends BaseRepository<Task> with TaskQueryMixin {
       .filter()
       .deletedAtIsNull()
       .watch(fireImmediately: true);
-
-  Future<int> getTasksCount({
-    DateTime? start,
-    DateTime? end,
-    bool? isDone,
-    int? checklistId,
-  }) async {
-    QueryBuilder<Task, Task, QAfterFilterCondition> query = collection
-        .where()
-        .filter()
-        .deletedAtIsNull()
-        .and()
-        .idGreaterThan(0);
-    if (isDone != null) {
-      query = isDone ? query.completedAtIsNotNull() : query.completedAtIsNull();
-    }
-    if (checklistId != null) {
-      query = query.checklistIdEqualTo(checklistId);
-    }
-    if (start == null || end == null) return query.count();
-    return (await query.findAll())
-        .where((task) => _overlaps(task, start, end))
-        .length;
-  }
-
-  Future<int> getTodayTasksCount() async {
-    final todayRange = DateTimeUtils.getTodayRange();
-    return getTasksCount(
-      start: todayRange.start,
-      end: todayRange.end,
-      isDone: false,
-    );
-  }
-
-  Future<int> getTomorrowTasksCount() async {
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
-    final tomorrowRange = DateTimeUtils.getDateRange(tomorrow, tomorrow);
-    return getTasksCount(
-      start: tomorrowRange.start,
-      end: tomorrowRange.end,
-      isDone: false,
-    );
-  }
-
-  Future<int> getNext7DaysTasksCount() async {
-    final now = DateTime.now();
-    final end = now.add(const Duration(days: 6));
-    final range = DateTimeUtils.getDateRange(now, end);
-    return getTasksCount(start: range.start, end: range.end, isDone: false);
-  }
-
-  Future<int> getAllIncompleteTasksCount() async =>
-      getTasksCount(isDone: false);
-
-  Future<int> getAllCompletedTasksCount() async => getTasksCount(isDone: true);
-
-  Future<int> getTrashTasksCount() async =>
-      collection.where().filter().deletedAtIsNotNull().count();
 
   Future<List<Task>> softDeleteTree(int rootTaskId, DateTime deletedAt) async {
     final affected = <Task>[];

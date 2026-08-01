@@ -51,16 +51,16 @@ void mainCommon(AppConfig config) async {
           update: (context, themeProvider, previousTheme) =>
               themeProvider.theme,
         ),
-        ChangeNotifierProvider(create: (context) => ChecklistProvider()),
-        ChangeNotifierProvider(create: (context) => HabitProvider()),
-        ChangeNotifierProvider(create: (context) => TomatoProvider()),
+        ChangeNotifierProvider(create: (context) => getIt<ChecklistProvider>()),
+        ChangeNotifierProvider(create: (context) => getIt<HabitProvider>()),
+        ChangeNotifierProvider(create: (context) => getIt<TomatoProvider>()),
         ChangeNotifierProvider.value(value: getIt<SidebarConfigProvider>()),
 
         // 使用 ChangeNotifierProxyProvider
         ChangeNotifierProxyProvider<ChecklistProvider, TaskProvider>(
           // 首次创建时调用，就传入 checklistProvider.currentChecklist
-          create: (context) => TaskProvider(
-            Provider.of<ChecklistProvider>(
+          create: (context) => getIt<TaskProvider>(
+            param1: Provider.of<ChecklistProvider>(
               context,
               listen: false,
             ).currentCheckList,
@@ -76,8 +76,8 @@ void mainCommon(AppConfig config) async {
                 ..updateCurrentTasks(checklistProvider.currentCheckList);
             }
 
-            return TaskProvider(
-              Provider.of<ChecklistProvider>(
+            return getIt<TaskProvider>(
+              param1: Provider.of<ChecklistProvider>(
                 context,
                 listen: false,
               ).currentCheckList,

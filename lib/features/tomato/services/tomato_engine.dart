@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -22,23 +21,19 @@ abstract class TomatoEngine
 
 class TomatoEngineImpl with WidgetsBindingObserver implements TomatoEngine {
   TomatoEngineImpl({
-    TomatoRecordRepository? tomatoRecordRepository,
-    CustomTomatoRepository? customTomatoRepository,
-    EventBus? eventBus,
-    NotificationService? notificationService,
-    ChecklistRepository? checklistRepository,
+    required TomatoRecordRepository tomatoRecordRepository,
+    required CustomTomatoRepository customTomatoRepository,
+    required EventBus eventBus,
+    required NotificationService notificationService,
+    required ChecklistRepository checklistRepository,
+    required Isar isar,
     TomatoTicker? ticker,
-    Isar? isar,
-  }) : _tomatoRecordRepository =
-           tomatoRecordRepository ?? getIt<TomatoRecordRepository>(),
-       _customTomatoRepository =
-           customTomatoRepository ?? getIt<CustomTomatoRepository>(),
-       _eventBus = eventBus ?? getIt<EventBus>(),
-       _notificationService =
-           notificationService ?? getIt<NotificationService>(),
-       _checklistRepository =
-           checklistRepository ?? getIt<ChecklistRepository>(),
-       _isar = isar ?? getIt<Isar>() {
+  }) : _tomatoRecordRepository = tomatoRecordRepository,
+       _customTomatoRepository = customTomatoRepository,
+       _eventBus = eventBus,
+       _notificationService = notificationService,
+       _checklistRepository = checklistRepository,
+       _isar = isar {
     _ticker = ticker ?? TomatoTicker();
     _tickerSubscription = _ticker.eventStream.listen(_handleTomatoEvent);
     _initializationFuture = _init();

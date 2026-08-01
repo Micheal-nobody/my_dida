@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
 class SearchFilterChips extends StatelessWidget {
   const SearchFilterChips({

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
@@ -17,14 +16,12 @@ enum HabitFrequencyFilter { all, daily, weekly }
 
 class HabitProvider with ChangeNotifier {
   HabitProvider({
-    HabitRepository? habitRepository,
-    HabitCheckInRecordRepository? recordRepository,
-    HabitLifecycleManager? habitLifecycleManager,
-  }) : _habitRepository = habitRepository ?? getIt<HabitRepository>(),
-       _recordRepository =
-           recordRepository ?? getIt<HabitCheckInRecordRepository>(),
-       _habitLifecycleManager =
-           habitLifecycleManager ?? getIt<HabitLifecycleManager>() {
+    required HabitRepository habitRepository,
+    required HabitCheckInRecordRepository recordRepository,
+    required HabitLifecycleManager habitLifecycleManager,
+  }) : _habitRepository = habitRepository,
+       _recordRepository = recordRepository,
+       _habitLifecycleManager = habitLifecycleManager {
     _subscription = _habitRepository.watchAll().listen((habits) {
       _habits = habits;
       notifyListeners();

@@ -1,17 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:isar_community/isar.dart';
-import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/events/event_bus.dart';
-import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:my_dida/features/tomato/models/tomato_ticker.dart';
-import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
-import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
 import 'package:my_dida/features/tomato/services/tomato_engine.dart';
 
 export 'package:my_dida/features/tomato/models/tomato_ticker.dart'
@@ -26,49 +19,17 @@ export 'package:my_dida/features/tomato/models/tomato_ticker.dart'
 
 class TomatoProvider with ChangeNotifier {
   TomatoProvider({
-    TomatoRecordRepository? tomatoRecordRepository,
-    CustomTomatoRepository? customTomatoRepository,
-    EventBus? eventBus,
-    NotificationService? notificationService,
-    ChecklistRepository? checklistRepository,
-    TomatoTicker? ticker,
-    Isar? isar,
-    TomatoEngine? engine,
-  }) : _isPrivateEngine =
-           engine == null &&
-           (tomatoRecordRepository != null ||
-               customTomatoRepository != null ||
-               eventBus != null ||
-               notificationService != null ||
-               checklistRepository != null ||
-               ticker != null ||
-               isar != null),
-       _engine =
-           engine ??
-           ((tomatoRecordRepository != null ||
-                   customTomatoRepository != null ||
-                   eventBus != null ||
-                   notificationService != null ||
-                   checklistRepository != null ||
-                   ticker != null ||
-                   isar != null)
-               ? TomatoEngineImpl(
-                   tomatoRecordRepository: tomatoRecordRepository,
-                   customTomatoRepository: customTomatoRepository,
-                   eventBus: eventBus,
-                   notificationService: notificationService,
-                   checklistRepository: checklistRepository,
-                   ticker: ticker,
-                   isar: isar,
-                 )
-               : getIt<TomatoEngine>()) {
+    required TomatoEngine engine,
+    bool disposeEngineOnDispose = false,
+  }) : _engine = engine,
+       _disposeEngineOnDispose = disposeEngineOnDispose {
     _subscription = _engine.stateChanges.listen((_) {
       notifyListeners();
     });
   }
 
   final TomatoEngine _engine;
-  final bool _isPrivateEngine;
+  final bool _disposeEngineOnDispose;
   late final StreamSubscription<void> _subscription;
   bool _isDisposed = false;
 
@@ -230,7 +191,7 @@ class TomatoProvider with ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _subscription.cancel();
-    if (_isPrivateEngine) {
+    if (_disposeEngineOnDispose) {
       _engine.dispose();
     }
     super.dispose();

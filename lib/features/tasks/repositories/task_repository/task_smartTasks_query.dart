@@ -1,0 +1,85 @@
+import 'package:isar_community/isar.dart';
+import 'package:my_dida/core/constants/app_constants.dart';
+import 'package:my_dida/core/utils/time_utils.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
+
+mixin TaskSmartTasksQuery {
+
+  IsarCollection<Task> get collection;
+
+  Future<int> getTasksCount({
+    DateTime? start,
+    DateTime? end,
+    bool? isDone,
+    int? checklistId,
+  }) async {
+    QueryBuilder<Task, Task, QAfterFilterCondition> query = collection
+        .where()
+        .filter()
+        .deletedAtIsNull()
+        .and()
+        .idGreaterThan(0);
+    if (isDone != null) {
+      query = isDone ? query.completedAtIsNotNull() : query.completedAtIsNull();
+    }
+    if (checklistId != null) {
+      query = query.checklistIdEqualTo(checklistId);
+    }
+    if (start == null || end == null) return query.count();
+    return (await query.findAll())
+        .where((task) => _overlaps(task, start, end))
+        .length;
+  }
+
+  bool _overlaps(Task task, DateTime start, DateTime end) {
+    final taskStart = task.time.startTime;
+    final taskEnd = task.time.endTime;
+    if (taskStart == null && taskEnd == null) return false;
+    final effectiveStart = taskStart ?? taskEnd!;
+    final effectiveEnd = taskEnd ?? taskStart!;
+    return !effectiveEnd.isBefore(start) && !effectiveStart.isAfter(end);
+  }
+
+  Future<Map<int, int>> smartListCounts() async => {
+    AppConstants.todayCheckList.id: await getTodayTasksCount(),
+    AppConstants.tomorrowCheckList.id: await getTomorrowTasksCount(),
+    AppConstants.nextSevenDaysCheckList.id: await getNext7DaysTasksCount(),
+    AppConstants.allCheckList.id: await getAllIncompleteTasksCount(),
+    AppConstants.completedCheckList.id: await getAllCompletedTasksCount(),
+    AppConstants.trashCheckList.id: await getTrashTasksCount(),
+  };
+
+  Future<int> getTodayTasksCount() async {
+    final todayRange = DateTimeUtils.getTodayRange();
+    return getTasksCount(
+      start: todayRange.start,
+      end: todayRange.end,
+      isDone: false,
+    );
+  }
+
+  Future<int> getTomorrowTasksCount() async {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrowRange = DateTimeUtils.getDateRange(tomorrow, tomorrow);
+    return getTasksCount(
+      start: tomorrowRange.start,
+      end: tomorrowRange.end,
+      isDone: false,
+    );
+  }
+
+  Future<int> getNext7DaysTasksCount() async {
+    final now = DateTime.now();
+    final end = now.add(const Duration(days: 6));
+    final range = DateTimeUtils.getDateRange(now, end);
+    return getTasksCount(start: range.start, end: range.end, isDone: false);
+  }
+
+  Future<int> getAllIncompleteTasksCount() async =>
+      getTasksCount(isDone: false);
+
+  Future<int> getAllCompletedTasksCount() async => getTasksCount(isDone: true);
+
+  Future<int> getTrashTasksCount() async =>
+      collection.where().filter().deletedAtIsNotNull().count();
+}

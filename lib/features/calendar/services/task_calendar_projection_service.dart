@@ -2,14 +2,45 @@ import 'package:my_dida/core/utils/rrule_util.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 
 /// Service class for assembling calendar-specific task visualization maps.
 class TaskCalendarProjectionService {
-  TaskCalendarProjectionService({TaskScheduleDomain? scheduleDomain})
-    : _scheduleDomain = scheduleDomain ?? TaskScheduleDomain();
+  TaskCalendarProjectionService({
+    required TaskRepository repository,
+    TaskScheduleDomain? scheduleDomain,
+  }) : _repository = repository,
+       _scheduleDomain = scheduleDomain ?? TaskScheduleDomain();
 
+  final TaskRepository _repository;
   final TaskScheduleDomain _scheduleDomain;
+
+  Future<TaskCalendarViewData> calendarView({
+    required List<DateTime> visibleDates,
+    required Map<DateTime, int> rruleBatchLimit,
+    int futureHorizonDays = 30,
+  }) async {
+    if (visibleDates.isEmpty) {
+      return const TaskCalendarViewData(
+        tasksForDates: {},
+        allDayTasksForDates: {},
+        crossDayTasks: [],
+        crossDayTaskCountForDates: {},
+        rruleHasMore: {},
+      );
+    }
+    final tasks = await _repository.selectTasksByDateRange(
+      visibleDates.first,
+      visibleDates.last.add(Duration(days: futureHorizonDays)),
+    );
+    return buildCalendarTaskViewData(
+      tasks: tasks,
+      visibleDates: visibleDates,
+      rruleBatchLimit: rruleBatchLimit,
+      futureHorizonDays: futureHorizonDays,
+    );
+  }
 
   TaskCalendarViewData buildCalendarTaskViewData({
     required List<Task> tasks,
@@ -39,10 +70,13 @@ class TaskCalendarProjectionService {
       ).add(Duration(days: futureHorizonDays));
       for (final task in tasks) {
         final point = _scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
-        if (point == null) continue;
+        if (point == null) {
+          continue;
+        }
         final date = DateTime(point.year, point.month, point.day);
-        if (!date.isBefore(first) && !date.isAfter(horizon))
+        if (!date.isBefore(first) && !date.isAfter(horizon)) {
           projectionDates.add(date);
+        }
       }
     }
 

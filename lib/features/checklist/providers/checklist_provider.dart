@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
@@ -15,16 +14,12 @@ import 'package:my_dida/features/checklist/services/checklist_organization_manag
 ///1、记录todoList页面当前所属收藏夹
 class ChecklistProvider extends ChangeNotifier {
   ChecklistProvider({
-    ChecklistRepository? checklistRepository,
-    ChecklistLifecycleManager? checklistLifecycleManager,
-    ChecklistOrganizationManager? organizationManager,
-  }) : _checkListRepository =
-           checklistRepository ?? getIt<ChecklistRepository>(),
-       _checklistLifecycleManager =
-           checklistLifecycleManager ?? getIt<ChecklistLifecycleManager>(),
-       _organizationManager =
-           organizationManager ?? getIt<ChecklistOrganizationManager>(),
-       _currentCheckList = AppConstants.todayCheckList {
+    required ChecklistRepository checklistRepository,
+    required ChecklistLifecycleManager checklistLifecycleManager,
+    required ChecklistOrganizationManager organizationManager,
+  }) : _checkListRepository = checklistRepository,
+       _checklistLifecycleManager = checklistLifecycleManager,
+       _organizationManager = organizationManager {
     loadAllChecklistes();
   }
 
@@ -36,7 +31,7 @@ class ChecklistProvider extends ChangeNotifier {
   ChecklistVO get currentCheckList => _currentCheckList;
 
   /// 注入 Repository，设置默认收藏夹为 “今天”
-  ChecklistVO _currentCheckList;
+  ChecklistVO _currentCheckList = AppConstants.todayCheckList;
   final ChecklistRepository _checkListRepository;
   final ChecklistLifecycleManager _checklistLifecycleManager;
   final ChecklistOrganizationManager _organizationManager;

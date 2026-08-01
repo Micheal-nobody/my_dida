@@ -10,6 +10,8 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
@@ -17,6 +19,7 @@ import 'package:my_dida/features/checklist/services/checklist_organization_manag
 import 'package:my_dida/features/data_transfer/services/data_transfer_service.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
+import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
@@ -24,7 +27,9 @@ import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_preference.dart';
+import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_message_service.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
@@ -41,6 +46,7 @@ import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
 import 'package:my_dida/features/tomato/models/custom_tomato.dart';
 import 'package:my_dida/features/tomato/models/tomato_config.dart';
 import 'package:my_dida/features/tomato/models/tomato_record.dart';
+import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
 import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
 import 'package:my_dida/features/tomato/services/tomato_engine.dart';
@@ -50,10 +56,10 @@ final GetIt getIt = GetIt.instance;
 
 Future<void> setupLocator(AppConfig config) async {
   // 注册全局环境配置
-  getIt.registerSingleton<AppConfig>(config);
-
-  // 注册事件总线
-  getIt.registerSingleton<EventBus>(EventBus());
+  getIt
+    ..registerSingleton<AppConfig>(config)
+    // 注册事件总线
+    ..registerSingleton<EventBus>(EventBus());
 
   /// 初始化并注册 Isar 实例
   final isar = await initializeIsar(config);
@@ -109,8 +115,11 @@ Future<void> setupLocator(AppConfig config) async {
         reminderManager: getIt<ActiveReminderManager>(),
       ),
     )
+    ..registerSingleton<TaskViewPreferenceRepository>(
+      TaskViewPreferenceRepository(),
+    )
     ..registerSingleton<TaskCalendarProjectionService>(
-      TaskCalendarProjectionService(),
+      TaskCalendarProjectionService(repository: getIt<TaskRepository>()),
     )
     ..registerSingleton<TaskLifecycleManager>(
       TaskLifecycleManager(
@@ -146,11 +155,47 @@ Future<void> setupLocator(AppConfig config) async {
         columnMembershipPort: getIt<ChecklistColumnMembershipPort>(),
       ),
     )
-    ..registerSingleton<TomatoEngine>(TomatoEngineImpl())
-    ..registerSingleton<DataTransferService>(DataTransferService());
+    ..registerSingleton<TomatoEngine>(
+      TomatoEngineImpl(
+        tomatoRecordRepository: getIt<TomatoRecordRepository>(),
+        customTomatoRepository: getIt<CustomTomatoRepository>(),
+        eventBus: getIt<EventBus>(),
+        notificationService: getIt<NotificationService>(),
+        checklistRepository: getIt<ChecklistRepository>(),
+        isar: getIt<Isar>(),
+      ),
+    )
+    ..registerFactory<ChecklistProvider>(
+      () => ChecklistProvider(
+        checklistRepository: getIt<ChecklistRepository>(),
+        checklistLifecycleManager: getIt<ChecklistLifecycleManager>(),
+        organizationManager: getIt<ChecklistOrganizationManager>(),
+      ),
+    )
+    ..registerFactory<HabitProvider>(
+      () => HabitProvider(
+        habitRepository: getIt<HabitRepository>(),
+        recordRepository: getIt<HabitCheckInRecordRepository>(),
+        habitLifecycleManager: getIt<HabitLifecycleManager>(),
+      ),
+    )
+    ..registerFactoryParam<TaskProvider, ChecklistVO?, void>(
+      (checklist, _) => TaskProvider(
+        taskRepository: getIt<TaskRepository>(),
+        taskLifecycleManager: getIt<TaskLifecycleManager>(),
+        taskOrganizationManager: getIt<TaskOrganizationManager>(),
+        viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
+        taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
+        currentChecklist: checklist,
+      ),
+    )
+    ..registerFactory<TomatoProvider>(
+      () => TomatoProvider(engine: getIt<TomatoEngine>()),
+    )
+    ..registerSingleton<DataTransferService>(DataTransferService())
+    // 注册并立即拉起任务事件协同监听器
+    ..registerSingleton<TaskEventListener>(TaskEventListener());
 
-  // 注册并立即拉起任务事件协同监听器
-  getIt.registerSingleton<TaskEventListener>(TaskEventListener());
   await getIt<TaskEventListener>().reconcileChecklistReferences();
 
   logger.i('初始化 Isar 完成！');

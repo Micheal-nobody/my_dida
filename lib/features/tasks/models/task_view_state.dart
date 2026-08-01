@@ -1,5 +1,6 @@
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/repositories/task_query.dart';
+
+enum TaskVisibleRange { all, undone, done }
 
 enum TaskViewMode {
   list,
