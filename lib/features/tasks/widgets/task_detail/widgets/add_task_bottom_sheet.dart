@@ -13,6 +13,7 @@ import 'package:my_dida/features/tasks/widgets/add_task/attribute_chips.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/checkpoint_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
 import 'package:provider/provider.dart';
@@ -49,8 +50,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   late final Task? parentTask;
   late final Task task;
 
-  bool notificationEnabled = false;
-  List<int> reminderOffsets = [];
   TaskScheduleEditResult? scheduleResult;
   ChecklistVO? selectedChecklist;
 
@@ -63,36 +62,29 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     parentTask = widget.parentTask;
     final checklistProvider = context.read<ChecklistProvider>();
 
-    if (widget.initTask != null) {
+    if (widget.initTask case final initTask?) {
       hasInitPreset = true;
-      textController.text = widget.initTask!.name;
-      descController.text = widget.initTask!.description;
-      task = widget.initTask!.copyWith(copyId: false);
-
-      notificationEnabled = widget.initTask!.notificationEnabled;
-      reminderOffsets = List.from(widget.initTask!.reminderOffsets);
-      if (reminderOffsets.isEmpty &&
-          widget.initTask!.reminderOffsetMinutes != null) {
-        reminderOffsets.add(widget.initTask!.reminderOffsetMinutes!);
-      }
+      textController.text = initTask.name;
+      descController.text = initTask.description;
+      task = initTask.copyWith(copyId: false);
 
       scheduleResult = TaskScheduleEditResult(
-        time: widget.initTask!.time.copyWith(),
-        repeat: widget.initTask!.rrule,
-        notificationEnabled: widget.initTask!.notificationEnabled,
-        reminderOffsets: List<int>.from(widget.initTask!.reminderOffsets),
-        allDayReminders: widget.initTask!.allDayReminders
+        time: initTask.time.copyWith(),
+        repeat: initTask.rrule,
+        notificationEnabled: initTask.notificationEnabled,
+        reminderOffsets: List<int>.from(initTask.reminderOffsets),
+        allDayReminders: initTask.allDayReminders
             .map((item) => item.copy())
             .toList(),
       );
 
-      if (widget.initTask!.checklistId != null) {
+      if (initTask.checklistId != null) {
         selectedChecklist =
             checklistProvider.allCheckLists
-                .where((item) => item.id == widget.initTask!.checklistId)
+                .where((item) => item.id == initTask.checklistId)
                 .firstOrNull ??
             ChecklistVO(
-              id: widget.initTask!.checklistId!,
+              id: initTask.checklistId!,
               name: '',
               color: Colors.grey,
             );
@@ -117,15 +109,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     final time = scheduleResult!.time;
     if (time.scheduleKind == TaskScheduleKind.unscheduled) return '设置日期';
-    final prefix = time.scheduleKind == TaskScheduleKind.deadline
-        ? '截止'
-        : '时间段';
-    final mode = switch (time.mode) {
-      TaskTimeMode.fixed => '固定',
-      TaskTimeMode.floating => '浮动',
-      TaskTimeMode.allDay => '全天',
-    };
-    return '$prefix · $mode · ${time.timezone}';
+
+    return time.timezone;
   }
 
   Future<void> addTask(BuildContext context) async {
@@ -167,8 +152,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     if (result != null) {
       setState(() {
         scheduleResult = result;
-        notificationEnabled = result.notificationEnabled;
-        reminderOffsets = result.reminderOffsets;
       });
     }
   }
@@ -380,37 +363,21 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              minimumSize: Size.zero,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 8,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
+                          DateTimeSelector(
+                            isHighlight: isScheduled,
+                            initialTime: scheduleResult?.time,
                             icon: Icon(
                               Icons.calendar_today,
                               size: 18,
                               color: isScheduled
                                   ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                                  : Theme.of(context,).colorScheme.onSurfaceVariant,
                             ),
-                            label: Text(
-                              getDateDisplayText(),
-                              style: TextStyle(
-                                color: isScheduled
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            onPressed: () => showDateTimePicker(context),
+                            onChanged: (newValue) {
+                              setState(() {
+                                scheduleResult = newValue;
+                              });
+                            },
                           ),
                           IconButton(
                             icon: Icon(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 
 class TimeFormatter {
@@ -129,27 +130,10 @@ class TimeFormatter {
     return '${stringBuffer.toString()} --> $endStr';
   }
 
-  static String formatFullDate(DateTime date) =>
-      '${date.year}年${date.month}月${date.day}日';
-
   static String formatTimeOnly(DateTime date) =>
       '${_twoDigits(date.hour)}:${_twoDigits(date.minute)}';
 
   /// 格式化 TimeOfDay 时间显示
   static String formatTimeOfDay(TimeOfDay time) =>
       '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-
-  /// 格式化 DateTime 日期显示
-  static String formatDate(DateTime date, {String format = 'yyyy-MM-dd'}) {
-    switch (format) {
-      case 'yyyy-MM-dd':
-        return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-      case 'MM-dd':
-        return '${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-      case 'MM/dd':
-        return '${date.month}/${date.day}';
-      default:
-        return date.toString();
-    }
-  }
 }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/utils/time_formatter.dart';
+import 'package:my_dida/core/di/locator.dart';
+import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/associate_main_task_dialog.dart';
-import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_date_time_picker.dart';
 import 'package:provider/provider.dart';
 
 class TaskDetailHeader extends StatelessWidget {
@@ -187,26 +189,26 @@ class TaskDetailHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Builder(
-                      builder: (context) => GestureDetector(
-                        onTap: () async {
-                          await TaskDateTimePicker.showForTask(
-                            context: context,
-                            task: updatedTask,
+                    child: DateTimeSelector(
+                      isHighlight: true,
+                      initialTime: updatedTask.time,
+                      onChanged: (result) async {
+                        final mutation = await taskProvider.applyTaskSchedule(
+                          task,
+                          TaskSchedule(
+                            time: result.time,
+                            repeat: result.repeat,
+                            notificationEnabled: result.notificationEnabled,
+                            reminderOffsets: result.reminderOffsets,
+                            allDayReminders: result.allDayReminders,
+                          ),
+                        );
+                        for (final warning in mutation.warnings) {
+                          getIt<AppMessageService>().showWarning(
+                            warning.message,
                           );
-                        },
-                        child: Text(
-                          TimeFormatter.formatTaskDateTimeRange(
-                            updatedTask.startTime,
-                            updatedTask.endTime,
-                          ),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
+                        }
+                      },
                     ),
                   ),
                 ],

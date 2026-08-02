@@ -186,10 +186,6 @@ void main() {
       );
     });
 
-    test('formatFullDate', () {
-      final date = DateTime(2026, 7, 2);
-      expect(TimeFormatter.formatFullDate(date), '2026年7月2日');
-    });
 
     test('formatTimeOnly', () {
       final date = DateTime(2026, 7, 2, 9, 5);

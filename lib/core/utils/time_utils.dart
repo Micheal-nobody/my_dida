@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 
 extension DateOnly on DateTime {
@@ -86,5 +87,5 @@ class DateRange {
 
   @override
   String toString() =>
-      'DateRange(${TimeFormatter.formatDate(start)} - ${TimeFormatter.formatDate(end)})';
+      'DateRange(${DateFormat('yyyy-MM-dd').format(start)} - ${DateFormat('yyyy-MM-dd').format(end)})';
 }

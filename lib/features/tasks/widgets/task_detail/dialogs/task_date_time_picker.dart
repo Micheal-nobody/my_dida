@@ -15,30 +15,6 @@ import 'package:provider/provider.dart';
 /// 这个组件封装了 CustomDateTimePicker 的复杂逻辑，
 /// 基于 TaskDetailPage 的正确实现，直接处理任务的持久化更新
 class TaskDateTimePicker {
-  static Future<void> showForTask({
-    required BuildContext context,
-    required Task task,
-    VoidCallback? onUpdated,
-  }) async {
-    final taskProvider = context.read<TaskProvider>();
-    final result = await TaskScheduleEditor.show(context, task: task);
-    if (result == null) return;
-    final mutation = await taskProvider.applyTaskSchedule(
-      task,
-      TaskSchedule(
-        time: result.time,
-        repeat: result.repeat,
-        notificationEnabled: result.notificationEnabled,
-        reminderOffsets: result.reminderOffsets,
-        allDayReminders: result.allDayReminders,
-      ),
-    );
-    for (final warning in mutation.warnings) {
-      getIt<AppMessageService>().showWarning(warning.message);
-    }
-    onUpdated?.call();
-  }
-
   static Future<TaskTimeInfo?> showForNewTask({
     required BuildContext context,
     Task? initialTask,
@@ -53,28 +29,6 @@ class TaskDateTimePicker {
     if (result == null) return null;
 
     return _toTaskTimeInfo(result, fallback: timeInfo);
-  }
-
-  /// 兼容性方法 - 保持向后兼容
-  @Deprecated(
-    'Use showForTask for existing tasks or showForNewTask for new tasks instead',
-  )
-  static Future<TaskTimeInfo?> show({
-    required BuildContext context,
-    required Function(TaskTimeInfo) onTaskUpdated,
-    Task? task,
-    VoidCallback? onClear,
-  }) async {
-    if (task != null) {
-      await showForTask(context: context, task: task, onUpdated: onClear);
-      return TaskTimeInfo.fromTask(task);
-    } else {
-      final timeInfo = await showForNewTask(context: context);
-      if (timeInfo != null) {
-        onTaskUpdated(timeInfo);
-      }
-      return timeInfo;
-    }
   }
 
   static CustomDateTimePickerValue _toPickerValue(TaskTimeInfo timeInfo) =>
