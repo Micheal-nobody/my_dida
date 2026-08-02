@@ -91,7 +91,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
       children: [
         Padding(
           key: ValueKey('folder_${widget.folder.id}'),
-          padding: const EdgeInsets.only(top: Dimensions.paddingS),
+          padding: const EdgeInsets.only(top: Dimensions.paddingXS),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -100,7 +100,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Dimensions.paddingS,
-                  vertical: Dimensions.paddingS,
+                  vertical: Dimensions.paddingXS,
                 ),
                 child: Row(
                   children: [
@@ -178,7 +178,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
 
     return Padding(
       key: ValueKey('custom_list_${checklist.id}'),
-      padding: const EdgeInsets.only(top: Dimensions.paddingS),
+      padding: const EdgeInsets.only(top: Dimensions.paddingXS),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -193,8 +193,8 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
             padding: EdgeInsets.only(
               left: leftPadding,
               right: Dimensions.paddingS,
-              top: Dimensions.paddingS,
-              bottom: Dimensions.paddingS,
+              top: Dimensions.paddingXS,
+              bottom: Dimensions.paddingXS,
             ),
             decoration: BoxDecoration(
               color: selected ? checklist.color.withValues(alpha: 0.12) : null,

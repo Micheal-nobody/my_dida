@@ -358,7 +358,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
   }) {
     return Padding(
       key: ValueKey('smart_list_$title'),
-      padding: const EdgeInsets.only(top: Dimensions.paddingS),
+      padding: const EdgeInsets.only(top: Dimensions.paddingXS),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -367,7 +367,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: Dimensions.paddingS,
-              vertical: Dimensions.paddingS,
+              vertical: Dimensions.paddingXS,
             ),
             decoration: BoxDecoration(
               color: selected ? iconColor.withValues(alpha: 0.12) : null,
@@ -439,7 +439,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
 
     return Padding(
       key: ValueKey('custom_list_${checklist.id}'),
-      padding: const EdgeInsets.only(top: Dimensions.paddingS),
+      padding: const EdgeInsets.only(top: Dimensions.paddingXS),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -453,8 +453,8 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
             padding: EdgeInsets.only(
               left: leftPadding,
               right: Dimensions.paddingS,
-              top: Dimensions.paddingS,
-              bottom: Dimensions.paddingS,
+              top: Dimensions.paddingXS,
+              bottom: Dimensions.paddingXS,
             ),
             decoration: BoxDecoration(
               color: selected ? checklist.color.withValues(alpha: 0.12) : null,
