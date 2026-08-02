@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/shell_scaffold_key.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
 import 'package:my_dida/features/settings/widgets/view_changer_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/board_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
@@ -23,6 +25,26 @@ class TaskPage extends StatefulWidget {
 }
 
 class _TaskPageState extends State<TaskPage> {
+  Task _createInitialTask(ChecklistVO checklist) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final scheduledDate = switch (checklist.id) {
+      -1 => today,
+      -2 => today.add(const Duration(days: 1)),
+      -3 => today,
+      _ => null,
+    };
+
+    return Task(
+      name: '',
+      checklistId: checklist.isSmartList
+          ? AppConstants.defaultCheckList.id
+          : checklist.id,
+      isAllDay: true,
+      endTime: scheduledDate,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final checklistProvider = Provider.of<ChecklistProvider>(context);
@@ -193,7 +215,10 @@ class _TaskPageState extends State<TaskPage> {
         shape: const CircleBorder(),
         child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
         onPressed: () {
-          AddTaskBottomSheet.show(context: context);
+          AddTaskBottomSheet.show(
+            context: context,
+            initTask: _createInitialTask(currentChecklist),
+          );
         },
       ),
     );
