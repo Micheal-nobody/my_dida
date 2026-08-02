@@ -19,13 +19,13 @@ This file provides guidance to ZCode and other agents when working with code in 
 * 代码与数据模型类生成：`dart run build_runner build` (可追加 `--delete-conflicting-outputs` 参数来强制覆盖冲突文件)
 
 ## 核心目录职责划分
-* `lib/features/`：细粒度的、按业务领域隔离的功能模块（包括 `tasks`、`habits`、`tomato`、`calendar`、`checklist`、`settings`、`operation_undo`）。每个模块内部采用分层组织（`models/` , `repositories/` , `providers/` , `services/` , `pages/` , `widgets/`），不同业务模块隔离，禁止直接跨模块操作数据库。
+* `lib/features/`：细粒度的、按业务领域隔离的功能模块（包括 `tasks`、`habits`、`pomodoro`、`calendar`、`checklist`、`settings`、`operation_undo`）。每个模块内部采用分层组织（`models/` , `repositories/` , `providers/` , `services/` , `pages/` , `widgets/`），不同业务模块隔离，禁止直接跨模块操作数据库。
 * `lib/core/`：系统级、无业务逻辑的基础设施（核心路由表、依赖注入 DI 容器、全局日志 logger、统一输入验证、通用错误、全局 AppMessageUI 提示）。同时包含三套环境的隔离配置。
 * `lib/shared/`：跨业务模块复用的公共 UI 小部件（如公共选择组件、网格布局）和实体基类。
 
 ## 代码架构介绍
 * **环境隔离 (Environment Isolation)**：采用抽象配置类 `AppConfig`，通过 `lib/main_dev.dart` , `lib/main_test.dart` , `lib/main_prod.dart` 实现开发、测试、生产环境隔离，不硬编码环境变量。
-* **状态管理 (State Management)**：采用 `provider` 库包装核心状态。`ChecklistProvider`、`CalendarPageProvider`、`HabitProvider`、`TomatoProvider`、`SidebarConfigProvider`、`OperationStackProvider` 以及 `TaskProvider` 在各模块定义并注册在 `lib/main.dart` 的 MultiProvider 中。
+* **状态管理 (State Management)**：采用 `provider` 库包装核心状态。`ChecklistProvider`、`CalendarPageProvider`、`HabitProvider`、`PomodoroProvider`、`SidebarConfigProvider`、`OperationStackProvider` 以及 `TaskProvider` 在各模块定义并注册在 `lib/main.dart` 的 MultiProvider 中。
 * **依赖注入 (Dependency Injection)**：在 `lib/core/di/locator.dart` 中使用 `locator (GetIt)` 进行注册和管理。根据当前运行的 `AppConfig` 初始化注入 `Isar` 数据库实例，并注册各个仓储类 (Repositories)、服务单例与领域撤销管理器。
 * **数据库与实体模型 (Database & Entities)**：使用 Isar 数据库 (`isar_community`)。实体定义位于各模块的 `models/` 目录中，依赖 build_runner 自动生成对应的 Isar 数据表结构文件 (`*.g.dart`)。
 * **路由管理 (Routing)**：使用 `go_router` 库，配置定义在 `lib/core/router/go_router.dart` 中。

@@ -5,8 +5,8 @@ import 'package:my_dida/features/tasks/repositories/task_repository/task_query_m
 import 'package:my_dida/features/tasks/repositories/task_repository/task_smartTasks_query.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
-class TaskRepository extends BaseRepository<Task> with TaskQueryMixin,TaskSmartTasksQuery {
-
+class TaskRepository extends BaseRepository<Task>
+    with TaskQueryMixin, TaskSmartTasksQuery {
   @override
   IsarCollection<Task> get collection => isar.tasks;
 

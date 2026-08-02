@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/router/shell_scaffold_key.dart';
+import 'package:my_dida/core/router/widgets/dynamic_calendar_icon.dart';
+import 'package:my_dida/core/router/widgets/dynamic_pomodoro_icon.dart';
 import 'package:my_dida/features/calendar/pages/calendar_page.dart';
 import 'package:my_dida/features/habits/pages/habit_archived_page.dart';
 import 'package:my_dida/features/habits/pages/habit_data_summary_page.dart';
 import 'package:my_dida/features/habits/pages/habit_manage_page.dart';
 import 'package:my_dida/features/habits/pages/habits_page.dart';
+import 'package:my_dida/features/pomodoro/pages/pomodoro_page.dart';
+import 'package:my_dida/features/pomodoro/pages/pomodoro_timer_full_screen_page.dart';
 import 'package:my_dida/features/settings/pages/settings_page.dart';
 import 'package:my_dida/features/settings/pages/sidebar_settings_page.dart';
 import 'package:my_dida/features/settings/pages/smart_lists_settings_page.dart';
@@ -14,13 +17,9 @@ import 'package:my_dida/features/tasks/pages/search_page.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_route_page.dart';
 import 'package:my_dida/features/tasks/pages/task_page.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_drawer.dart';
-import 'package:my_dida/features/tomato/pages/tomato_page.dart';
-import 'package:my_dida/features/tomato/pages/tomato_timer_full_screen_page.dart';
-import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
-import 'package:my_dida/shared/widgets/dynamic_calendar_icon.dart';
-import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldState> shellScaffoldKey = GlobalKey<ScaffoldState>();
 
 final GoRouter goRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
@@ -30,7 +29,7 @@ final GoRouter goRouter = GoRouter(
     GoRoute(
       path: '/pomodoro/timer',
       pageBuilder: (context, state) =>
-          const MaterialPage(child: TomatoTimerFullScreenPage()),
+          const MaterialPage(child: PomodoroTimerFullScreenPage()),
     ),
     GoRoute(
       path: '/tasks/:taskId',
@@ -92,68 +91,24 @@ final GoRouter goRouter = GoRouter(
         drawerEnableOpenDragGesture: navigationShell.currentIndex == 0,
         body: navigationShell,
 
-        bottomNavigationBar: Consumer<TomatoProvider>(
-          builder: (context, tomatoProvider, child) {
-            final isRunning =
-                tomatoProvider.isRunning &&
-                !tomatoProvider.isPaused &&
-                tomatoProvider.status != TomatoStatus.idle;
-
-            return BottomNavigationBar(
-              type: BottomNavigationBarType.fixed,
-              currentIndex: navigationShell.currentIndex,
-              onTap: (index) => navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              ),
-              items: [
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.masks),
-                  label: '任务',
-                ),
-                const BottomNavigationBarItem(
-                  icon: DynamicCalendarIcon(),
-                  label: '日历',
-                ),
-                const BottomNavigationBarItem(
-                  label: '习惯',
-                  icon: Icon(Icons.star),
-                ),
-                BottomNavigationBarItem(
-                  icon: isRunning
-                      ? Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                value: tomatoProvider.totalDuration > 0
-                                    ? tomatoProvider.duration /
-                                          tomatoProvider.totalDuration
-                                    : 1.0,
-                                strokeWidth: 3,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Theme.of(context).colorScheme.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : const Icon(Icons.timer_outlined),
-                  label: '专注',
-                ),
-              ],
-            );
-          },
+        bottomNavigationBar: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          currentIndex: navigationShell.currentIndex,
+          onTap: (index) => navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          ),
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.masks), label: '任务'),
+            BottomNavigationBarItem(icon: DynamicCalendarIcon(), label: '日历'),
+            BottomNavigationBarItem(icon: Icon(Icons.star), label: '习惯'),
+            BottomNavigationBarItem(icon: DynamicPomodoroIcon(), label: '专注'),
+          ],
         ),
       ),
 
-      /// 这部分是路由分支，每个分支对应一个底部导航项
       branches: [
-        // 为每一个底部导航项创建一个分支（branch）
         StatefulShellBranch(
-          /// StatefulShellBranch.routes 表示分支中的路由
           routes: [
             GoRoute(
               path: '/todoList',
@@ -185,7 +140,7 @@ final GoRouter goRouter = GoRouter(
             GoRoute(
               path: '/pomodoro',
               pageBuilder: (context, state) =>
-                  const NoTransitionPage(child: TomatoPage()),
+                  const NoTransitionPage(child: PomodoroPage()),
             ),
           ],
         ),

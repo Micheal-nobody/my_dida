@@ -4,7 +4,6 @@ import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 mixin TaskSmartTasksQuery {
-
   IsarCollection<Task> get collection;
 
   Future<int> getTasksCount({

@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 class FakeTaskProvider extends ChangeNotifier implements TaskProvider {
   FakeTaskProvider(this._mockTasks);
+
   final List<Task> _mockTasks;
   final List<(Task, bool)> completionUpdates = [];
 
@@ -29,6 +30,7 @@ class FakeTaskProvider extends ChangeNotifier implements TaskProvider {
 class FakeSidebarConfigProvider extends ChangeNotifier
     implements SidebarConfigProvider {
   FakeSidebarConfigProvider(this.config);
+
   @override
   SidebarConfig config;
 

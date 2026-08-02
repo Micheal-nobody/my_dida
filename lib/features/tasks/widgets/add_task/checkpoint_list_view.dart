@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
-import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 
 class CheckpointListView extends StatelessWidget {
   const CheckpointListView({

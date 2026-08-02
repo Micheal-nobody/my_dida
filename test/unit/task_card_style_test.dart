@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/themes/app_color_palette.dart';
 import 'package:my_dida/core/themes/app_theme.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 
 void main() {

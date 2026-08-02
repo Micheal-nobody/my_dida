@@ -316,7 +316,7 @@ class Task extends RevertibleEntity {
       priority: priority ?? this.priority,
       tags: tags ?? List<String>.from(this.tags),
     );
-    if(copyId){
+    if (copyId) {
       copy.id = id;
     }
     return copy;

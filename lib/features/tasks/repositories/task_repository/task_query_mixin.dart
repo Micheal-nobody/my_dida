@@ -2,8 +2,7 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
-mixin TaskQueryMixin{
-
+mixin TaskQueryMixin {
   IsarCollection<Task> get collection;
 
   Future<List<Task>> selectByIds(List<int> ids) async {
@@ -14,24 +13,21 @@ mixin TaskQueryMixin{
   // 获取所有数据
   Future<List<Task>> getAllData() async {
     final tasks = await collection.where().findAll();
-    final activeTasks = tasks
-        .where((task) => task.deletedAt == null)
-        .toList();
+    final activeTasks = tasks.where((task) => task.deletedAt == null).toList();
     return activeTasks;
   }
 
   Future<List<Task>> searchIncomplete(String query) async {
-    final tasks =
-    (await getAllData()).where((task) => !task.isDone).toList()
+    final tasks = (await getAllData()).where((task) => !task.isDone).toList()
       ..sort((a, b) => b.id.compareTo(a.id));
     if (query.isEmpty) return tasks.take(10).toList();
     final normalized = query.toLowerCase();
     return tasks
         .where(
           (task) =>
-      task.name.toLowerCase().contains(normalized) ||
-          task.description.toLowerCase().contains(normalized),
-    )
+              task.name.toLowerCase().contains(normalized) ||
+              task.description.toLowerCase().contains(normalized),
+        )
         .toList();
   }
 
@@ -60,7 +56,7 @@ mixin TaskQueryMixin{
       }
       return (searchInSubtasks || searchAll) &&
           task.checkpoints.any(
-                (checkpoint) => checkpoint.name.toLowerCase().contains(normalized),
+            (checkpoint) => checkpoint.name.toLowerCase().contains(normalized),
           );
     }).toList();
   }

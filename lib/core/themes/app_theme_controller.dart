@@ -12,6 +12,7 @@ class AppThemeController extends ChangeNotifier {
   ThemeMode _themeMode;
 
   AppColorPalette get palette => _palette;
+
   ThemeMode get themeMode => _themeMode;
 
   void setPalette(AppColorPalette palette) {

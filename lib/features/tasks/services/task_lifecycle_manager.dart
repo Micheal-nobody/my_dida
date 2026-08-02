@@ -383,9 +383,7 @@ class TaskLifecycleManager {
 
   Future<void> associateMainTask(Task subTask, Task mainTask) async {
     try {
-
       await _taskRepository.update(subTask..parentTaskId = mainTask.id);
-
     } catch (e) {
       throw TaskException('Failed to associate main task: ${e.toString()}');
     }

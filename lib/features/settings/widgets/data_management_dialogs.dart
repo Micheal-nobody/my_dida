@@ -7,8 +7,8 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/data_transfer/services/data_refresh_coordinator.dart';
 import 'package:my_dida/features/data_transfer/services/data_transfer_service.dart';
+import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:provider/provider.dart';
 
 void showExportDialog(BuildContext context) async {
@@ -321,5 +321,5 @@ DataRefreshCoordinator _dataRefreshCoordinator(
 ) => DataRefreshCoordinator(
   checklistProvider: checklistProvider,
   taskProvider: context.read<TaskProvider>(),
-  tomatoProvider: context.read<TomatoProvider>(),
+  pomodoroProvider: context.read<PomodoroProvider>(),
 );

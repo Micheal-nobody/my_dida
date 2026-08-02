@@ -8,10 +8,13 @@ import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 
 class _Recorder implements TaskReminderSchedulerPort {
   final plans = <TaskReminderPlan>[];
+
   @override
   Future<void> cancelAll() async {}
+
   @override
   Future<void> cancelByTaskId(int taskId) async {}
+
   @override
   Future<void> schedule(TaskReminderPlan plan) async => plans.add(plan);
 }

@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
+import 'package:my_dida/features/pomodoro/pages/pomodoro_summary_page.dart';
+import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
+import 'package:my_dida/features/pomodoro/widgets/add_pomodoro_dialog.dart';
+import 'package:my_dida/features/pomodoro/widgets/pomodoro_mini_control_bar.dart';
+import 'package:my_dida/features/pomodoro/widgets/pomodoro_preset_card.dart';
+import 'package:my_dida/features/pomodoro/widgets/pomodoro_settings_dialog.dart';
+import 'package:my_dida/shared/widgets/dialog_utils.dart';
+import 'package:provider/provider.dart';
+
+class PomodoroPage extends StatelessWidget {
+  const PomodoroPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<PomodoroProvider>();
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        title: Text(
+          '番茄专注',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        elevation: 0,
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(
+              Icons.add_circle_outline_rounded,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 26,
+            ),
+            tooltip: '新建番茄钟',
+            onPressed: () => AddPomodoroDialog.show(context, provider),
+          ),
+          IconButton(
+            icon: Icon(
+              Icons.bar_chart_rounded,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 28,
+            ),
+            tooltip: '专注统计',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const PomodoroSummaryPage(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: Icon(
+              Icons.settings_outlined,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 24,
+            ),
+            tooltip: '番茄设置',
+            onPressed: () => PomodoroSettingsDialog.show(context, provider),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // 顶部自定义番茄钟预设列表
+            Expanded(
+              child: provider.customPomodoros.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.hourglass_empty_rounded,
+                            size: 64,
+                            color: Theme.of(context).disabledColor,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            '暂无自定义番茄钟',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary,
+                            ),
+                            onPressed: () =>
+                                AddPomodoroDialog.show(context, provider),
+                            icon: const Icon(Icons.add),
+                            label: const Text('立即创建'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 12.0,
+                      ),
+                      itemCount: provider.customPomodoros.length,
+                      itemBuilder: (context, index) {
+                        final pomodoro = provider.customPomodoros[index];
+                        return PomodoroPresetCard(
+                          pomodoro: pomodoro,
+                          onLongPress: () =>
+                              _confirmDelete(context, provider, pomodoro),
+                        );
+                      },
+                    ),
+            ),
+            // 底部常驻迷你倒计时控制栏
+            if (provider.status != PomodoroStatus.idle || provider.isRunning)
+              const PomodoroMiniControlBar(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 长按删除确认对话框
+  Future<void> _confirmDelete(
+    BuildContext context,
+    PomodoroProvider provider,
+    Pomodoro pomodoro,
+  ) async {
+    final confirmed = await DialogUtils.showConfirmDialog(
+      context: context,
+      title: '删除番茄预设',
+      content: '确定要删除自定义番茄钟“${pomodoro.name}”吗？',
+      confirmText: '删除',
+      isDestructive: true,
+    );
+    if (confirmed == true) {
+      await provider.deletePomodoro(pomodoro.id);
+    }
+  }
+}

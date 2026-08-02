@@ -23,6 +23,13 @@ import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_config.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
+import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repository.dart';
+import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_engine.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -43,13 +50,6 @@ import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
-import 'package:my_dida/features/tomato/models/custom_tomato.dart';
-import 'package:my_dida/features/tomato/models/tomato_config.dart';
-import 'package:my_dida/features/tomato/models/tomato_record.dart';
-import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
-import 'package:my_dida/features/tomato/repositories/custom_tomato_repository.dart';
-import 'package:my_dida/features/tomato/repositories/tomato_record_repository.dart';
-import 'package:my_dida/features/tomato/services/tomato_engine.dart';
 import 'package:path_provider/path_provider.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -87,8 +87,8 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerSingleton<TaskRepository>(TaskRepository())
     ..registerSingleton<ChecklistRepository>(ChecklistRepository())
     ..registerSingleton<HabitRepository>(HabitRepository())
-    ..registerSingleton<TomatoRecordRepository>(TomatoRecordRepository())
-    ..registerSingleton<CustomTomatoRepository>(CustomTomatoRepository())
+    ..registerSingleton<PomodoroRecordRepository>(PomodoroRecordRepository())
+    ..registerSingleton<PomodoroRepository>(PomodoroRepository())
     ..registerSingleton<HabitCheckInRecordRepository>(
       HabitCheckInRecordRepository(),
     )
@@ -155,10 +155,10 @@ Future<void> setupLocator(AppConfig config) async {
         columnMembershipPort: getIt<ChecklistColumnMembershipPort>(),
       ),
     )
-    ..registerSingleton<TomatoEngine>(
-      TomatoEngineImpl(
-        tomatoRecordRepository: getIt<TomatoRecordRepository>(),
-        customTomatoRepository: getIt<CustomTomatoRepository>(),
+    ..registerSingleton<PomodoroEngine>(
+      PomodoroEngineImpl(
+        pomodoroRecordRepository: getIt<PomodoroRecordRepository>(),
+        pomodoroRepository: getIt<PomodoroRepository>(),
         eventBus: getIt<EventBus>(),
         notificationService: getIt<NotificationService>(),
         checklistRepository: getIt<ChecklistRepository>(),
@@ -189,8 +189,8 @@ Future<void> setupLocator(AppConfig config) async {
         currentChecklist: checklist,
       ),
     )
-    ..registerFactory<TomatoProvider>(
-      () => TomatoProvider(engine: getIt<TomatoEngine>()),
+    ..registerFactory<PomodoroProvider>(
+      () => PomodoroProvider(engine: getIt<PomodoroEngine>()),
     )
     ..registerSingleton<DataTransferService>(DataTransferService())
     // 注册并立即拉起任务事件协同监听器
@@ -246,11 +246,11 @@ Future<Isar> initializeIsar(AppConfig config) async {
       ChecklistColumnSchema,
       HabitSchema,
       SidebarConfigSchema,
-      TomatoRecordSchema,
+      PomodoroRecordSchema,
       CalendarPageConfigSchema,
       HabitCheckInRecordSchema,
-      CustomTomatoSchema,
-      TomatoConfigSchema,
+      PomodoroSchema,
+      PomodoroConfigSchema,
     ],
     directory: dir.path,
     name: config.dbName,

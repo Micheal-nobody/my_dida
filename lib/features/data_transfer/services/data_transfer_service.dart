@@ -11,9 +11,9 @@ import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/data_transfer/services/dida_import_service.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tomato/models/custom_tomato.dart';
-import 'package:my_dida/features/tomato/models/tomato_record.dart';
 import 'package:path_provider/path_provider.dart';
 
 enum DataTransferFormat {
@@ -43,8 +43,8 @@ class DataTransferService {
       final habitCheckInRecords = await _isar.habitCheckInRecords
           .where()
           .findAll();
-      final tomatoRecords = await _isar.tomatoRecords.where().findAll();
-      final customTomatoes = await _isar.customTomatos.where().findAll();
+      final pomodoroRecords = await _isar.pomodoroRecords.where().findAll();
+      final pomodoros = await _isar.pomodoros.where().findAll();
 
       // 2. 组装成 JSON Map
       final backupData = {
@@ -58,8 +58,8 @@ class DataTransferService {
         'habitCheckInRecords': habitCheckInRecords
             .map((e) => e.toJson())
             .toList(),
-        'tomatoRecords': tomatoRecords.map((e) => e.toJson()).toList(),
-        'customTomatoes': customTomatoes.map((e) => e.toJson()).toList(),
+        'pomodoroRecords': pomodoroRecords.map((e) => e.toJson()).toList(),
+        'pomodoros': pomodoros.map((e) => e.toJson()).toList(),
       };
 
       // 3. 写入文件
@@ -125,8 +125,8 @@ class DataTransferService {
       final habitsJson = backupData['habits'] as List? ?? [];
       final habitCheckInRecordsJson =
           backupData['habitCheckInRecords'] as List? ?? [];
-      final tomatoRecordsJson = backupData['tomatoRecords'] as List? ?? [];
-      final customTomatoesJson = backupData['customTomatoes'] as List? ?? [];
+      final pomodoroRecordsJson = backupData['pomodoroRecords'] as List? ?? [];
+      final pomodorosJson = backupData['pomodoros'] as List? ?? [];
 
       final checklists = checklistsJson
           .map((e) => Checklist.fromJson(e as Map<String, dynamic>))
@@ -146,11 +146,11 @@ class DataTransferService {
       final habitCheckInRecords = habitCheckInRecordsJson
           .map((e) => HabitCheckInRecord.fromJson(e as Map<String, dynamic>))
           .toList();
-      final tomatoRecords = tomatoRecordsJson
-          .map((e) => TomatoRecord.fromJson(e as Map<String, dynamic>))
+      final pomodoroRecords = pomodoroRecordsJson
+          .map((e) => PomodoroRecord.fromJson(e as Map<String, dynamic>))
           .toList();
-      final customTomatoes = customTomatoesJson
-          .map((e) => CustomTomato.fromJson(e as Map<String, dynamic>))
+      final pomodoros = pomodorosJson
+          .map((e) => Pomodoro.fromJson(e as Map<String, dynamic>))
           .toList();
 
       // 2. 执行数据库写入事务：清空相关表并按原 ID 重新写入
@@ -162,8 +162,8 @@ class DataTransferService {
         await _isar.checklistFolders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
-        await _isar.tomatoRecords.clear();
-        await _isar.customTomatos.clear();
+        await _isar.pomodoroRecords.clear();
+        await _isar.pomodoros.clear();
 
         // 重新写入
         await _isar.checklists.putAll(checklists);
@@ -172,8 +172,8 @@ class DataTransferService {
         await _isar.tasks.putAll(tasks);
         await _isar.habits.putAll(habits);
         await _isar.habitCheckInRecords.putAll(habitCheckInRecords);
-        await _isar.tomatoRecords.putAll(tomatoRecords);
-        await _isar.customTomatos.putAll(customTomatoes);
+        await _isar.pomodoroRecords.putAll(pomodoroRecords);
+        await _isar.pomodoros.putAll(pomodoros);
 
         // 保证必须包含默认清单（收集箱）
         final defaultBox = await _isar.checklists.get(
@@ -203,8 +203,8 @@ class DataTransferService {
         await _isar.checklistFolders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
-        await _isar.tomatoRecords.clear();
-        await _isar.customTomatos.clear();
+        await _isar.pomodoroRecords.clear();
+        await _isar.pomodoros.clear();
 
         // 重新生成默认清单（收集箱）
         final box = Checklist(name: '收集箱', role: ChecklistRole.inbox)

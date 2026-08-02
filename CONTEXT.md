@@ -56,10 +56,10 @@
   * 支持三种打卡类型（`HabitType`：是/否打卡、次数打卡、时间打卡），并关联了单次目标值（targetValue）与当前值（currentValue）。具有独立的提醒时间，并记录当前累计打卡次数（currentCheckInCount）、总打卡次数与历史最长连续打卡天数。
 * **打卡记录 (HabitCheckInRecord)**：每次习惯打卡所产生的历史记录，包含打卡的时间戳。
   * 对应实体：`lib/features/habits/models/habit_check_in_record.dart`
-* **番茄记录 (TomatoRecord)**：用户使用番茄钟进行专注的历史记录，包括专注的时长、开始时间、是否完成以及关联的任务。
-  * 对应实体：`lib/features/tomato/models/tomato_record.dart`
-* **自定义番茄 (CustomTomato)**：用户配置的个性化番茄钟模板，包含自定义名称与专注时间。
-  * 对应实体：`lib/features/tomato/models/custom_tomato.dart`
+* **番茄记录 (PomodoroRecord)**：用户使用番茄钟进行专注的历史记录，包括专注的时长、开始时间、是否完成以及关联的任务。
+  * 对应实体：`lib/features/pomodoro/models/pomodoro_record.dart`
+* **自定义番茄 (Pomodoro)**：用户配置的个性化番茄钟模板，包含自定义名称与专注时间。
+  * 对应实体：`lib/features/pomodoro/models/pomodoro.dart`
 * **提醒计划 (TaskReminderPlan)**：依附于任务排期、定义当前真实任务在何时提醒用户的配置；其合法性与计算基准由任务排期决定，不直接作用于尚未获得独立任务身份的未来重复投影。通知的实际注册、取消和投递不属于提醒计划。
   * 提醒计划与任务排期可以在通知注册失败时继续保存；通知权限、系统限制或投递异常不改变任务排期本身，只影响提醒能否实际送达。
   * 对应 VO：`lib/features/tasks/models/task_reminder_plan.dart`
@@ -80,12 +80,12 @@
 ## 4. 架构设计与核心模式
 
 ### 4.1 核心目录划分与职责
-* `lib/features/`：细粒度的、按业务领域隔离的功能模块（包括 `tasks`、`habits`、`tomato`、`calendar`、`checklist`、`settings`、`operation_undo`）。每个模块内部采用分层组织：
+* `lib/features/`：细粒度的、按业务领域隔离的功能模块（包括 `tasks`、`habits`、`pomodoro`、`calendar`、`checklist`、`settings`、`operation_undo`）。每个模块内部采用分层组织：
   - `models/`：领域数据模型，包含 Isar 实体与值对象（VO）。
   - `repositories/`：数据访问层，封装了针对对应数据表的增删改查。
   - `providers/`：状态管理层，作为 UI 视图层与底层 Service/Repository 之间的桥梁。
   - `services/`：核心业务逻辑服务（如通知发送、重复任务投影等）。
-  - `pages/`：路由绑定的完整视图层页面（如 `TaskPage`、`HabitsPage`、`TomatoPage` 等）。
+  - `pages/`：路由绑定的完整视图层页面（如 `TaskPage`、`HabitsPage`、`PomodoroPage` 等）。
   - `widgets/`：模块内部复用的 UI 组件（如卡片组件与交互弹窗等）。
 * `lib/core/`：系统级、无业务逻辑基础设施：
   - `config/`：全局应用环境隔离配置（开发、测试、生产环境）。

@@ -62,9 +62,7 @@ class _CustomRepeatPickerState extends State<CustomRepeatPicker> {
                       children: [
                         ListTile(
                           dense: true,
-                          visualDensity: const VisualDensity(
-                            vertical: -3,
-                          ),
+                          visualDensity: const VisualDensity(vertical: -3),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 8,
                           ),

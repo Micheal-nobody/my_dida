@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 class FakeCalendarPageProvider extends ChangeNotifier
     implements CalendarPageProvider {
   FakeCalendarPageProvider(this.config);
+
   @override
   CalendarPageConfig config;
 
@@ -40,6 +41,7 @@ class FakeCalendarPageProvider extends ChangeNotifier
 class FakeChecklistProvider extends ChangeNotifier
     implements ChecklistProvider {
   FakeChecklistProvider(this.allCheckLists, this.currentCheckList);
+
   @override
   List<ChecklistVO> allCheckLists;
 

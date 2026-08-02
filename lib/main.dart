@@ -15,6 +15,7 @@ import 'package:my_dida/features/calendar/adapters/provider_calendar_data_source
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -22,7 +23,6 @@ import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
-import 'package:my_dida/features/tomato/providers/tomato_provider.dart';
 import 'package:provider/provider.dart';
 
 void main() => mainCommon(ProdConfig());
@@ -47,7 +47,7 @@ void mainCommon(AppConfig config) async {
         ChangeNotifierProvider(create: (_) => AppThemeController()),
         ChangeNotifierProvider(create: (context) => getIt<ChecklistProvider>()),
         ChangeNotifierProvider(create: (context) => getIt<HabitProvider>()),
-        ChangeNotifierProvider(create: (context) => getIt<TomatoProvider>()),
+        ChangeNotifierProvider(create: (context) => getIt<PomodoroProvider>()),
         ChangeNotifierProvider.value(value: getIt<SidebarConfigProvider>()),
 
         // 使用 ChangeNotifierProxyProvider

@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
+import 'package:my_dida/features/pomodoro/events/pomodoro_events.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_date_time_picker.dart';
-import 'package:my_dida/features/tomato/events/tomato_events.dart';
 
 import 'test_support/task_test_harness.dart';
 
@@ -69,7 +69,6 @@ void main() {
         Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
       );
 
-      final reloadedParent = await harness.taskRepository.selectById(parent.id);
       expect(child.parentTaskId, parent.id);
     });
 
@@ -109,7 +108,6 @@ void main() {
 
       await provider.deleteTask(child);
 
-      final reloadedParent = await harness.taskRepository.selectById(parent.id);
       final deletedChild = await harness.taskRepository.selectById(child.id);
       expect(deletedChild?.deletedAt, isNotNull);
       expect(scheduler.canceledTaskIds, contains(child.id));
@@ -367,7 +365,7 @@ void main() {
         );
 
         // 发送事件
-        eventBus.fire(TomatoTaskCompletedEvent(taskId: task.id));
+        eventBus.fire(PomodoroTaskCompletedEvent(taskId: task.id));
 
         // 等待异步处理
         await Future.delayed(const Duration(milliseconds: 50));

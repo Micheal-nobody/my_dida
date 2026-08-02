@@ -42,10 +42,10 @@ class GroupedTaskSection extends StatelessWidget {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
           collapsedBackgroundColor: Theme.of(
             context,
-          ).colorScheme.surfaceContainer,
+          ).colorScheme.surfaceContainerLowest,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
@@ -76,91 +76,88 @@ class GroupedTaskSection extends StatelessWidget {
               ),
             ],
           ),
-          children: tasks
-              .asMap()
-              .entries
-              .map(
-                (entry) => Dismissible(
-                  // 分组内的相邻任务卡共享边缘，仅首尾保留外侧圆角。
-                  // 索引在滑动背景和卡片之间共用，避免排序后样式错位。
-                  key: Key('list_${entry.value.id}'),
-                  background: Container(
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.only(left: Dimensions.paddingL),
-                    color: isTrashList
-                        ? Theme.of(context).colorScheme.primary
-                        : context.semanticColors.success,
-                    child: Icon(
-                      isTrashList ? Icons.settings_backup_restore : Icons.check,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      size: 28,
-                    ),
-                  ),
-                  secondaryBackground: Container(
-                    alignment: Alignment.centerRight,
-                    color: Theme.of(context).colorScheme.error,
-                    padding: const EdgeInsets.only(right: Dimensions.paddingL),
-                    child: Icon(
-                      Icons.delete,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      size: 28,
-                    ),
-                  ),
-                  confirmDismiss: (direction) async {
-                    if (direction == DismissDirection.startToEnd) {
-                      if (isTrashList) {
-                        await taskProvider.restoreTask(entry.value);
-                        messageService.showSuccess('任务已还原');
-                        return false;
-                      }
-                      await taskProvider.updateTaskIsDone(entry.value, true);
-                      return false;
-                    } else if (direction == DismissDirection.endToStart) {
-                      return DialogUtils.showDeleteTaskConfirmDialog(context);
-                    }
-                    return false;
-                  },
-                  onDismissed: (direction) async {
-                    if (direction == DismissDirection.endToStart) {
-                      try {
-                        await taskProvider.deleteTask(entry.value);
-                        messageService.showSuccess(
-                          isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
-                        );
-                      } catch (e) {
-                        messageService.showError(
-                          '${UIStrings.errorDeleting}: $e',
-                        );
-                      }
-                    }
-                  },
-                  child: TaskCard(
-                    task: entry.value,
-                    checklistName: entry.value.getChecklistName(allChecklists),
-                    checklistColor: entry.value
-                        .getChecklist(allChecklists)
-                        .color,
-                    isFirst: entry.key == 0,
-                    isLast: entry.key == tasks.length - 1,
-                    onToggleDone: (value) {
-                      if (isTrashList) {
-                        taskProvider.restoreTask(entry.value);
-                        messageService.showSuccess('任务已还原');
-                      } else {
-                        taskProvider.updateTaskIsDone(entry.value, value!);
-                      }
-                    },
-                    onTap: () {
-                      if (isTrashList) {
-                        messageService.showInfo('垃圾桶中的任务无法直接查看详情');
-                      } else {
-                        TaskDetailPage.show(context, entry.value);
-                      }
-                    },
+          children: [
+            for (final entry in tasks.asMap().entries)
+              Dismissible(
+                // 分组内的相邻任务卡共享边缘，仅首尾保留外侧圆角。
+                // 索引在滑动背景和卡片之间共用，避免排序后样式错位。
+                key: Key('list_${entry.value.id}'),
+                background: Container(
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.only(left: Dimensions.paddingL),
+                  color: isTrashList
+                      ? Theme.of(context).colorScheme.primary
+                      : context.semanticColors.success,
+                  child: Icon(
+                    isTrashList ? Icons.settings_backup_restore : Icons.check,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    size: 28,
                   ),
                 ),
-              )
-              .toList(),
+                secondaryBackground: Container(
+                  alignment: Alignment.centerRight,
+                  color: Theme.of(context).colorScheme.error,
+                  padding: const EdgeInsets.only(right: Dimensions.paddingL),
+                  child: Icon(
+                    Icons.delete,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    size: 28,
+                  ),
+                ),
+                confirmDismiss: (direction) async {
+                  if (direction == DismissDirection.startToEnd) {
+                    if (isTrashList) {
+                      await taskProvider.restoreTask(entry.value);
+                      messageService.showSuccess('任务已还原');
+                      return false;
+                    }
+                    await taskProvider.updateTaskIsDone(entry.value, true);
+                    return false;
+                  } else if (direction == DismissDirection.endToStart) {
+                    return DialogUtils.showDeleteTaskConfirmDialog(context);
+                  }
+                  return false;
+                },
+                onDismissed: (direction) async {
+                  if (direction == DismissDirection.endToStart) {
+                    try {
+                      await taskProvider.deleteTask(entry.value);
+                      messageService.showSuccess(
+                        isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
+                      );
+                    } catch (e) {
+                      messageService.showError(
+                        '${UIStrings.errorDeleting}: $e',
+                      );
+                    }
+                  }
+                },
+                child: TaskCard(
+                  task: entry.value,
+                  checklistName: entry.value.getChecklistName(allChecklists),
+                  checklistColor: entry.value.getChecklist(allChecklists).color,
+                  isFirst: entry.key == 0,
+                  isLast: entry.key == tasks.length - 1,
+                  onToggleDone: (value) {
+                    if (isTrashList) {
+                      taskProvider.restoreTask(entry.value);
+                      messageService.showSuccess('任务已还原');
+                    } else {
+                      taskProvider.updateTaskIsDone(entry.value, value!);
+                    }
+                  },
+                  onTap: () {
+                    if (isTrashList) {
+                      messageService.showInfo('垃圾桶中的任务无法直接查看详情');
+                    } else {
+                      TaskDetailPage.show(context, entry.value);
+                    }
+                  },
+                ),
+              ),
+
+            const SizedBox(height: 12),
+          ],
         ),
       ),
     );

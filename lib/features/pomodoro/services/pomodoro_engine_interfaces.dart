@@ -1,0 +1,108 @@
+import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_ticker.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
+
+abstract interface class PomodoroSessionController {
+  Future<void>? get initialization;
+
+  Stream<void> get stateChanges;
+
+  int get duration;
+
+  int get totalDuration;
+
+  PomodoroStatus get status;
+
+  bool get isRunning;
+
+  bool get isPaused;
+
+  int get completedPomodoroCount;
+
+  DateTime? get startTime;
+
+  Task? get associatedTask;
+
+  Pomodoro? get activePomodoro;
+
+  void start();
+
+  void pause();
+
+  void resume();
+
+  Future<void> abandon();
+
+  void skipBreak();
+
+  void selectFocus();
+
+  void selectShortBreak();
+
+  void selectLongBreak();
+
+  void setAssociatedTask(Task? task);
+
+  void setActivePomodoro(Pomodoro? pomodoro);
+
+  void dispose();
+}
+
+abstract interface class PomodoroSettings {
+  int get focusMinutes;
+
+  int get shortBreakMinutes;
+
+  int get longBreakMinutes;
+
+  int get longBreakInterval;
+
+  bool get autoStartBreak;
+
+  bool get autoStartFocus;
+
+  bool get autoCompletedTask;
+
+  bool get isWakelockEnabled;
+
+  int get immersivePageIndex;
+
+  Future<void> updateSettings({
+    int? focusMin,
+    int? shortMin,
+    int? longMin,
+    int? interval,
+    bool? autoBreak,
+    bool? autoFocus,
+    bool? autoComp,
+  });
+
+  Future<void> updateWakelockEnabled(bool enabled);
+
+  Future<void> updateImmersivePageIndex(int index);
+}
+
+abstract interface class PomodoroHistoryQuery {
+  List<Pomodoro> get customPomodoros;
+
+  Future<void> loadPomodoros();
+
+  Future<void> addPomodoro(String name, int focusMinutes);
+
+  Future<void> deletePomodoro(int id);
+
+  Future<int> getPomodoroTodayMinutes(int customTomatoId);
+
+  Future<Map<String, dynamic>> getPomodoroTotalStats(int customTomatoId);
+
+  Future<Map<String, dynamic>> getSummaryData(DateTime date);
+
+  Future<List<PomodoroRecord>> getWeeklyRecords(DateTime date);
+
+  Future<List<PomodoroRecord>> getMonthlyRecords(DateTime date);
+
+  Future<List<PomodoroRecord>> getAllRecords();
+
+  Future<void> deleteRecord(int id);
+}

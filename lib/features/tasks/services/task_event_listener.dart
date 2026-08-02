@@ -4,9 +4,9 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/checklist/events/checklist_events.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
+import 'package:my_dida/features/pomodoro/events/pomodoro_events.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
-import 'package:my_dida/features/tomato/events/tomato_events.dart';
 
 class TaskEventListener {
   TaskEventListener({
@@ -52,7 +52,7 @@ class TaskEventListener {
 
     // 监听番茄钟自动完成任务事件
     _subscriptions.add(
-      _eventBus.on<TomatoTaskCompletedEvent>().listen((event) async {
+      _eventBus.on<PomodoroTaskCompletedEvent>().listen((event) async {
         final task = await _taskRepository.selectById(event.taskId);
         if (task != null) {
           await _taskRepository.updateTaskIsDone(task, true);

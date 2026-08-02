@@ -8,11 +8,11 @@ import 'package:my_dida/features/checklist/events/checklist_events.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
-import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
-import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 
 class _NoopScheduler implements TaskReminderSchedulerPort {
   @override
