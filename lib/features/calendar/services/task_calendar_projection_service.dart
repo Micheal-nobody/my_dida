@@ -225,10 +225,6 @@ class TaskCalendarProjectionService {
   }
 
   bool _shouldRenderInAllDaySection(Task task) {
-    if (task.startTime == null) {
-      return true;
-    }
-
     return task.isAllDay;
   }
 

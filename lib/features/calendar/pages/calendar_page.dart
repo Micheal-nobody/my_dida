@@ -86,20 +86,6 @@ class _CalendarPageState extends State<CalendarPage> {
     });
   }
 
-  Widget _buildTimeAxisViewport() => ClipRect(
-    child: IgnorePointer(
-      child: Transform.translate(
-        offset: Offset(0, -_timeContentScrollOffset),
-        child: OverflowBox(
-          minHeight: 0.0,
-          maxHeight: 24 * 60.0,
-          alignment: Alignment.topCenter,
-          child: TimeAxisColumn(previewTime: _dragPreviewTime),
-        ),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final calendarPageProvider = Provider.of<CalendarPageProvider>(context);
@@ -310,7 +296,6 @@ class _CalendarPageState extends State<CalendarPage> {
                   tasksForDates: calendarPageProvider.tasksForDates,
                   onDateSelected: calendarPageProvider.setSelectedDate,
                 ),
-                //TODO: 任务渲染出现问题，具有具体时间的任务同时在 CalendarAllDayTaskSection 和 CalendarScrollableContent
                 const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -325,7 +310,21 @@ class _CalendarPageState extends State<CalendarPage> {
                     children: [
                       SizedBox(
                         width: _timeAxisWidth,
-                        child: _buildTimeAxisViewport(),
+                        child: ClipRect(
+                          child: IgnorePointer(
+                            child: Transform.translate(
+                              offset: Offset(0, -_timeContentScrollOffset),
+                              child: OverflowBox(
+                                minHeight: 0.0,
+                                maxHeight: 24 * 60.0,
+                                alignment: Alignment.topCenter,
+                                child: TimeAxisColumn(
+                                  previewTime: _dragPreviewTime,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: _timeAxisGap),
                       Expanded(

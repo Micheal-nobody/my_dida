@@ -19,7 +19,6 @@ void main() {
       final recurringTasks = List.generate(6, (index) {
         final task = Task(
           name: 'Recurring $index',
-          isAllDay: false,
           startTime: baseDate.add(Duration(minutes: index)),
           rrule: RepeatPattern.parse('FREQ=DAILY'),
         )..id = index + 1;
@@ -34,6 +33,23 @@ void main() {
 
       expect(data.tasksForDates[DateTime(2026, 4, 13)]?.length, 5);
       expect(data.rruleHasMore[DateTime(2026, 4, 13)], isTrue);
+    });
+
+    test('只有截止时间的非全天任务不进入全天区域', () {
+      final date = DateTime(2026, 4, 13);
+      final timedTask = Task(name: '定时任务', endTime: DateTime(2026, 4, 13, 9))
+        ..id = 1;
+      final allDayTask = Task(name: '全天任务', isAllDay: true, endTime: date)
+        ..id = 2;
+
+      final data = projectionService.buildCalendarTaskViewData(
+        tasks: [timedTask, allDayTask],
+        visibleDates: [date],
+        rruleBatchLimit: const {},
+      );
+
+      expect(data.tasksForDates[date], containsAll([timedTask, allDayTask]));
+      expect(data.allDayTasksForDates[date], [allDayTask]);
     });
   });
 }
