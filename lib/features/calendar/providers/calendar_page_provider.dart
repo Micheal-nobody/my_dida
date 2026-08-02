@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
@@ -5,6 +7,7 @@ import 'package:my_dida/core/utils/performance_monitor.dart';
 import 'package:my_dida/core/utils/rrule_util.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
+import 'package:my_dida/features/calendar/models/calendar_page_state.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/services/calendar_data_sources.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
@@ -12,97 +15,162 @@ import 'package:my_dida/features/tasks/models/task.dart';
 
 class CalendarPageProvider extends ChangeNotifier {
   CalendarPageProvider() {
-    _loadConfig();
+    _state = _buildState(isLoading: false);
+    unawaited(_loadConfig());
   }
 
   final Isar _isar = getIt<Isar>();
   CalendarPageConfig _config = CalendarPageConfig();
-
-  CalendarPageConfig get config => _config;
-
+  DateTime _selectedDate = DateTime.now();
   CalendarTaskSource? _taskSource;
   CalendarHabitSource? _habitSource;
-
-  // 选中日期状态
-  DateTime _selectedDate = DateTime.now();
-
-  DateTime get selectedDate => _selectedDate;
-
-  // 数据投影结果映射
-  Map<DateTime, List<Task>> tasksForDates = {};
-  Map<DateTime, List<Task>> allDayTasksForDates = {};
-  List<Task> crossDayTasks = [];
-  Map<DateTime, int> crossDayTaskCountForDates = {};
-  Map<DateTime, bool> rruleHasMore = {};
-  Map<DateTime, List<Habit>> habitsForDates = {};
-
+  TaskCalendarViewData _taskViewData = TaskCalendarViewData();
+  Map<DateTime, List<Habit>> _habitsForDates = const {};
   final Map<DateTime, int> _rruleBatchLimit = {};
   int _loadVersion = 0;
 
-  List<DateTime> get visibleDates {
-    final dates = <DateTime>[];
-    final startDate = _selectedDate;
+  late CalendarPageState _state;
+
+  CalendarPageState get state => _state;
+
+  // 兼容设置弹窗；页面展示应统一读取 state。
+  CalendarPageConfig get config => _configSnapshot();
+
+  List<DateTime> _visibleDates() {
     final range = _config.viewMode == CalendarViewMode.week ? 7 : 3;
-
-    for (var index = 0; index < range; index++) {
-      dates.add(startDate.add(Duration(days: index)));
-    }
-    return dates;
+    return List.generate(
+      range,
+      (index) => _selectedDate.add(Duration(days: index)),
+    );
   }
 
-  List<DateTime> get loadRangeDates {
-    if (_config.viewMode == CalendarViewMode.month) {
-      final firstDay = DateTime(_selectedDate.year, _selectedDate.month);
-      final lastDay = DateTime(_selectedDate.year, _selectedDate.month + 1, 0);
-      final days = lastDay.difference(firstDay).inDays + 1;
-      return List.generate(days, (i) => firstDay.add(Duration(days: i)));
-    } else {
-      return visibleDates;
-    }
+  List<DateTime> _loadRangeDates() {
+    if (_config.viewMode != CalendarViewMode.month) return _visibleDates();
+    final first = DateTime(_selectedDate.year, _selectedDate.month);
+    final last = DateTime(_selectedDate.year, _selectedDate.month + 1, 0);
+    return List.generate(
+      last.difference(first).inDays + 1,
+      (index) => first.add(Duration(days: index)),
+    );
   }
 
-  // 暴露只读的 rruleBatchLimit 映射，方便需要时获取
-  Map<DateTime, int> get rruleBatchLimit => Map.unmodifiable(_rruleBatchLimit);
+  CalendarPageConfig _configSnapshot() => CalendarPageConfig(
+    showCompletedTasks: _config.showCompletedTasks,
+    visibleMode: _config.visibleMode,
+    visibleChecklistIds: List.unmodifiable(_config.visibleChecklistIds),
+    viewMode: _config.viewMode,
+  );
+
+  CalendarPagePreferences _preferencesSnapshot() => CalendarPagePreferences(
+    showCompletedTasks: _config.showCompletedTasks,
+    visibleMode: _config.visibleMode,
+    visibleChecklistIds: _config.visibleChecklistIds,
+    viewMode: _config.viewMode,
+  );
+
+  List<Task> _filterTasks(Iterable<Task> tasks) => tasks
+      .toList()
+      .filterByIsDone(!_config.showCompletedTasks)
+      .filterByChecklistIds(
+        isCustomMode: _config.visibleMode == CalendarVisibleMode.custom,
+        visibleChecklistIds: _config.visibleChecklistIds,
+      );
+
+  CalendarPageState _buildState({bool? isLoading, Object? error}) {
+    final days = <DateTime, CalendarDayData>{};
+    for (final date in _loadRangeDates()) {
+      final normalized = DateTime(date.year, date.month, date.day);
+      final taskDay = _taskViewData.days[normalized] ?? CalendarTaskDayData();
+      final habits = _habitsForDates[normalized] ?? const <Habit>[];
+      days[normalized] = CalendarDayData(
+        timedTasks: _filterTasks(taskDay.timedTasks),
+        allDayTasks: _filterTasks(taskDay.allDayTasks),
+        timedHabits: habits.where(
+          (habit) => habit.remindTime.hour != 0 || habit.remindTime.minute != 0,
+        ),
+        allDayHabits: habits.where(
+          (habit) => habit.remindTime.hour == 0 && habit.remindTime.minute == 0,
+        ),
+        rruleHasMore: taskDay.rruleHasMore,
+      );
+    }
+
+    final filteredCrossDay = _taskViewData.crossDayLayout
+        .where((item) => _filterTasks([item.task]).isNotEmpty)
+        .toList();
+    final visibleCrossDay = _compactCrossDayLayout(filteredCrossDay);
+    return CalendarPageState(
+      config: _preferencesSnapshot(),
+      selectedDate: _selectedDate,
+      visibleDates: _visibleDates(),
+      days: days,
+      crossDayLayout: visibleCrossDay,
+      crossDayLaneCount: visibleCrossDay.fold(
+        0,
+        (count, item) => count > item.lane + 1 ? count : item.lane + 1,
+      ),
+      isLoading: isLoading ?? _state.isLoading,
+      error: error,
+    );
+  }
+
+  List<CalendarCrossDayTaskLayout> _compactCrossDayLayout(
+    List<CalendarCrossDayTaskLayout> items,
+  ) {
+    final laneEndColumns = <int>[];
+    return items.map((item) {
+      var lane = laneEndColumns.indexWhere(
+        (lastEnd) => lastEnd < item.startColumn,
+      );
+      if (lane < 0) {
+        lane = laneEndColumns.length;
+        laneEndColumns.add(item.endColumn);
+      } else {
+        laneEndColumns[lane] = item.endColumn;
+      }
+      return CalendarCrossDayTaskLayout(
+        task: item.task,
+        startColumn: item.startColumn,
+        endColumn: item.endColumn,
+        lane: lane,
+      );
+    }).toList();
+  }
+
+  void _publish({bool? isLoading, Object? error}) {
+    _state = _buildState(isLoading: isLoading, error: error);
+    notifyListeners();
+  }
 
   Future<void> _loadConfig() async {
     final existing = await _isar.calendarPageConfigs.where().findFirst();
     if (existing != null) {
       _config = existing;
     } else {
-      await _isar.writeTxn(() async {
-        await _isar.calendarPageConfigs.put(_config);
-      });
+      await _isar.writeTxn(() => _isar.calendarPageConfigs.put(_config));
     }
-    notifyListeners();
+    _publish();
+    await _loadCalendarData();
   }
 
-  // 更新底层依赖
   void updateDependencies(
     CalendarTaskSource taskSource,
     CalendarHabitSource habitSource,
   ) {
-    final isFirstRun = _taskSource == null || _habitSource == null;
-    final isTaskProviderChanged = _taskSource != taskSource;
-    final isHabitProviderChanged = _habitSource != habitSource;
-
-    // 当依赖发生改变时（包括初次注入），我们需要更新引用并重新加载投影数据
-    if (isFirstRun || isTaskProviderChanged || isHabitProviderChanged) {
-      // 如果不是初次运行，且只是换了引用，先移除旧监听
-      if (_taskSource != null && isTaskProviderChanged) {
-        _taskSource!.removeListener(_onDependencyChanged);
-      }
-      if (_habitSource != null && isHabitProviderChanged) {
-        _habitSource!.removeListener(_onDependencyChanged);
-      }
-
-      _taskSource = taskSource;
-      _habitSource = habitSource;
-
+    final taskChanged = _taskSource != taskSource;
+    final habitChanged = _habitSource != habitSource;
+    if (!taskChanged && !habitChanged) return;
+    if (taskChanged) _taskSource?.removeListener(_onDependencyChanged);
+    if (habitChanged) _habitSource?.removeListener(_onDependencyChanged);
+    _taskSource = taskSource;
+    _habitSource = habitSource;
+    if (taskChanged) {
       _taskSource!.addListener(_onDependencyChanged);
-      _habitSource!.addListener(_onDependencyChanged);
-
-      _loadTasksForVisibleDates();
     }
+    if (habitChanged) {
+      _habitSource!.addListener(_onDependencyChanged);
+    }
+    unawaited(_loadCalendarData());
   }
 
   @override
@@ -112,9 +180,7 @@ class CalendarPageProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  void _onDependencyChanged() {
-    _loadTasksForVisibleDates();
-  }
+  void _onDependencyChanged() => unawaited(_loadCalendarData());
 
   Future<void> updateConfig({
     bool? showCompletedTasks,
@@ -127,179 +193,89 @@ class CalendarPageProvider extends ChangeNotifier {
     }
     if (visibleMode != null) _config.visibleMode = visibleMode;
     if (visibleChecklistIds != null) {
-      _config.visibleChecklistIds = visibleChecklistIds;
+      _config.visibleChecklistIds = List.of(visibleChecklistIds);
     }
     if (viewMode != null) _config.viewMode = viewMode;
-
-    // 配置本身就是页面状态，不应等待后续数据投影完成才刷新 UI。
-    notifyListeners();
-
-    await _isar.writeTxn(() async {
-      await _isar.calendarPageConfigs.put(_config);
-    });
-
-    // 配置变更通常需要重新加载/投影数据
-    await _loadTasksForVisibleDates();
+    _publish();
+    await _isar.writeTxn(() => _isar.calendarPageConfigs.put(_config));
+    await _loadCalendarData();
   }
 
   void setSelectedDate(DateTime date) {
     _selectedDate = date;
-    _loadTasksForVisibleDates();
+    _publish(isLoading: true);
+    unawaited(_loadCalendarData());
   }
 
-  void loadCalendarData() {
-    _loadTasksForVisibleDates();
-  }
+  void loadCalendarData() => unawaited(_loadCalendarData());
 
   void loadMoreRRuleForDate(DateTime date) {
-    final normalizedDate = DateTime(date.year, date.month, date.day);
-    final current = _rruleBatchLimit[normalizedDate] ?? 5;
-    _rruleBatchLimit[normalizedDate] = current + 5;
-    _loadTasksForVisibleDates();
+    final normalized = DateTime(date.year, date.month, date.day);
+    _rruleBatchLimit[normalized] = (_rruleBatchLimit[normalized] ?? 5) + 5;
+    unawaited(_loadCalendarData());
   }
 
-  List<Task> _filterTasks(List<Task> tasks) => tasks
-      .filterByIsDone(!_config.showCompletedTasks)
-      .filterByChecklistIds(
-        isCustomMode: _config.visibleMode == CalendarVisibleMode.custom,
-        visibleChecklistIds: _config.visibleChecklistIds,
-      );
-
-  Future<void> _loadTasksForVisibleDates() async {
+  Future<void> _loadCalendarData() async {
     final currentVersion = ++_loadVersion;
-
-    if (_taskSource == null || _habitSource == null) {
-      return;
-    }
-
-    await PerformanceMonitor.timeAsyncOperation(
-      OperationName.calendar_load_tasks,
-      () async {
-        final habitsMap = <DateTime, List<Habit>>{};
-        final rangeDates = loadRangeDates;
-        if (rangeDates.isEmpty) {
-          return;
-        }
-
-        final taskViewData = await PerformanceMonitor.timeAsyncOperation(
-          OperationName.load_calendar_task_view,
-          () => _taskSource!.loadCalendarTaskViewData(
-            visibleDates: rangeDates,
-            rruleBatchLimit: _rruleBatchLimit,
-          ),
-        );
-
-        // 如果在此期间有新的加载任务触发，直接废弃本次旧的加载结果
-        if (currentVersion != _loadVersion) {
-          return;
-        }
-
-        final allHabits = _habitSource!.habits;
-
-        for (final date in rangeDates) {
-          final normalizedDate = DateTime(date.year, date.month, date.day);
-          final habitsForDate = <Habit>[];
-
-          for (final habit in allHabits) {
-            var shouldShowToday = false;
-
-            if (!habit.rrule.isNone) {
-              final startTime = DateTime(
-                habit.startDate.year,
-                habit.startDate.month,
-                habit.startDate.day,
-                habit.remindTime.hour,
-                habit.remindTime.minute,
-              );
-              final rangeStart = normalizedDate;
-              final rangeEnd = normalizedDate.add(const Duration(days: 1));
-              final occurrences = PerformanceMonitor.timeOperation(
-                OperationName.rrule_habit_processing,
-                () => RRuleUtil.getOccurrencesInRange(
-                  startTime,
-                  habit.rrule.toRRuleString() ?? '',
-                  rangeStart,
-                  rangeEnd,
-                ),
-              );
-              shouldShowToday = occurrences.any(
-                (occurrence) => occurrence.isAtSameMomentAs(normalizedDate),
-              );
-            } else {
-              shouldShowToday = true;
-            }
-
-            if (shouldShowToday && !_habitSource!.isTodayCompleted(habit)) {
-              habitsForDate.add(habit);
-            }
+    if (_taskSource == null || _habitSource == null) return;
+    _publish(isLoading: true);
+    try {
+      await PerformanceMonitor.timeAsyncOperation(
+        OperationName.calendar_load_tasks,
+        () async {
+          final rangeDates = _loadRangeDates();
+          if (rangeDates.isEmpty) return;
+          final taskViewData = await PerformanceMonitor.timeAsyncOperation(
+            OperationName.load_calendar_task_view,
+            () => _taskSource!.loadCalendarTaskViewData(
+              visibleDates: rangeDates,
+              rruleBatchLimit: _rruleBatchLimit,
+            ),
+          );
+          if (currentVersion != _loadVersion) return;
+          final habitsMap = _projectHabits(rangeDates, _habitSource!.habits);
+          if (currentVersion != _loadVersion) return;
+          _taskViewData = taskViewData;
+          _habitsForDates = habitsMap;
+          for (final date in rangeDates) {
+            final normalized = DateTime(date.year, date.month, date.day);
+            _rruleBatchLimit.putIfAbsent(normalized, () => 5);
           }
-
-          habitsMap[normalizedDate] = habitsForDate;
-        }
-
-        if (currentVersion != _loadVersion) {
-          return;
-        }
-
-        _applyTaskViewData(taskViewData, habitsMap);
-      },
-    );
-
-    PerformanceMonitor.printReport();
+          _publish(isLoading: false);
+        },
+      );
+    } on Object catch (error) {
+      if (currentVersion == _loadVersion) {
+        _publish(isLoading: false, error: error);
+      }
+    }
   }
 
-  void _applyTaskViewData(
-    TaskCalendarViewData taskViewData,
-    Map<DateTime, List<Habit>> habitsMap,
+  Map<DateTime, List<Habit>> _projectHabits(
+    List<DateTime> rangeDates,
+    List<Habit> habits,
   ) {
-    tasksForDates = taskViewData.tasksForDates.map(
-      (date, list) => MapEntry(date, _filterTasks(list)),
-    );
-
-    allDayTasksForDates = taskViewData.allDayTasksForDates.map(
-      (date, list) => MapEntry(date, _filterTasks(list)),
-    );
-
-    crossDayTasks = _filterTasks(taskViewData.crossDayTasks);
-
-    crossDayTaskCountForDates = {};
-    for (final date in visibleDates) {
-      final normalizedDate = DateTime(date.year, date.month, date.day);
-      int count = 0;
-      for (final task in crossDayTasks) {
-        if (task.startTime != null && task.endTime != null) {
-          final start = DateTime(
-            task.startTime!.year,
-            task.startTime!.month,
-            task.startTime!.day,
-          );
-          final end = DateTime(
-            task.endTime!.year,
-            task.endTime!.month,
-            task.endTime!.day,
-          );
-          if ((normalizedDate.isAtSameMomentAs(start) ||
-                  normalizedDate.isAfter(start)) &&
-              (normalizedDate.isAtSameMomentAs(end) ||
-                  normalizedDate.isBefore(end))) {
-            count++;
-          }
-        }
-      }
-      crossDayTaskCountForDates[normalizedDate] = count;
+    final result = <DateTime, List<Habit>>{};
+    for (final date in rangeDates) {
+      final normalized = DateTime(date.year, date.month, date.day);
+      result[normalized] = habits.where((habit) {
+        if (_habitSource!.isTodayCompleted(habit)) return false;
+        if (habit.rrule.isNone) return true;
+        final start = DateTime(
+          habit.startDate.year,
+          habit.startDate.month,
+          habit.startDate.day,
+          habit.remindTime.hour,
+          habit.remindTime.minute,
+        );
+        return RRuleUtil.getOccurrencesInRange(
+          start,
+          habit.rrule.toRRuleString() ?? '',
+          normalized,
+          normalized.add(const Duration(days: 1)),
+        ).isNotEmpty;
+      }).toList();
     }
-
-    rruleHasMore
-      ..clear()
-      ..addAll(taskViewData.rruleHasMore);
-
-    for (final date in loadRangeDates) {
-      final normalizedDate = DateTime(date.year, date.month, date.day);
-      _rruleBatchLimit.putIfAbsent(normalizedDate, () => 5);
-    }
-
-    habitsForDates = habitsMap;
-
-    notifyListeners();
+    return result;
   }
 }

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
-import 'package:my_dida/core/utils/time_utils.dart';
+import 'package:my_dida/features/calendar/models/calendar_page_state.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
-import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
@@ -35,6 +34,7 @@ class _VirtualizedCalendarTimeAreaState
   static const int _snapGranularityMinutes = 15;
   static const double _timedEntryHeight = 18.0;
   DateTime? _dragPreviewTime;
+  final TaskScheduleDomain _scheduleDomain = TaskScheduleDomain();
 
   double get _hourHeight => widget.timeAreaHeight / 24;
 
@@ -121,139 +121,105 @@ class _VirtualizedCalendarTimeAreaState
     widget.onDragPreviewChanged(null);
   }
 
-  List<DateTime> _getReorderedVisibleDates(
-    List<DateTime> visibleDates,
-    DateTime selectedDate,
-  ) {
-    final dates = List<DateTime>.from(visibleDates);
-    final indexOfSelected = dates.indexWhere(
-      (date) => date.isSameDay(selectedDate),
-    );
-    if (indexOfSelected <= 0) {
-      return dates;
-    }
-
-    final selected = dates.removeAt(indexOfSelected);
-    return [selected, ...dates];
-  }
-
   @override
   Widget build(BuildContext context) {
     final calendarProvider = context.watch<CalendarPageProvider>();
-    final selectedDate = calendarProvider.selectedDate;
-    final visibleDates = _getReorderedVisibleDates(
-      calendarProvider.visibleDates,
-      selectedDate,
-    );
-    final tasksForDates = calendarProvider.tasksForDates;
-    final habitsForDates = calendarProvider.habitsForDates;
+    final state = calendarProvider.state;
+    final visibleDates = state.visibleDates;
 
-    return Selector<TaskProvider, List<Task>>(
-      selector: (_, taskProvider) => taskProvider.tasks,
-      builder: (context, _, child) {
-        double? previewLineTop;
-        if (_dragPreviewTime != null) {
-          final previewTop =
-              (_dragPreviewTime!.hour * _hourHeight) +
-              (_dragPreviewTime!.minute / 60) * _hourHeight;
-          previewLineTop = (previewTop - 1).clamp(
-            0.0,
-            widget.timeAreaHeight - 2,
-          );
-        }
+    double? previewLineTop;
+    if (_dragPreviewTime != null) {
+      final previewTop =
+          (_dragPreviewTime!.hour * _hourHeight) +
+          (_dragPreviewTime!.minute / 60) * _hourHeight;
+      previewLineTop = (previewTop - 1).clamp(0.0, widget.timeAreaHeight - 2);
+    }
 
-        return DragTarget<Task>(
-          onMove: (details) {
-            _updateDragPreview(details.offset, visibleDates);
-          },
-          onLeave: (_) => _clearDragPreview(),
-          onAcceptWithDetails: (details) async {
-            if (_dragPreviewTime != null) {
-              final taskProvider = Provider.of<TaskProvider>(
-                context,
-                listen: false,
-              );
-              final task = details.data;
-              final old = TaskSchedule.fromTask(task);
-              final nextTime = task.time.scheduleKind == TaskScheduleKind.range
-                  ? TaskTime(
-                      startTime: _dragPreviewTime,
-                      endTime: _dragPreviewTime!.add(
-                        task.time.endTime!.difference(task.time.startTime!),
-                      ),
-                      timezone: task.time.timezone,
-                      isFloating: task.time.isFloating,
-                    )
-                  : TaskTime(
-                      endTime: _dragPreviewTime,
-                      timezone: task.time.timezone,
-                      isFloating: task.time.isFloating,
-                    );
-              final mutation = await taskProvider.applyTaskSchedule(
-                task,
-                old.copyWith(
-                  time: nextTime,
-                  notificationEnabled: task.isAllDay
-                      ? false
-                      : old.notificationEnabled,
-                  reminderOffsets: task.isAllDay
-                      ? const []
-                      : old.reminderOffsets,
-                  allDayReminders: const [],
-                ),
-              );
-              for (final warning in mutation.warnings) {
-                getIt<AppMessageService>().showWarning(warning.message);
-              }
-            }
-            _clearDragPreview();
-          },
-          onWillAcceptWithDetails: (details) => true,
-          builder: (context, candidateData, rejectedData) => LayoutBuilder(
-            builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth;
-              return Container(
-                key: _containerKey,
-                height: widget.timeAreaHeight,
-                decoration: BoxDecoration(
-                  color: candidateData.isNotEmpty
-                      ? Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.1)
-                      : null,
-                ),
-                child: Stack(
-                  children: [
-                    Column(
-                      children: List.generate(24, (hour) {
-                        return _buildHourRow(
-                          hour,
-                          availableWidth,
-                          visibleDates,
-                          tasksForDates,
-                          habitsForDates,
-                        );
-                      }),
-                    ),
-                    if (candidateData.isNotEmpty && previewLineTop != null)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: previewLineTop,
-                        child: IgnorePointer(
-                          child: Container(
-                            height: 2,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
+    return DragTarget<Task>(
+      onMove: (details) {
+        _updateDragPreview(details.offset, visibleDates);
       },
+      onLeave: (_) => _clearDragPreview(),
+      onAcceptWithDetails: (details) async {
+        if (_dragPreviewTime != null) {
+          final taskProvider = Provider.of<TaskProvider>(
+            context,
+            listen: false,
+          );
+          final task = details.data;
+          final old = TaskSchedule.fromTask(task);
+          final nextTime = task.time.scheduleKind == TaskScheduleKind.range
+              ? TaskTime(
+                  startTime: _dragPreviewTime,
+                  endTime: _dragPreviewTime!.add(
+                    task.time.endTime!.difference(task.time.startTime!),
+                  ),
+                  timezone: task.time.timezone,
+                  isFloating: task.time.isFloating,
+                )
+              : TaskTime(
+                  endTime: _dragPreviewTime,
+                  timezone: task.time.timezone,
+                  isFloating: task.time.isFloating,
+                );
+          final mutation = await taskProvider.applyTaskSchedule(
+            task,
+            old.copyWith(
+              time: nextTime,
+              notificationEnabled: task.isAllDay
+                  ? false
+                  : old.notificationEnabled,
+              reminderOffsets: task.isAllDay ? const [] : old.reminderOffsets,
+              allDayReminders: const [],
+            ),
+          );
+          for (final warning in mutation.warnings) {
+            getIt<AppMessageService>().showWarning(warning.message);
+          }
+        }
+        _clearDragPreview();
+      },
+      onWillAcceptWithDetails: (details) => true,
+      builder: (context, candidateData, rejectedData) => LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth = constraints.maxWidth;
+          return Container(
+            key: _containerKey,
+            height: widget.timeAreaHeight,
+            decoration: BoxDecoration(
+              color: candidateData.isNotEmpty
+                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
+                  : null,
+            ),
+            child: Stack(
+              children: [
+                Column(
+                  children: List.generate(24, (hour) {
+                    return _buildHourRow(
+                      hour,
+                      availableWidth,
+                      visibleDates,
+                      state.days,
+                    );
+                  }),
+                ),
+                if (candidateData.isNotEmpty && previewLineTop != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: previewLineTop,
+                    child: IgnorePointer(
+                      child: Container(
+                        height: 2,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -261,8 +227,7 @@ class _VirtualizedCalendarTimeAreaState
     int hourIndex,
     double availableWidth,
     List<DateTime> visibleDates,
-    Map<DateTime, List<Task>> tasksForDates,
-    Map<DateTime, List<Habit>> habitsForDates,
+    Map<DateTime, CalendarDayData> days,
   ) {
     final dateColumnWidth = _getDateColumnWidth(
       availableWidth,
@@ -281,8 +246,7 @@ class _VirtualizedCalendarTimeAreaState
               normalizedDate,
               hourIndex,
               dateColumnWidth,
-              tasksForDates,
-              habitsForDates,
+              days,
             ),
           );
         }).toList(),
@@ -294,25 +258,14 @@ class _VirtualizedCalendarTimeAreaState
     DateTime date,
     int hourIndex,
     double columnWidth,
-    Map<DateTime, List<Task>> tasksForDates,
-    Map<DateTime, List<Habit>> habitsForDates,
+    Map<DateTime, CalendarDayData> days,
   ) {
-    final tasksForDate = tasksForDates[date] ?? [];
-    final habitsForDate = habitsForDates[date] ?? [];
-
-    final scheduleDomain = TaskScheduleDomain();
-    final tasksForHour = tasksForDate.where((task) {
-      if (task.isAllDay) {
-        return false;
-      }
-      final anchor = scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
-      if (anchor == null) {
-        return false;
-      }
-      return anchor.hour == hourIndex;
+    final day = days[date] ?? CalendarDayData();
+    final tasksForHour = day.timedTasks.where((task) {
+      final anchor = _scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
+      return anchor != null && anchor.hour == hourIndex;
     }).toList();
-
-    final habitsForHour = habitsForDate
+    final habitsForHour = day.timedHabits
         .where((habit) => habit.remindTime.hour == hourIndex)
         .toList();
 

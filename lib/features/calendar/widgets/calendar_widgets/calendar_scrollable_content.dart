@@ -45,7 +45,7 @@ class _CalendarScrollableContentState extends State<CalendarScrollableContent> {
   @override
   Widget build(BuildContext context) {
     final calendarProvider = context.watch<CalendarPageProvider>();
-    final selectedDate = calendarProvider.selectedDate;
+    final selectedDate = calendarProvider.state.selectedDate;
 
     return GestureDetector(
       onPanEnd: (details) {

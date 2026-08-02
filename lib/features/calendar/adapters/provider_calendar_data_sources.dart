@@ -11,11 +11,12 @@ class ProviderCalendarTaskSource implements CalendarTaskSource {
   final TaskProvider provider;
 
   @override
-  void addListener(VoidCallback listener) => provider.addListener(listener);
+  void addListener(VoidCallback listener) =>
+      provider.calendarChanges.addListener(listener);
 
   @override
   void removeListener(VoidCallback listener) =>
-      provider.removeListener(listener);
+      provider.calendarChanges.removeListener(listener);
 
   @override
   Future<TaskCalendarViewData> loadCalendarTaskViewData({

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/calendar/models/calendar_page_state.dart';
 
 class CalendarDateHeader extends StatefulWidget {
   const CalendarDateHeader({
@@ -8,13 +8,13 @@ class CalendarDateHeader extends StatefulWidget {
     required this.onDateSelected,
     required this.dateRange,
     super.key,
-    this.tasksForDates = const {},
+    this.days = const {},
   });
 
   final DateTime selectedDate;
   final Function(DateTime) onDateSelected;
   final int dateRange; // 3 for 3-day view, 7 for 7-day view
-  final Map<DateTime, List<Task>> tasksForDates;
+  final Map<DateTime, CalendarDayData> days;
 
   @override
   State<CalendarDateHeader> createState() => _CalendarDateHeaderState();
@@ -99,8 +99,8 @@ class _CalendarDateHeaderState extends State<CalendarDateHeader> {
 
             // Get tasks for this date (normalize date to remove time component)
             final normalizedDate = DateTime(date.year, date.month, date.day);
-            final tasksForDate = widget.tasksForDates[normalizedDate] ?? [];
-            final hasTasks = tasksForDate.isNotEmpty;
+            final hasTasks =
+                widget.days[normalizedDate]?.allTasks.isNotEmpty ?? false;
 
             return Expanded(
               child: GestureDetector(

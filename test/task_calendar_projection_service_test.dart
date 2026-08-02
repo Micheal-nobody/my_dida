@@ -31,8 +31,9 @@ void main() {
         rruleBatchLimit: {DateTime(2026, 4, 13): 5},
       );
 
-      expect(data.tasksForDates[DateTime(2026, 4, 13)]?.length, 5);
-      expect(data.rruleHasMore[DateTime(2026, 4, 13)], isTrue);
+      final day = data.days[DateTime(2026, 4, 13)]!;
+      expect(day.timedTasks, hasLength(5));
+      expect(day.rruleHasMore, isTrue);
     });
 
     test('只有截止时间的非全天任务不进入全天区域', () {
@@ -48,8 +49,60 @@ void main() {
         rruleBatchLimit: const {},
       );
 
-      expect(data.tasksForDates[date], containsAll([timedTask, allDayTask]));
-      expect(data.allDayTasksForDates[date], [allDayTask]);
+      expect(data.days[date]!.timedTasks, [timedTask]);
+      expect(data.days[date]!.allDayTasks, [allDayTask]);
+    });
+
+    test('投影保留已完成任务，由页面配置决定是否展示', () {
+      final date = DateTime(2026, 4, 13);
+      final completed = Task(
+        name: '已完成',
+        endTime: DateTime(2026, 4, 13, 9),
+        isDone: true,
+      )..id = 1;
+
+      final data = projectionService.buildCalendarTaskViewData(
+        tasks: [completed],
+        visibleDates: [date],
+        rruleBatchLimit: const {},
+      );
+
+      expect(data.days[date]!.timedTasks, [completed]);
+    });
+
+    test('跨日任务使用可复用 lane 并输出稳定布局', () {
+      final dates = List.generate(4, (index) => DateTime(2026, 4, 13 + index));
+      final first = Task(
+        name: '前两天',
+        isAllDay: true,
+        startTime: dates[0],
+        endTime: dates[1],
+      )..id = 1;
+      final overlap = Task(
+        name: '重叠',
+        isAllDay: true,
+        startTime: dates[1],
+        endTime: dates[2],
+      )..id = 2;
+      final reusable = Task(
+        name: '后两天',
+        isAllDay: true,
+        startTime: dates[2],
+        endTime: dates[3],
+      )..id = 3;
+
+      final data = projectionService.buildCalendarTaskViewData(
+        tasks: [first, overlap, reusable],
+        visibleDates: dates,
+        rruleBatchLimit: const {},
+      );
+
+      expect(data.crossDayLaneCount, 2);
+      expect(data.crossDayLayout.map((item) => item.lane), [0, 1, 0]);
+      expect(
+        data.crossDayLayout.map((item) => (item.startColumn, item.endColumn)),
+        [(0, 1), (1, 2), (2, 3)],
+      );
     });
   });
 }

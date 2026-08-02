@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_all_day_task_section.dart';
@@ -43,26 +42,21 @@ class _CalendarPageState extends State<CalendarPage> {
   List<Task> _getSelectedDateTasks(
     DateTime selectedDate,
     CalendarPageProvider provider,
-  ) {
-    final normalizedDate = selectedDate.dateOnly;
-    final tasks = provider.tasksForDates[normalizedDate] ?? [];
-    final allDayTasks = provider.allDayTasksForDates[normalizedDate] ?? [];
-    return [...allDayTasks, ...tasks];
-  }
+  ) => provider.state.day(selectedDate).allTasks;
 
   Widget _buildCalendarDay(
     BuildContext context,
     DateTime date,
     bool isSelected,
   ) {
-    final normalizedDate = date.dateOnly;
     final provider = Provider.of<CalendarPageProvider>(context, listen: false);
+    final day = provider.state.day(date);
 
     return CalendarGridDay(
       date: date,
       isSelected: isSelected,
-      tasks: provider.tasksForDates[normalizedDate] ?? [],
-      allDayTasks: provider.allDayTasksForDates[normalizedDate] ?? [],
+      tasks: day.timedTasks,
+      allDayTasks: day.allDayTasks,
     );
   }
 
@@ -89,8 +83,9 @@ class _CalendarPageState extends State<CalendarPage> {
   @override
   Widget build(BuildContext context) {
     final calendarPageProvider = Provider.of<CalendarPageProvider>(context);
-    final config = calendarPageProvider.config;
-    final selectedDate = calendarPageProvider.selectedDate;
+    final state = calendarPageProvider.state;
+    final config = state.config;
+    final selectedDate = state.selectedDate;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
@@ -116,7 +111,22 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
         ),
         elevation: 0,
+        bottom: state.isLoading
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(2),
+                child: LinearProgressIndicator(minHeight: 2),
+              )
+            : null,
         actions: [
+          if (state.error != null)
+            IconButton(
+              tooltip: '日历数据加载失败，点击重试',
+              icon: Icon(
+                Icons.error_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: calendarPageProvider.loadCalendarData,
+            ),
           IconButton(
             tooltip: '刷新',
             icon: Icon(
@@ -293,7 +303,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 CalendarDateHeader(
                   selectedDate: selectedDate,
                   dateRange: config.viewMode == CalendarViewMode.week ? 7 : 3,
-                  tasksForDates: calendarPageProvider.tasksForDates,
+                  days: state.days,
                   onDateSelected: calendarPageProvider.setSelectedDate,
                 ),
                 const Row(

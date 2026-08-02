@@ -38,6 +38,13 @@ class TaskProvider with ChangeNotifier {
        _viewPreferenceRepository = viewPreferenceRepository,
        _taskCalendarProjectionService = taskCalendarProjectionService {
     updateCurrentTasks(currentChecklist);
+    _calendarTasksSubscription = _taskRepository.watchAllTasks().listen((
+      tasks,
+    ) {
+      _tasks = tasks;
+      _calendarChanges.notifyListeners();
+      notifyListeners();
+    });
     unawaited(_loadGlobalTags());
   }
 
@@ -51,11 +58,15 @@ class TaskProvider with ChangeNotifier {
   List<Task> _currentTasks = [];
   List<ChecklistVO> _lastAllChecklists = const [];
   StreamSubscription<List<Task>>? _currentTasksSubscription;
+  StreamSubscription<List<Task>>? _calendarTasksSubscription;
+  final ChangeNotifier _calendarChanges = ChangeNotifier();
   List<String>? _cachedGlobalTags;
 
   List<Task> get tasks => _tasks;
 
   List<Task> get currentTasks => _currentTasks;
+
+  Listenable get calendarChanges => _calendarChanges;
 
   ChecklistVO? currentChecklist;
 
@@ -296,6 +307,8 @@ class TaskProvider with ChangeNotifier {
   @override
   void dispose() {
     _currentTasksSubscription?.cancel();
+    _calendarTasksSubscription?.cancel();
+    _calendarChanges.dispose();
     super.dispose();
   }
 

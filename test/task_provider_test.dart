@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
@@ -66,6 +65,24 @@ void main() {
       );
 
       expect(provider.currentTasks.single.name, 'Updated');
+    });
+
+    test('日历变更监听不依赖当前清单', () async {
+      var changes = 0;
+      provider.calendarChanges.addListener(() => changes++);
+      await Future<void>.delayed(Duration.zero);
+      final initialChanges = changes;
+
+      await harness.taskRepository.addTask(
+        Task(name: '其他清单任务', checklistId: 99),
+      );
+      final stopwatch = Stopwatch()..start();
+      while (changes == initialChanges &&
+          stopwatch.elapsedMilliseconds < 2000) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+
+      expect(changes, greaterThan(initialChanges));
     });
 
     test('物理清单固定按未分组和列 sortOrder 分组并嵌套子任务', () async {
@@ -194,11 +211,11 @@ void main() {
         );
 
         expect(
-          data.tasksForDates[DateTime(2026, 4, 12)]?.map((task) => task.name),
+          data.days[DateTime(2026, 4, 12)]?.allTasks.map((task) => task.name),
           contains('Visible'),
         );
-        var allTasks = data.tasksForDates.values
-            .expand((tasks) => tasks)
+        var allTasks = data.days.values
+            .expand((day) => day.allTasks)
             .map((task) => task.name);
         expect(allTasks, contains('Future'));
       },

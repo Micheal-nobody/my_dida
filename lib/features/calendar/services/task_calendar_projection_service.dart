@@ -22,13 +22,7 @@ class TaskCalendarProjectionService {
     int futureHorizonDays = 30,
   }) async {
     if (visibleDates.isEmpty) {
-      return const TaskCalendarViewData(
-        tasksForDates: {},
-        allDayTasksForDates: {},
-        crossDayTasks: [],
-        crossDayTaskCountForDates: {},
-        rruleHasMore: {},
-      );
+      return TaskCalendarViewData();
     }
     final tasks = await _repository.selectTasksByDateRange(
       visibleDates.first,
@@ -48,11 +42,9 @@ class TaskCalendarProjectionService {
     required Map<DateTime, int> rruleBatchLimit,
     int futureHorizonDays = 30,
   }) {
-    final tasksMap = <DateTime, List<Task>>{};
-    final allDayTasksForDates = <DateTime, List<Task>>{};
+    final days = <DateTime, CalendarTaskDayData>{};
     final crossDayTasks = _buildCrossDayTasks(tasks, visibleDates);
-    final crossDayTaskCountForDates = <DateTime, int>{};
-    final rruleHasMore = <DateTime, bool>{};
+    final crossDayLayout = _layoutCrossDayTasks(crossDayTasks, visibleDates);
 
     final projectionDates = <DateTime>{
       ...visibleDates.map((date) => DateTime(date.year, date.month, date.day)),
@@ -88,26 +80,23 @@ class TaskCalendarProjectionService {
         limit: rruleBatchLimit[normalizedDate] ?? 5,
       );
 
-      tasksMap[normalizedDate] = tasksForDate.tasks;
-      allDayTasksForDates[normalizedDate] = tasksForDate.tasks
-          .where(
-            (task) =>
-                _shouldRenderInAllDaySection(task) &&
-                !_scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)),
-          )
-          .toList();
-      crossDayTaskCountForDates[normalizedDate] = crossDayTasks
-          .where((task) => _doesCrossDayTaskOverlapDate(task, normalizedDate))
-          .length;
-      rruleHasMore[normalizedDate] = tasksForDate.hasMoreRRule;
+      final singleDayTasks = tasksForDate.tasks.where(
+        (task) => !_scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)),
+      );
+      days[normalizedDate] = CalendarTaskDayData(
+        timedTasks: singleDayTasks.where((task) => !task.isAllDay),
+        allDayTasks: singleDayTasks.where((task) => task.isAllDay),
+        rruleHasMore: tasksForDate.hasMoreRRule,
+      );
     }
 
     return TaskCalendarViewData(
-      tasksForDates: tasksMap,
-      allDayTasksForDates: allDayTasksForDates,
-      crossDayTasks: crossDayTasks,
-      crossDayTaskCountForDates: crossDayTaskCountForDates,
-      rruleHasMore: rruleHasMore,
+      days: days,
+      crossDayLayout: crossDayLayout,
+      crossDayLaneCount: crossDayLayout.fold(
+        0,
+        (count, item) => count > item.lane + 1 ? count : item.lane + 1,
+      ),
     );
   }
 
@@ -155,10 +144,7 @@ class TaskCalendarProjectionService {
       rruleTasksForDate.add(instance);
     }
 
-    final combined = [
-      ...baseTasksForDate,
-      ...rruleTasksForDate,
-    ].where((task) => !task.isDone).toList();
+    final combined = [...baseTasksForDate, ...rruleTasksForDate];
 
     final allDayTasks = combined.where((task) => task.isAllDay).toList();
     final timedNonRRuleTasks =
@@ -204,7 +190,6 @@ class TaskCalendarProjectionService {
     return tasks
         .where(
           (task) =>
-              !task.isDone &&
               _scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)) &&
               _scheduleDomain.overlapsDateRange(
                 TaskSchedule.fromTask(task),
@@ -224,16 +209,42 @@ class TaskCalendarProjectionService {
       });
   }
 
-  bool _shouldRenderInAllDaySection(Task task) {
-    return task.isAllDay;
-  }
+  List<CalendarCrossDayTaskLayout> _layoutCrossDayTasks(
+    List<Task> tasks,
+    List<DateTime> visibleDates,
+  ) {
+    final dates = visibleDates
+        .map((date) => DateTime(date.year, date.month, date.day))
+        .toList();
+    final laneEndColumns = <int>[];
+    final result = <CalendarCrossDayTaskLayout>[];
 
-  bool _doesCrossDayTaskOverlapDate(Task task, DateTime normalizedDate) {
-    return _scheduleDomain.overlapsDateRange(
-      TaskSchedule.fromTask(task),
-      normalizedDate,
-      normalizedDate,
-    );
+    for (final task in tasks) {
+      final schedule = TaskSchedule.fromTask(task);
+      final (start, end) = _scheduleDomain.wallRange(schedule)!;
+      final startDate = DateTime(start.year, start.month, start.day);
+      final endDate = DateTime(end.year, end.month, end.day);
+      final startColumn = dates.indexWhere((date) => !date.isBefore(startDate));
+      final endColumn = dates.lastIndexWhere((date) => !date.isAfter(endDate));
+      if (startColumn < 0 || endColumn < startColumn) continue;
+
+      var lane = laneEndColumns.indexWhere((lastEnd) => lastEnd < startColumn);
+      if (lane < 0) {
+        lane = laneEndColumns.length;
+        laneEndColumns.add(endColumn);
+      } else {
+        laneEndColumns[lane] = endColumn;
+      }
+      result.add(
+        CalendarCrossDayTaskLayout(
+          task: task,
+          startColumn: startColumn,
+          endColumn: endColumn,
+          lane: lane,
+        ),
+      );
+    }
+    return result;
   }
 }
 

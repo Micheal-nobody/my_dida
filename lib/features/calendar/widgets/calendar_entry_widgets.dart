@@ -117,8 +117,6 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
     required this.task,
     required this.columnWidth,
     required this.stackIndex,
-    required this.availableHeight,
-    required this.displayedCount,
     required this.isCrossDay,
     required this.entryHeight,
     this.left = 0,
@@ -129,8 +127,6 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
   final Task task;
   final double columnWidth;
   final int stackIndex;
-  final double availableHeight;
-  final int displayedCount;
   final bool isCrossDay;
   final double left;
   final double? width;
@@ -223,7 +219,6 @@ class CalendarAllDayHabitEntry extends StatelessWidget {
     required this.columnWidth,
     required this.stackIndex,
     required this.availableHeight,
-    required this.displayedCount,
     required this.entryHeight,
     super.key,
   });
@@ -232,7 +227,6 @@ class CalendarAllDayHabitEntry extends StatelessWidget {
   final double columnWidth;
   final int stackIndex;
   final double availableHeight;
-  final int displayedCount;
   final double entryHeight;
 
   @override

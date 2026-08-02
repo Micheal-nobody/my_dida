@@ -1,9 +1,46 @@
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
+import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
+import 'package:my_dida/features/calendar/services/calendar_data_sources.dart';
+import 'package:my_dida/features/habits/models/habit.dart';
+import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
+
+class _TaskSource extends ChangeNotifier implements CalendarTaskSource {
+  _TaskSource(this.data);
+
+  TaskCalendarViewData data;
+
+  @override
+  Future<TaskCalendarViewData> loadCalendarTaskViewData({
+    required List<DateTime> visibleDates,
+    required Map<DateTime, int> rruleBatchLimit,
+    int futureHorizonDays = 30,
+  }) async => data;
+}
+
+class _HabitSource extends ChangeNotifier implements CalendarHabitSource {
+  _HabitSource(this.habits);
+
+  @override
+  final List<Habit> habits;
+
+  @override
+  bool isTodayCompleted(Habit habit) => false;
+}
+
+Future<void> _waitUntilLoaded(CalendarPageProvider provider) async {
+  final stopwatch = Stopwatch()..start();
+  while (provider.state.isLoading && stopwatch.elapsedMilliseconds < 2000) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
 
 void main() {
   late Isar isar;
@@ -80,6 +117,58 @@ void main() {
 
       expect(provider.config.viewMode, CalendarViewMode.month);
       expect(notificationCount, 1);
+    });
+
+    test('页面配置决定是否显示已完成任务', () async {
+      final date = DateTime(2026, 4, 13);
+      final completed = Task(
+        name: '已完成',
+        endTime: DateTime(2026, 4, 13, 9),
+        isDone: true,
+      );
+      final provider = CalendarPageProvider();
+      provider.updateDependencies(
+        _TaskSource(
+          TaskCalendarViewData(
+            days: {
+              date: CalendarTaskDayData(timedTasks: [completed]),
+            },
+          ),
+        ),
+        _HabitSource(const []),
+      );
+      provider.setSelectedDate(date);
+      await _waitUntilLoaded(provider);
+
+      expect(provider.state.day(date).timedTasks, [completed]);
+
+      await provider.updateConfig(showCompletedTasks: false);
+      expect(provider.state.day(date).timedTasks, isEmpty);
+    });
+
+    test('非零点的重复习惯会投影到对应日期', () async {
+      final date = DateTime(2026, 4, 13);
+      final habit = Habit(
+        name: '早间习惯',
+        icon: '',
+        remindTime: DateTime(2026, 4, 12, 9),
+        checkInCount: 1,
+        currentCheckInCount: 0,
+        startDate: DateTime(2026, 4, 12),
+        totalCheckInCount: 0,
+        longestContinuousCheckInDays: 0,
+        rrule: RepeatPattern.parse('FREQ=DAILY'),
+      );
+      final provider = CalendarPageProvider();
+      provider.updateDependencies(
+        _TaskSource(TaskCalendarViewData()),
+        _HabitSource([habit]),
+      );
+      provider.setSelectedDate(date);
+      await _waitUntilLoaded(provider);
+
+      expect(provider.state.day(date).timedHabits, [habit]);
+      expect(provider.state.day(date).allDayHabits, isEmpty);
     });
   });
 }
