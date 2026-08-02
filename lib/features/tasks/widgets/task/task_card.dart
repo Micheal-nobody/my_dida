@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -47,15 +48,10 @@ class TaskCard extends StatelessWidget {
               child: ListTile(
                 titleAlignment: ListTileTitleAlignment.titleHeight,
                 // 任务完成状态，复选框边框颜色与优先级一致
-                leading: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Checkbox(
-                    value: task.isDone,
-                    onChanged: onToggleDone,
-                    activeColor: Theme.of(context).colorScheme.primary,
-                    side: BorderSide(color: task.priority.color, width: 2),
-                  ),
+                leading: TaskCheckbox(
+                  value: task.isDone,
+                  onChanged: onToggleDone,
+                  borderColor: task.priority.color,
                 ),
 
                 // 任务名称

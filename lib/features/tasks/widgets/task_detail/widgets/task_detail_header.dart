@@ -7,6 +7,7 @@ import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/associate_main_task_dialog.dart';
 import 'package:provider/provider.dart';
 
@@ -161,31 +162,14 @@ class TaskDetailHeader extends StatelessWidget {
               Row(
                 children: [
                   const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: () async {
+                  TaskCheckbox(
+                    value: updatedTask.isDone,
+                    onChanged: (newValue) async {
                       await taskProvider.updateTaskIsDone(
                         updatedTask,
-                        !updatedTask.isDone,
+                        newValue,
                       );
                     },
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: updatedTask.isDone
-                          ? Icon(
-                              Icons.check,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 16,
-                            )
-                          : null,
-                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
