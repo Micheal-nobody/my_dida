@@ -332,17 +332,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                         ),
 
                       // 子任务
-                      SubTaskSection(
-                        onOpenSubTask: _navigateToSubTask,
-                        getSubTasks: () =>
-                            _taskProvider.getTasksByParentIds(task.id),
-                        onToggleSubTask: (subTask, isDone) async {
-                          await _taskProvider.updateTaskIsDone(subTask, isDone);
-                        },
-                        onDeleteSubTask: (subTask) async {
-                          await _taskProvider.deleteTask(subTask);
-                        },
-                      ),
+                      SubTaskSection(taskId: task.id),
                       const SizedBox(height: 20),
                     ],
                   ),
