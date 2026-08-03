@@ -181,7 +181,7 @@ class _TaskPageState extends State<TaskPage> {
             checklistProvider.currentColumns,
           );
 
-          final groups = taskProvider.groupBy == TaskGroupBy.custom
+          final groups = taskProvider.groupBy == TaskGroupBy.none
               ? physicalGroups
               : groupedTasks.entries
                     .map(

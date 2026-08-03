@@ -143,7 +143,6 @@ class ChecklistProvider extends ChangeNotifier {
   //endregion
 
   void updateCurChecklist(ChecklistVO checklist) {
-    logger.i('updateCurChecklist 更新了 cur_checklist ！！');
     _currentCheckList = checklist;
     if (checklist.isSmartList) {
       currentColumns = [];

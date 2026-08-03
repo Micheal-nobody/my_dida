@@ -17,24 +17,21 @@ class DismissibleTaskWrapper extends StatelessWidget {
     this.isFirst = false,
     this.isLast = false,
     required this.isTrashList,
-    required this.checklistName,
-    required this.checklistColor,
   });
 
   final Task task;
   final bool isFirst;
   final bool isLast;
   final bool isTrashList;
-  final String checklistName;
-  final Color checklistColor;
 
   @override
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
+
     final messageService = getIt<AppMessageService>();
 
     return Dismissible(
-      key: Key('list_${task.id}'),
+      key: Key('dismissible_task_${task.id}'),
       background: Container(
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.only(left: Dimensions.paddingL),
@@ -85,8 +82,6 @@ class DismissibleTaskWrapper extends StatelessWidget {
       },
       child: TaskCard(
         task: task,
-        checklistName: checklistName,
-        checklistColor: checklistColor,
         isFirst: isFirst,
         isLast: isLast,
       ),

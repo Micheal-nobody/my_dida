@@ -500,7 +500,7 @@ class TaskProvider with ChangeNotifier {
       viewMode: stored?.viewMode ?? TaskViewMode.list,
       groupBy:
           stored?.groupBy ??
-          (checklist.isSmartList ? TaskGroupBy.date : TaskGroupBy.custom),
+          (checklist.isSmartList ? TaskGroupBy.date : TaskGroupBy.none),
       sortBy: stored?.sortBy ?? TaskSortBy.dueDate,
       visibleRange: stored?.visibleRange ?? TaskVisibleRange.undone,
     );
@@ -535,13 +535,13 @@ class TaskProvider with ChangeNotifier {
     if (targetPinned) return;
 
     switch (groupBy) {
-      case TaskGroupBy.custom:
-        await moveTopLevelTask(
-          task,
-          targetColumnId: columnId,
-          targetIndex: targetIndex,
-        );
-        return;
+      // case TaskGroupBy.custom:
+      //   await moveTopLevelTask(
+      //     task,
+      //     targetColumnId: columnId,
+      //     targetIndex: targetIndex,
+      //   );
+      //   return;
       case TaskGroupBy.priority:
         await updatePriority(
           task,

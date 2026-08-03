@@ -72,8 +72,6 @@ class GroupedTaskSection extends StatelessWidget {
                 isFirst: entry.key == 0,
                 isLast: entry.key == tasks.length - 1,
                 isTrashList: isTrashList,
-                checklistName: entry.value.getChecklistName(allChecklists),
-                checklistColor: entry.value.getChecklist(allChecklists).color,
               ),
 
             const SizedBox(height: 12),

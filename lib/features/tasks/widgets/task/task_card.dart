@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
+import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -8,29 +9,30 @@ import 'package:provider/provider.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
+    super.key,
     required this.task,
-    required this.checklistName,
-    this.checklistColor,
     this.children = const [],
     this.isFirst = false,
     this.isLast = false,
-    super.key,
   });
 
   final Task task;
-  final String checklistName;
-  final Color? checklistColor;
   final List<Task> children;
   final bool isFirst;
   final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context,listen: false);
+    final taskProvider = Provider.of<TaskProvider>(context, listen: false);
+
+    final allChecklists = Provider.of<ChecklistProvider>(context).allCheckLists;
+    final checklist = allChecklists.firstWhere(
+      (item) => item.id == task.checklistId,
+      orElse: () => allChecklists.first,
+    );
 
     final now = DateTime.now();
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 10),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -43,8 +45,7 @@ class TaskCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (checklistColor != null)
-              Container(width: 4, color: checklistColor),
+            Container(width: 4, color: checklist.color),
             Expanded(
               child: ListTile(
                 titleAlignment: ListTileTitleAlignment.titleHeight,
@@ -131,7 +132,7 @@ class TaskCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            checklistName,
+                            checklist.name,
                             style: const TextStyle(
                               color: Colors.grey,
                               fontSize: 12,

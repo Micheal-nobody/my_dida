@@ -78,8 +78,6 @@ class CalendarTaskListBottom extends StatelessWidget {
                     return DismissibleTaskWrapper(
                       task: task,
                       isTrashList: false,
-                      checklistName: task.getChecklistName(allChecklists),
-                      checklistColor: task.getChecklist(allChecklists).color,
                     );
                   },
                 ),

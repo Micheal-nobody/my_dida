@@ -165,16 +165,7 @@ class _KanbanViewState extends State<KanbanView>
                     final card = DismissibleTaskWrapper(
                       task: task,
                       isTrashList: widget.currentChecklist.isTrash,
-                      checklistName: widget.currentChecklist.name,
-                      checklistColor: widget.currentChecklist.color,
                     );
-                    // final card = TaskCard(
-                    //   key: ValueKey('board_task_${task.id}'),
-                    //   task: task,
-                    //   children: taskProvider.childrenOf(task),
-                    //   checklistName: widget.currentChecklist.name,
-                    //   checklistColor: widget.currentChecklist.color,
-                    // );
                     if (!taskProvider.canDragCurrentTasks) return card;
                     return DragTarget<Task>(
                       onMove: (details) => _switchAtEdge(details.offset),

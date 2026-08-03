@@ -13,7 +13,6 @@ enum TaskViewMode {
 }
 
 enum TaskGroupBy {
-  custom,
   date,
   checklist,
   priority,
@@ -21,7 +20,6 @@ enum TaskGroupBy {
   none;
 
   String get label => switch (this) {
-    TaskGroupBy.custom => '自定义',
     TaskGroupBy.date => '按日期',
     TaskGroupBy.checklist => '按清单',
     TaskGroupBy.priority => '按优先级',

@@ -41,8 +41,6 @@ class TaskFilter {
       return grouped;
     }
 
-    if (groupBy == TaskGroupBy.custom) return grouped;
-
     if (groupBy == TaskGroupBy.priority) {
       for (final k in TaskPriority.values) {
         grouped[k.label] = [];

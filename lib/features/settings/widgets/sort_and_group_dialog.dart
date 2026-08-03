@@ -49,7 +49,7 @@ class SortAndGroupDialog extends StatelessWidget {
               spacing: 8,
               children: [
                 for (final item in TaskGroupBy.values)
-                  if ((physical || item != TaskGroupBy.custom) &&
+                  if ((physical || item != TaskGroupBy.none) &&
                       (!physical || item != TaskGroupBy.checklist))
                     _buildGroupChip(context, taskProvider, item, item.label),
               ],
