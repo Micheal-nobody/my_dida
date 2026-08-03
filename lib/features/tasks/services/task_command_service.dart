@@ -30,9 +30,9 @@ mixin TaskCheckListMixin {
 
   Future<void> updateChecklist({
     required Task rootTask,
-    required int targetChecklistId,
     int targetIndex = 0,
     int? targetColumnId,
+    required int targetChecklistId,
   }) async {
     List<Task>? snapshot;
     await _isar.writeTxn(() async {
@@ -73,6 +73,9 @@ mixin TaskCheckListMixin {
           ..checklistId = targetChecklistId
           ..columnId = targetColumnId ?? task.columnId;
       }
+
+      // 修改 rootTask 的 parent
+      rootTask.parentTaskId = null;
 
       await taskRepository.insertAll(
         isColumnChanged ? [...tree, ...targetColumnTasks] : tree,
