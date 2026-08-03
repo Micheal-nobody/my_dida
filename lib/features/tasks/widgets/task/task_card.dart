@@ -1,32 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
+import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
+import 'package:provider/provider.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
     required this.task,
     required this.checklistName,
     this.checklistColor,
-    this.onToggleDone,
-    this.onTap,
     this.children = const [],
-    this.isFirst = true,
-    this.isLast = true,
+    this.isFirst = false,
+    this.isLast = false,
     super.key,
   });
 
   final Task task;
   final String checklistName;
   final Color? checklistColor;
-  final void Function(bool?)? onToggleDone;
-  final VoidCallback? onTap;
   final List<Task> children;
   final bool isFirst;
   final bool isLast;
 
   @override
   Widget build(BuildContext context) {
+    final taskProvider = Provider.of<TaskProvider>(context,listen: false);
+
     final now = DateTime.now();
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 10),
@@ -50,7 +51,8 @@ class TaskCard extends StatelessWidget {
                 // 任务完成状态，复选框边框颜色与优先级一致
                 leading: TaskCheckbox(
                   value: task.isDone,
-                  onChanged: onToggleDone,
+                  onChanged: (value) =>
+                      taskProvider.updateTaskIsDone(task, value),
                   borderColor: task.priority.color,
                 ),
 
@@ -167,7 +169,7 @@ class TaskCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                onTap: onTap,
+                onTap: () => TaskDetailPage.show(context, task),
               ),
             ),
           ],

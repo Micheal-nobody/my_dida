@@ -166,9 +166,6 @@ class _KanbanViewState extends State<KanbanView>
                       children: provider.childrenOf(task),
                       checklistName: widget.currentChecklist.name,
                       checklistColor: widget.currentChecklist.color,
-                      onToggleDone: (value) =>
-                          provider.updateTaskIsDone(task, value ?? false),
-                      onTap: () => TaskDetailPage.show(context, task),
                     );
                     if (!provider.canDragCurrentTasks) return card;
                     return DragTarget<Task>(

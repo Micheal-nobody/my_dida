@@ -138,21 +138,6 @@ class GroupedTaskSection extends StatelessWidget {
                   checklistColor: entry.value.getChecklist(allChecklists).color,
                   isFirst: entry.key == 0,
                   isLast: entry.key == tasks.length - 1,
-                  onToggleDone: (value) {
-                    if (isTrashList) {
-                      taskProvider.restoreTask(entry.value);
-                      messageService.showSuccess('任务已还原');
-                    } else {
-                      taskProvider.updateTaskIsDone(entry.value, value!);
-                    }
-                  },
-                  onTap: () {
-                    if (isTrashList) {
-                      messageService.showInfo('垃圾桶中的任务无法直接查看详情');
-                    } else {
-                      TaskDetailPage.show(context, entry.value);
-                    }
-                  },
                 ),
               ),
 

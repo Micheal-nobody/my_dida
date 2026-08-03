@@ -14,7 +14,7 @@ import 'package:my_dida/features/settings/pages/sidebar_settings_page.dart';
 import 'package:my_dida/features/settings/pages/smart_lists_settings_page.dart';
 import 'package:my_dida/features/tasks/pages/four_quadrants_page.dart';
 import 'package:my_dida/features/tasks/pages/search_page.dart';
-import 'package:my_dida/features/tasks/pages/task_detail_route_page.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/pages/task_page.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_drawer.dart';
 
@@ -41,7 +41,7 @@ final GoRouter goRouter = GoRouter(
           );
         }
 
-        return MaterialPage(child: TaskDetailRoutePage(taskId: taskId));
+        return MaterialPage(child: TaskDetailPage(taskId));
       },
     ),
     GoRoute(

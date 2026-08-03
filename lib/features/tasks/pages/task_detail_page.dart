@@ -22,12 +22,10 @@ class TaskDetailPage extends StatefulWidget {
     this.taskId, {
     super.key,
     this.scrollController,
-    this.useSafeArea = true,
   });
 
   final int taskId;
   final ScrollController? scrollController;
-  final bool useSafeArea;
 
   @override
   State<StatefulWidget> createState() => _TaskDetailPageState();
@@ -39,6 +37,7 @@ class TaskDetailPage extends StatefulWidget {
   }) {
     showModalBottomSheet(
       context: context,
+      useSafeArea: true,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -53,24 +52,19 @@ class TaskDetailPage extends StatefulWidget {
         builder: (context, scrollController) {
           final bottomInset = MediaQuery.of(context).viewInsets.bottom;
           return Material(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-              ),
-              child: AnimatedPadding(
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOut,
-                padding: EdgeInsets.only(bottom: bottomInset),
-                child: MediaQuery.removeViewInsets(
-                  removeBottom: true,
-                  context: context,
-                  child: TaskDetailPage(
-                    task.id,
-                    scrollController: scrollController,
-                  ),
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            clipBehavior: Clip.antiAlias,
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: MediaQuery.removeViewInsets(
+                removeBottom: true,
+                context: context,
+                child: TaskDetailPage(
+                  task.id,
+                  scrollController: scrollController,
                 ),
               ),
             ),
@@ -360,6 +354,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
             ],
           );
 
-    return Material(child: widget.useSafeArea ? SafeArea(child: body) : body);
+    return Scaffold(body: SafeArea(child: body));
   }
 }

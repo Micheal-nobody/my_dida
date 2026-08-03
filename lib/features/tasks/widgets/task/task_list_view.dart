@@ -91,9 +91,6 @@ class TaskListView extends StatelessWidget {
                             checklistColor: currentChecklist.color,
                             isFirst: index == 0,
                             isLast: index == group.tasks.length - 1,
-                            onToggleDone: (value) =>
-                                provider.updateTaskIsDone(task, value ?? false),
-                            onTap: () => TaskDetailPage.show(context, task),
                           );
                           if (!provider.canDragCurrentTasks) return card;
                           return DragTarget<Task>(
