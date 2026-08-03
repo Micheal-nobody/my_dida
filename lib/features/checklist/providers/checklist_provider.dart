@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
-import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
@@ -51,6 +50,15 @@ class ChecklistProvider extends ChangeNotifier {
       (item) => item.role != ChecklistRole.inbox && item.folderId == null,
     ),
   );
+
+  ChecklistVO getById(int? checklistId) {
+    final checklist = allCheckLists.firstWhere(
+      (item) => item.id == checklistId,
+      orElse: () => allCheckLists.first,
+    );
+
+    return checklist;
+  }
 
   List<Checklist> checklistsInFolder(int folderId) => List.unmodifiable(
     physicalChecklists.where((item) => item.folderId == folderId),
@@ -321,7 +329,7 @@ class ChecklistProvider extends ChangeNotifier {
       if (_currentCheckList == checkListVO) {
         updateCurChecklist(AppConstants.todayCheckList);
       }
-    } catch (e) {
+    } on Exception {
       // Managed inside lifecycle manager
     }
   }

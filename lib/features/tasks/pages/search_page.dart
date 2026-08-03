@@ -308,8 +308,6 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    final checklistProvider = Provider.of<ChecklistProvider>(context);
-    final allChecklists = checklistProvider.allCheckLists;
     final query = _searchController.text;
 
     return ListView.builder(
@@ -327,6 +325,10 @@ class _SearchPageState extends State<SearchPage> {
           query,
         );
 
+        final curChecklist = Provider.of<ChecklistProvider>(
+          context,
+        ).getById(task.checklistId);
+
         return Card(
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           clipBehavior: Clip.antiAlias,
@@ -334,10 +336,7 @@ class _SearchPageState extends State<SearchPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 4,
-                  color: task.getChecklist(allChecklists).color,
-                ),
+                Container(width: 4, color: curChecklist.color),
                 Expanded(
                   child: InkWell(
                     onTap: () async {
@@ -495,7 +494,7 @@ class _SearchPageState extends State<SearchPage> {
                                 else
                                   const SizedBox(),
                                 Text(
-                                  task.getChecklistName(allChecklists),
+                                  curChecklist.name,
                                   style: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 12,

@@ -535,13 +535,6 @@ class TaskProvider with ChangeNotifier {
     if (targetPinned) return;
 
     switch (groupBy) {
-      // case TaskGroupBy.custom:
-      //   await moveTopLevelTask(
-      //     task,
-      //     targetColumnId: columnId,
-      //     targetIndex: targetIndex,
-      //   );
-      //   return;
       case TaskGroupBy.priority:
         await updatePriority(
           task,

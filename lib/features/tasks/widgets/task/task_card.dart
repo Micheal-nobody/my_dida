@@ -25,11 +25,7 @@ class TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
 
-    final allChecklists = Provider.of<ChecklistProvider>(context).allCheckLists;
-    final checklist = allChecklists.firstWhere(
-      (item) => item.id == task.checklistId,
-      orElse: () => allChecklists.first,
-    );
+    final checklist = Provider.of<ChecklistProvider>(context).getById(task.checklistId);
 
     final now = DateTime.now();
     return Card(

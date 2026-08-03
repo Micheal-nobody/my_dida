@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
@@ -235,11 +234,6 @@ class Task extends RevertibleEntity {
 
   set rrule(RepeatPattern pattern) =>
       rruleString = pattern.isNone ? null : pattern.toRRuleString();
-
-  ChecklistVO getChecklist(List<ChecklistVO> all) =>
-      all.firstWhere((item) => item.id == checklistId, orElse: () => all.first);
-
-  String getChecklistName(List<ChecklistVO> all) => getChecklist(all).name;
 
   Task copyWith({
     String? name,
