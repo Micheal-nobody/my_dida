@@ -5,7 +5,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +26,7 @@ class DismissibleTaskWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context, listen: false);
+    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
 
     final messageService = getIt<AppMessageService>();
 
@@ -57,11 +57,11 @@ class DismissibleTaskWrapper extends StatelessWidget {
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           if (isTrashList) {
-            await taskProvider.restoreTask(task);
+            await taskCommands.restoreTask(task);
             messageService.showSuccess('任务已还原');
             return false;
           }
-          await taskProvider.updateTaskIsDone(task, true);
+          await taskCommands.updateTaskIsDone(task, true);
           return false;
         } else if (direction == DismissDirection.endToStart) {
           return DialogUtils.showDeleteTaskConfirmDialog(context);
@@ -71,7 +71,7 @@ class DismissibleTaskWrapper extends StatelessWidget {
       onDismissed: (direction) async {
         if (direction == DismissDirection.endToStart) {
           try {
-            await taskProvider.deleteTask(task);
+            await taskCommands.deleteTask(task);
             messageService.showSuccess(
               isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
             );

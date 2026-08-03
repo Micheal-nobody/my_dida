@@ -1,24 +1,23 @@
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 
-class HabitLifecycleManager {
-  HabitLifecycleManager({
-    HabitRepository? habitRepository,
-    HabitCheckInRecordRepository? recordRepository,
-  }) : _habitRepository = habitRepository ?? getIt<HabitRepository>(),
-       _recordRepository =
-           recordRepository ?? getIt<HabitCheckInRecordRepository>();
+class HabitCommandService {
+  HabitCommandService({
+    required this.habitRepository,
+    required this.recordRepository,
+  });
 
-  final HabitRepository _habitRepository;
-  final HabitCheckInRecordRepository _recordRepository;
+  final HabitRepository habitRepository;
+  final HabitCheckInRecordRepository recordRepository;
+
+  Future<List<HabitCheckInRecord>> getAllRecords() async =>recordRepository.getAllRecords();
 
   Future<void> addHabit(Habit habit) async {
     try {
-      await _habitRepository.insert(habit);
+      await habitRepository.insert(habit);
     } catch (e) {
       throw HabitException('Failed to add habit: $e');
     }
@@ -26,12 +25,12 @@ class HabitLifecycleManager {
 
   Future<void> updateHabit(Habit habit) async {
     try {
-      final oldHabit = await _habitRepository.selectById(habit.id);
+      final oldHabit = await habitRepository.selectById(habit.id);
       if (oldHabit == null) {
         throw HabitException('Habit not found with id: ${habit.id}');
       }
 
-      await _habitRepository.update(habit);
+      await habitRepository.update(habit);
     } catch (e) {
       throw HabitException('Failed to update habit: $e');
     }
@@ -39,13 +38,13 @@ class HabitLifecycleManager {
 
   Future<void> deleteHabit(int id) async {
     try {
-      final habit = await _habitRepository.selectById(id);
+      final habit = await habitRepository.selectById(id);
       if (habit == null) {
         throw HabitException('Habit not found with id: $id');
       }
 
-      await _recordRepository.deleteRecordsByHabitId(id);
-      await _habitRepository.deleteById(id);
+      await recordRepository.deleteRecordsByHabitId(id);
+      await habitRepository.deleteById(id);
     } catch (e) {
       throw HabitException('Failed to delete habit: $e');
     }
@@ -60,14 +59,14 @@ class HabitLifecycleManager {
         ..currentCheckInCount += 1
         ..totalCheckInCount += 1
         ..currentValue += increment;
-      await _habitRepository.updateHabit(habit);
+      await habitRepository.updateHabit(habit);
 
       final record = HabitCheckInRecord(
         habitId: habit.id,
         checkInTime: DateTime.now(),
         checkInValue: increment,
       );
-      await _recordRepository.addRecord(record);
+      await recordRepository.addRecord(record);
     } catch (e) {
       throw HabitException('Failed to check in habit: $e');
     }
@@ -76,14 +75,14 @@ class HabitLifecycleManager {
   Future<void> skipToday(Habit habit) async {
     try {
       habit.isTodaySkipped = true;
-      await _habitRepository.updateHabit(habit);
+      await habitRepository.updateHabit(habit);
 
       final record = HabitCheckInRecord(
         habitId: habit.id,
         checkInTime: DateTime.now(),
         isSkip: true,
       );
-      await _recordRepository.addRecord(record);
+      await recordRepository.addRecord(record);
     } catch (e) {
       throw HabitException('Failed to skip habit: $e');
     }
@@ -91,13 +90,13 @@ class HabitLifecycleManager {
 
   Future<void> resetTodayCheckInCounts() async {
     try {
-      final habits = await _habitRepository.getAllHabits();
+      final habits = await habitRepository.getAllHabits();
       for (final Habit habit in habits) {
         habit
           ..currentCheckInCount = 0
           ..currentValue = 0.0
           ..isTodaySkipped = false;
-        await _habitRepository.updateHabit(habit);
+        await habitRepository.updateHabit(habit);
       }
     } catch (e) {
       throw HabitException('Failed to reset today check in counts: $e');
@@ -108,7 +107,7 @@ class HabitLifecycleManager {
     try {
       if (habit.currentCheckInCount > 0) {
         // 删除最后一条打卡记录
-        final records = await _recordRepository.getRecordsByHabitId(habit.id);
+        final records = await recordRepository.getRecordsByHabitId(habit.id);
         final today = DateTime.now();
         final todayRecords = records
             .where(
@@ -125,7 +124,7 @@ class HabitLifecycleManager {
           todayRecords.sort((a, b) => b.checkInTime.compareTo(a.checkInTime));
           final lastRecord = todayRecords.first;
           subtractedValue = lastRecord.checkInValue;
-          await _recordRepository.deleteRecord(lastRecord.id);
+          await recordRepository.deleteRecord(lastRecord.id);
         }
 
         habit.currentCheckInCount -= 1;
@@ -136,7 +135,7 @@ class HabitLifecycleManager {
           0.0,
           999999.0,
         );
-        await _habitRepository.updateHabit(habit);
+        await habitRepository.updateHabit(habit);
       }
     } catch (e) {
       throw HabitException('Failed to undo last check in: $e');
@@ -153,10 +152,10 @@ class HabitLifecycleManager {
           999999,
         )
         ..currentValue = 0.0;
-      await _habitRepository.updateHabit(habit);
+      await habitRepository.updateHabit(habit);
 
       // 删除今天所有的非Skip打卡记录
-      final records = await _recordRepository.getRecordsByHabitId(habit.id);
+      final records = await recordRepository.getRecordsByHabitId(habit.id);
       final today = DateTime.now();
       final todayRecords = records
           .where(
@@ -168,7 +167,7 @@ class HabitLifecycleManager {
           )
           .toList();
       for (final r in todayRecords) {
-        await _recordRepository.deleteRecord(r.id);
+        await recordRepository.deleteRecord(r.id);
       }
     } catch (e) {
       throw HabitException('Failed to undo all check ins: $e');
@@ -177,10 +176,10 @@ class HabitLifecycleManager {
 
   Future<void> archiveHabit(int id) async {
     try {
-      final habit = await _habitRepository.selectById(id);
+      final habit = await habitRepository.selectById(id);
       if (habit != null) {
         habit.isArchived = true;
-        await _habitRepository.updateHabit(habit);
+        await habitRepository.updateHabit(habit);
       }
     } catch (e) {
       throw HabitException('Failed to archive habit: $e');
@@ -189,10 +188,10 @@ class HabitLifecycleManager {
 
   Future<void> unarchiveHabit(int id) async {
     try {
-      final habit = await _habitRepository.selectById(id);
+      final habit = await habitRepository.selectById(id);
       if (habit != null) {
         habit.isArchived = false;
-        await _habitRepository.updateHabit(habit);
+        await habitRepository.updateHabit(habit);
       }
     } catch (e) {
       throw HabitException('Failed to unarchive habit: $e');
@@ -203,7 +202,7 @@ class HabitLifecycleManager {
     try {
       for (int i = 0; i < reorderedHabits.length; i++) {
         final habit = reorderedHabits[i]..sortOrder = i;
-        await _habitRepository.updateHabit(habit);
+        await habitRepository.updateHabit(habit);
       }
     } catch (e) {
       throw HabitException('Failed to reorder habits: $e');

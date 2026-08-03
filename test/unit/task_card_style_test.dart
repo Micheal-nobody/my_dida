@@ -18,7 +18,7 @@ void main() {
         home: Scaffold(
           body: TaskCard(
             task: Task(name: '任务'),
-            checklistName: '收集箱',
+            // checklistName: '收集箱',
             isFirst: isFirst,
             isLast: isLast,
           ),

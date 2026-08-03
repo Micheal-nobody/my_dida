@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/constants/ui_constants.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
@@ -18,31 +17,25 @@ import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
-class TaskLifecycleManager {
-  TaskLifecycleManager({
-    TaskRepository? taskRepository,
-    TaskReminderService? taskReminderService,
-    TaskScheduleManager? taskScheduleManager,
-    AttachmentService? attachmentService,
+class TaskCommandService {
+  TaskCommandService({
+    required this.taskRepository,
+    required this.taskReminderService,
+    required this.taskScheduleManager,
+    required this.attachmentService,
     Future<bool> Function(int checklistId)? checklistExists,
     Future<String> Function()? defaultTaskTimezone,
     Future<bool> Function()? useFloatingTaskTime,
     TaskTimeDomain? timeDomain,
-  }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
-       _taskReminderService =
-           taskReminderService ?? getIt<TaskReminderService>(),
-       _taskScheduleManager =
-           taskScheduleManager ?? getIt<TaskScheduleManager>(),
-       _attachmentService = attachmentService ?? getIt<AttachmentService>(),
-       _checklistExists = checklistExists ?? ((_) async => true),
+  }) : _checklistExists = checklistExists ?? ((_) async => true),
        _defaultTaskTimezone = defaultTaskTimezone ?? (() async => 'UTC'),
        _useFloatingTaskTime = useFloatingTaskTime ?? (() async => false),
        _timeDomain = timeDomain ?? TaskTimeDomain();
 
-  final TaskRepository _taskRepository;
-  final TaskReminderService _taskReminderService;
-  final TaskScheduleManager _taskScheduleManager;
-  final AttachmentService _attachmentService;
+  final TaskRepository taskRepository;
+  final TaskReminderService taskReminderService;
+  final TaskScheduleManager taskScheduleManager;
+  final AttachmentService attachmentService;
   final Future<bool> Function(int checklistId) _checklistExists;
   final Future<String> Function() _defaultTaskTimezone;
   final Future<bool> Function() _useFloatingTaskTime;
@@ -81,7 +74,7 @@ class TaskLifecycleManager {
             await _useFloatingTaskTime(),
           )
         : requested.time.copyWith();
-    final normalizedSchedule = _taskScheduleManager.normalize(
+    final normalizedSchedule = taskScheduleManager.normalize(
       requested.copyWith(time: initialTime),
     );
     final task = await _createTask(
@@ -149,7 +142,7 @@ class TaskLifecycleManager {
 
   Future<void> updateTaskIsDone(Task task, bool value) async {
     try {
-      await _taskRepository.updateTaskIsDone(task, value);
+      await taskRepository.updateTaskIsDone(task, value);
 
       await _syncTaskReminder(task);
 
@@ -288,18 +281,18 @@ class TaskLifecycleManager {
   Future<TaskMutationResult> applyTaskSchedule(
     Task task,
     TaskSchedule schedule,
-  ) => _taskScheduleManager.apply(task, schedule);
+  ) => taskScheduleManager.apply(task, schedule);
 
   Future<TaskMutationResult> deleteTask(Task task) async {
     try {
-      final affected = await _taskRepository.softDeleteTree(
+      final affected = await taskRepository.softDeleteTree(
         task.id,
         DateTime.now(),
       );
       final warnings = <TaskMutationWarning>[];
       for (final deletedTask in affected) {
         try {
-          await _taskReminderService.cancelReminder(deletedTask.id);
+          await taskReminderService.cancelReminder(deletedTask.id);
         } catch (error) {
           warnings.add(
             TaskMutationWarning(
@@ -320,7 +313,7 @@ class TaskLifecycleManager {
   }
 
   Future<TaskMutationResult> deletePermanently(Task task) async {
-    final removed = await _taskRepository.deleteTreePermanently(task.id);
+    final removed = await taskRepository.deleteTreePermanently(task.id);
     final warnings = await _cleanupAttachments(removed);
     return TaskMutationResult(
       primaryTask: removed.isEmpty ? null : removed.first,
@@ -330,7 +323,7 @@ class TaskLifecycleManager {
   }
 
   Future<TaskMutationResult> emptyTrash() async {
-    final removed = await _taskRepository.emptyTrash();
+    final removed = await taskRepository.emptyTrash();
     return TaskMutationResult(
       affectedTasks: removed,
       warnings: await _cleanupAttachments(removed),
@@ -343,7 +336,7 @@ class TaskLifecycleManager {
     final warnings = <TaskMutationWarning>[];
     for (final removedTask in removed) {
       try {
-        await _attachmentService.deleteAllAttachments(removedTask.id);
+        await attachmentService.deleteAllAttachments(removedTask.id);
       } catch (error) {
         warnings.add(
           TaskMutationWarning(
@@ -357,7 +350,7 @@ class TaskLifecycleManager {
   }
 
   Future<TaskMutationResult> restoreTask(Task task) async {
-    final restored = await _taskRepository.restoreTree(
+    final restored = await taskRepository.restoreTree(
       task.id,
       checklistExists: _checklistExists,
     );
@@ -383,7 +376,7 @@ class TaskLifecycleManager {
 
   Future<void> associateMainTask(Task subTask, Task mainTask) async {
     try {
-      await _taskRepository.update(subTask..parentTaskId = mainTask.id);
+      await taskRepository.update(subTask..parentTaskId = mainTask.id);
     } catch (e) {
       throw TaskException('Failed to associate main task: ${e.toString()}');
     }
@@ -391,7 +384,7 @@ class TaskLifecycleManager {
 
   Future<Task?> copyTask(Task originalTask) async {
     try {
-      final latest = await _taskRepository.selectById(originalTask.id);
+      final latest = await taskRepository.selectById(originalTask.id);
       if (latest != null) {
         return await _copyTaskRecursively(latest, null);
       }
@@ -476,9 +469,9 @@ class TaskLifecycleManager {
         completedAt: completedAt,
       );
 
-      await _taskRepository.addTask(task);
+      await taskRepository.addTask(task);
 
-      await _taskScheduleManager.syncReminder(task);
+      await taskScheduleManager.syncReminder(task);
       return task;
     } catch (e) {
       throw TaskException('Failed to create task: ${e.toString()}');
@@ -492,7 +485,7 @@ class TaskLifecycleManager {
     bool syncReminder = false,
   }) async {
     mutate(task);
-    await _taskRepository.update(task);
+    await taskRepository.update(task);
     if (syncReminder) {
       await _syncTaskReminder(task);
     }
@@ -565,7 +558,7 @@ class TaskLifecycleManager {
       allDayReminders: task.allDayReminders.map((item) => item.copy()).toList(),
     );
 
-    await _taskRepository.addTask(newRecurring);
+    await taskRepository.addTask(newRecurring);
     await _syncTaskReminder(newRecurring);
   }
 
@@ -590,7 +583,7 @@ class TaskLifecycleManager {
       reminderOffsets: List.from(originalTask.reminderOffsets),
     );
 
-    await _taskRepository.addTask(copiedTask);
+    await taskRepository.addTask(copiedTask);
     await _syncTaskReminder(copiedTask);
 
     // final newSubTaskIds = <int>[];
@@ -608,6 +601,6 @@ class TaskLifecycleManager {
   }
 
   Future<void> _syncTaskReminder(Task task) async {
-    await _taskReminderService.syncReminder(task);
+    await taskReminderService.syncReminder(task);
   }
 }

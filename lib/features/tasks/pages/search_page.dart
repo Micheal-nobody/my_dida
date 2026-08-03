@@ -12,6 +12,7 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/search_history_manager.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/widgets/search/search_filter_chips.dart';
 import 'package:my_dida/features/tasks/widgets/search/search_highlighted_text.dart';
 import 'package:my_dida/features/tasks/widgets/search/search_history_section.dart';
@@ -361,12 +362,9 @@ class _SearchPageState extends State<SearchPage> {
                                   value: task.isDone,
                                   onChanged: (value) async {
                                     if (value != null) {
-                                      final taskProvider =
-                                          Provider.of<TaskProvider>(
-                                            context,
-                                            listen: false,
-                                          );
-                                      await taskProvider.updateTaskIsDone(
+                                      final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+
+                                      await taskCommands.updateTaskIsDone(
                                         task,
                                         value,
                                       );

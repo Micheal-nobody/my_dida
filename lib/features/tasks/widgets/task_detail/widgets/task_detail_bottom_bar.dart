@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/tag_picker_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ class TaskDetailBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = context.read<TaskProvider>();
+    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
 
     return Consumer<TaskProvider>(
       builder: (context, provider, child) {
@@ -38,7 +40,7 @@ class TaskDetailBottomBar extends StatelessWidget {
               // tag 创建与选择
               IconButton(
                 onPressed: () async {
-                  final allTags = await taskProvider.getGlobalTags();
+                  final allTags = taskProvider.globalTags;
                   if (context.mounted) {
                     final newTags = await TagPickerDialog.show(
                       context,
@@ -46,7 +48,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                       allTags: allTags,
                     );
                     if (newTags != null) {
-                      await taskProvider.updateTags(updatedTask, newTags);
+                      await taskCommands.updateTags(updatedTask, newTags);
                     }
                   }
                 },
@@ -58,7 +60,7 @@ class TaskDetailBottomBar extends StatelessWidget {
               // 新建检查点
               IconButton(
                 onPressed: () async {
-                  await taskProvider.addCheckpoint(updatedTask);
+                  await taskCommands.addCheckpoint(updatedTask);
                 },
                 icon: Icon(Icons.checklist, color: Theme.of(context).colorScheme.primary),
                 tooltip: '新建检查点',

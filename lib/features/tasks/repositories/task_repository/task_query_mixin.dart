@@ -17,6 +17,16 @@ mixin TaskQueryMixin {
     return activeTasks;
   }
 
+  Future<List<String>> getAllTags() async {
+    final List<List<String>> tasks = await collection
+        .filter()
+        .tagsIsNotEmpty()
+        .tagsProperty()
+        .findAll();
+
+    return tasks.expand((tags) => tags).toSet().toList();
+  }
+
   Future<List<Task>> searchIncomplete(String query) async {
     final tasks = (await getAllData()).where((task) => !task.isDone).toList()
       ..sort((a, b) => b.id.compareTo(a.id));

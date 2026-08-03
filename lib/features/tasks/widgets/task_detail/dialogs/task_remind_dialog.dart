@@ -4,6 +4,7 @@ import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:provider/provider.dart';
 
 class TaskRemindDialog extends StatelessWidget {
@@ -141,11 +142,8 @@ class TaskRemindDialog extends StatelessWidget {
                     textStyle: const TextStyle(fontSize: 14),
                   ),
                   onPressed: () async {
-                    final taskProvider = Provider.of<TaskProvider>(
-                      context,
-                      listen: false,
-                    );
-                    await taskProvider.updateTaskIsDone(task, true);
+                    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+                    await taskCommands.updateTaskIsDone(task, true);
                     if (context.mounted) {
                       Navigator.pop(context);
                     }

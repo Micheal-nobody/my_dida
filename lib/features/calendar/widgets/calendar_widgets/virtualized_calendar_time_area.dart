@@ -8,6 +8,7 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:provider/provider.dart';
 
@@ -142,10 +143,7 @@ class _VirtualizedCalendarTimeAreaState
       onLeave: (_) => _clearDragPreview(),
       onAcceptWithDetails: (details) async {
         if (_dragPreviewTime != null) {
-          final taskProvider = Provider.of<TaskProvider>(
-            context,
-            listen: false,
-          );
+          final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
           final task = details.data;
           final old = TaskSchedule.fromTask(task);
           final nextTime = task.time.scheduleKind == TaskScheduleKind.range
@@ -162,7 +160,7 @@ class _VirtualizedCalendarTimeAreaState
                   timezone: task.time.timezone,
                   isFloating: task.time.isFloating,
                 );
-          final mutation = await taskProvider.applyTaskSchedule(
+          final mutation = await taskCommands.applyTaskSchedule(
             task,
             old.copyWith(
               time: nextTime,

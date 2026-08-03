@@ -8,14 +8,14 @@ import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
-import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 void main() {
   late Isar isar;
   late Directory tempDir;
   late HabitRepository habitRepository;
-  late HabitLifecycleManager lifecycleManager;
+  late HabitCommandService lifecycleManager;
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +36,7 @@ void main() {
     final recordRepository = HabitCheckInRecordRepository();
     getIt.registerSingleton<HabitCheckInRecordRepository>(recordRepository);
 
-    lifecycleManager = HabitLifecycleManager(
+    lifecycleManager = HabitCommandService(
       habitRepository: habitRepository,
       recordRepository: recordRepository,
     );

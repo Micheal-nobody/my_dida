@@ -705,10 +705,9 @@ class _DrawerTagsSectionState extends State<DrawerTagsSection>
         ),
         SizeTransition(
           sizeFactor: _heightFactor,
-          child: FutureBuilder<List<String>>(
-            future: taskProvider.getGlobalTags(),
-            builder: (context, snapshot) {
-              final tags = snapshot.data ?? const [];
+          child: Builder(
+            builder: (context) {
+              final tags = taskProvider.globalTags;
               if (tags.isEmpty) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(

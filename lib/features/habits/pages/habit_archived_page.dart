@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
@@ -17,8 +18,8 @@ class HabitArchivedPage extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
       ),
-      body: Consumer<HabitProvider>(
-        builder: (context, habitProvider, child) {
+      body: Consumer2<HabitProvider,HabitCommandService>(
+        builder: (context, habitProvider,habitCommands, child) {
           final habits = habitProvider.archivedHabits;
 
           if (habits.isEmpty) {
@@ -63,7 +64,7 @@ class HabitArchivedPage extends StatelessWidget {
                           content: '确定要恢复习惯"${habit.name}"吗？恢复后将重新进入主打卡列表中。',
                         );
                         if (confirmed == true) {
-                          await habitProvider.unarchiveHabit(habit.id);
+                          await habitCommands.unarchiveHabit(habit.id);
                         }
                       },
                     ),
@@ -80,7 +81,7 @@ class HabitArchivedPage extends StatelessWidget {
                           isDestructive: true,
                         );
                         if (confirmed == true) {
-                          await habitProvider.deleteHabit(habit.id);
+                          await habitCommands.deleteHabit(habit.id);
                         }
                       },
                     ),

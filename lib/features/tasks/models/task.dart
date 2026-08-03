@@ -193,11 +193,12 @@ class Task extends RevertibleEntity {
   @Index()
   int? parentTaskId;
 
-  @Index()
-  int? columnId;
   int sortOrder;
   @Index()
   int? checklistId;
+  @Index()
+  int? columnId;
+
   @Name('rrule')
   String? rruleString;
   bool notificationEnabled;

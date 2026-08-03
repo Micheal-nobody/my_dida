@@ -22,7 +22,7 @@ import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
-import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_config.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
@@ -43,8 +43,8 @@ import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/flutter_local_task_reminder_scheduler.dart';
 import 'package:my_dida/features/tasks/services/isar_checklist_column_membership_adapter.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
-import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
@@ -121,11 +121,12 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerSingleton<TaskCalendarProjectionService>(
       TaskCalendarProjectionService(repository: getIt<TaskRepository>()),
     )
-    ..registerSingleton<TaskLifecycleManager>(
-      TaskLifecycleManager(
+    ..registerSingleton<TaskCommandService>(
+      TaskCommandService(
         taskRepository: getIt<TaskRepository>(),
         taskReminderService: getIt<TaskReminderService>(),
         taskScheduleManager: getIt<TaskScheduleManager>(),
+        attachmentService: getIt<AttachmentService>(),
         defaultTaskTimezone:
             getIt<SidebarConfigProvider>().resolveDefaultTaskTimezone,
         useFloatingTaskTime: () async =>
@@ -134,9 +135,11 @@ Future<void> setupLocator(AppConfig config) async {
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
       ),
     )
-    ..registerSingleton<TaskOrganizationManager>(TaskOrganizationManager())
-    ..registerSingleton<HabitLifecycleManager>(
-      HabitLifecycleManager(
+    ..registerSingleton<TaskOrganizationManager>(
+      TaskOrganizationManager(isar: getIt<Isar>()),
+    )
+    ..registerSingleton<HabitCommandService>(
+      HabitCommandService(
         habitRepository: getIt<HabitRepository>(),
         recordRepository: getIt<HabitCheckInRecordRepository>(),
       ),
@@ -173,16 +176,13 @@ Future<void> setupLocator(AppConfig config) async {
       ),
     )
     ..registerFactory<HabitProvider>(
-      () => HabitProvider(
-        habitRepository: getIt<HabitRepository>(),
-        recordRepository: getIt<HabitCheckInRecordRepository>(),
-        habitLifecycleManager: getIt<HabitLifecycleManager>(),
-      ),
+      () => HabitProvider(habitRepository: getIt<HabitRepository>()),
     )
     ..registerFactoryParam<TaskProvider, ChecklistVO?, void>(
       (checklist, _) => TaskProvider(
         taskRepository: getIt<TaskRepository>(),
-        taskLifecycleManager: getIt<TaskLifecycleManager>(),
+        taskCommands: getIt<TaskCommandService>(),
+
         taskOrganizationManager: getIt<TaskOrganizationManager>(),
         viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
         taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),

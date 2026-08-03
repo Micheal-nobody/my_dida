@@ -2,9 +2,31 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
 mixin TaskSmartTasksQuery {
   IsarCollection<Task> get collection;
+
+  Future<int> getTasksCount1({TaskVisibleRange? range = TaskVisibleRange.undone, int? checklistId}) async {
+
+    final bool? isDone;
+    switch (range!) {
+      case TaskVisibleRange.undone:
+        isDone = false;
+        break;
+      case TaskVisibleRange.done:
+        isDone = true;
+        break;
+      case TaskVisibleRange.all:
+        isDone = null;
+        break;
+    }
+
+    return getTasksCount(
+      checklistId: checklistId,
+      isDone: isDone,
+    );
+  }
 
   Future<int> getTasksCount({
     DateTime? start,

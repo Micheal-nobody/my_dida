@@ -7,6 +7,7 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/tag_picker_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_description_editor.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/checkpoint_item_widget.dart';
@@ -77,6 +78,7 @@ class TaskDetailPage extends StatefulWidget {
 
 class _TaskDetailPageState extends State<TaskDetailPage> {
   late TaskProvider _taskProvider;
+  late TaskCommandService taskCommands;
   Task? _task;
   StreamSubscription<Task?>? _taskSub;
   Timer? _descriptionDebounce;
@@ -89,6 +91,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   void initState() {
     super.initState();
     _taskProvider = Provider.of<TaskProvider>(context, listen: false);
+     taskCommands = Provider.of<TaskCommandService>(context,listen: false);
     _taskSub = _taskProvider.watchTaskById(widget.taskId).listen((t) {
       if (!mounted) return;
       setState(() {
@@ -128,7 +131,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       return;
     }
 
-    await _taskProvider.updateDescription(task, normalizedValue);
+    await taskCommands.updateDescription(task, normalizedValue);
     _lastSavedDescription = normalizedValue;
   }
 
@@ -183,7 +186,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                       // 如果当前任务已关联主任务，则显示主任务标题（以及跳转按钮）
                       if (task.parentTaskId != null)
                         FutureBuilder<Task?>(
-                          future: _taskProvider.getTaskById(task.parentTaskId!),
+                          future: _taskProvider.getTaskByParentId(task.parentTaskId!),
                           builder: (context, snapshot) {
                             if (snapshot.hasData && snapshot.data != null) {
                               return Padding(
@@ -211,7 +214,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                         key: ValueKey('title_${task.id}'),
                         value: task.name,
                         onSubmit: (updated) async {
-                          await _taskProvider.updateTitle(task, updated);
+                          await taskCommands.updateTitle(task, updated);
                         },
                         style: const TextStyle(
                           fontSize: 20,
@@ -249,27 +252,27 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                               index: entry.key,
                               checkpoint: entry.value,
                               onToggle: (isDone) async {
-                                await _taskProvider.toggleCheckpoint(
+                                await taskCommands.toggleCheckpoint(
                                   task,
                                   entry.key,
                                   isDone,
                                 );
                               },
                               onRename: (newName) async {
-                                await _taskProvider.renameCheckpoint(
+                                await taskCommands.renameCheckpoint(
                                   task,
                                   entry.key,
                                   newName,
                                 );
                               },
                               onDelete: () async {
-                                await _taskProvider.removeCheckpoint(
+                                await taskCommands.removeCheckpoint(
                                   task,
                                   entry.key,
                                 );
                               },
                               onSubmitted: () async {
-                                await _taskProvider.addCheckpoint(task);
+                                await taskCommands.addCheckpoint(task);
                               },
                             ),
                         ],
@@ -308,17 +311,15 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                       vertical: 4,
                                     ),
                                     onPressed: () async {
-                                      final allTags = await _taskProvider
-                                          .getGlobalTags();
                                       if (context.mounted) {
                                         final newTags =
                                             await TagPickerDialog.show(
                                               context,
                                               initialTags: task.tags,
-                                              allTags: allTags,
+                                              allTags: _taskProvider.globalTags,
                                             );
                                         if (newTags != null) {
-                                          await _taskProvider.updateTags(
+                                          await taskCommands.updateTags(
                                             task,
                                             newTags,
                                           );

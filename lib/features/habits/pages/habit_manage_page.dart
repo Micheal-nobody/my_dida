@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +41,9 @@ class _HabitManagePageState extends State<HabitManagePage> {
         builder: (context, habitProvider, child) {
           final habits = habitProvider.activeHabits;
 
+          final habitCommands = Provider.of<HabitCommandService>(context,listen: false);
+
+
           if (habits.isEmpty) {
             return Center(
               child: Text(
@@ -61,7 +65,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
                 }
                 final Habit item = habits.removeAt(oldIndex);
                 habits.insert(newIndex, item);
-                habitProvider.reorderHabits(habits);
+                habitCommands.reorderHabits(habits);
               });
             },
             itemBuilder: (context, index) {
@@ -99,7 +103,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
                           content: '确定要归档习惯"${habit.name}"吗？归档后将不再显示在今日打卡中。',
                         );
                         if (confirmed == true) {
-                          habitProvider.archiveHabit(habit.id);
+                          habitCommands.archiveHabit(habit.id);
                         }
                       },
                     ),
@@ -116,7 +120,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
                           isDestructive: true,
                         );
                         if (confirmed == true) {
-                          habitProvider.deleteHabit(habit.id);
+                          habitCommands.deleteHabit(habit.id);
                         }
                       },
                     ),

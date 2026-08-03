@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:provider/provider.dart';
 
 /// 习惯打卡对话框
@@ -78,8 +79,8 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   }
 
   @override
-  Widget build(BuildContext context) => Consumer<HabitProvider>(
-    builder: (context, habitProvider, child) {
+  Widget build(BuildContext context) => Consumer2<HabitProvider,HabitCommandService>(
+    builder: (context, habitProvider,habitCommands, child) {
       final habit = widget.habit;
       final isCompleted = habitProvider.isTodayCompleted(habit);
       final progress = habitProvider.getTodayProgress(habit);
@@ -198,7 +199,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                 style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
               const SizedBox(height: 16),
-              _buildSlideButton(accentColor,habitProvider),
+              _buildSlideButton(accentColor,habitCommands),
             ] else ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -234,7 +235,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
           if (isCompleted && habit.currentCheckInCount > 0)
             TextButton(
               onPressed: () async {
-                await habitProvider.undoLastCheckIn(habit);
+                await habitCommands.undoLastCheckIn(habit);
                 if (context.mounted) {
                   Navigator.of(context).pop();
                 }
@@ -244,7 +245,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
           if (isCompleted && habit.currentCheckInCount > 0)
             TextButton(
               onPressed: () async {
-                await habitProvider.undoAllCheckIns(habit);
+                await habitCommands.undoAllCheckIns(habit);
                 if (context.mounted) {
                   Navigator.of(context).pop();
                 }
@@ -260,7 +261,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
     },
   );
 
-  Widget _buildSlideButton(Color accentColor,HabitProvider habitProvider) => Container(
+  Widget _buildSlideButton(Color accentColor,HabitCommandService habitCommands) => Container(
     height: 60,
     width: 250,
     decoration: BoxDecoration(
@@ -314,7 +315,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
               onPanEnd: (details) {
                 if (_slideController.value > 0.8) {
                   _slideController.forward().then((_) async {
-                    await habitProvider.checkIn(
+                    await habitCommands.checkIn(
                       widget.habit,
                       value: double.tryParse(_inputController.text),
                     );

@@ -7,6 +7,7 @@ import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +18,11 @@ class FourQuadrantsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context);
     final configProvider = Provider.of<SidebarConfigProvider>(context);
+    final taskCommands = Provider.of<TaskCommandService>(
+      context,
+      listen: false,
+    );
+
     final config = configProvider.config;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -64,7 +70,7 @@ class FourQuadrantsPage extends StatelessWidget {
                             TaskPriority.high,
                           ),
                           priority: TaskPriority.high,
-                          taskProvider: taskProvider,
+                          taskCommands: taskCommands,
                         ),
                       ),
                       Expanded(
@@ -75,7 +81,7 @@ class FourQuadrantsPage extends StatelessWidget {
                             TaskPriority.medium,
                           ),
                           priority: TaskPriority.medium,
-                          taskProvider: taskProvider,
+                          taskCommands: taskCommands,
                         ),
                       ),
                     ],
@@ -93,7 +99,7 @@ class FourQuadrantsPage extends StatelessWidget {
                           ),
 
                           priority: TaskPriority.low,
-                          taskProvider: taskProvider,
+                          taskCommands: taskCommands,
                         ),
                       ),
                       Expanded(
@@ -104,7 +110,7 @@ class FourQuadrantsPage extends StatelessWidget {
                             TaskPriority.none,
                           ),
                           priority: TaskPriority.none,
-                          taskProvider: taskProvider,
+                          taskCommands: taskCommands,
                         ),
                       ),
                     ],
@@ -123,7 +129,7 @@ class FourQuadrantsPage extends StatelessWidget {
     required String title,
     required List<Task> tasks,
     required TaskPriority priority,
-    required TaskProvider taskProvider,
+    required TaskCommandService taskCommands,
   }) {
     final activeCount = tasks.where((t) => !t.isDone).length;
     final color = priority.color;
@@ -135,7 +141,7 @@ class FourQuadrantsPage extends StatelessWidget {
         logger.i(
           'Dragged task "${task.name}" to quadrant with priority $priority',
         );
-        await taskProvider.updatePriority(task, priority);
+        await taskCommands.updatePriority(task, priority);
       },
       builder: (context, candidateData, rejectedData) {
         final isOver = candidateData.isNotEmpty;
@@ -255,7 +261,7 @@ class FourQuadrantsPage extends StatelessWidget {
                                 GestureDetector(
                                   key: ValueKey('task_checkbox_${task.name}'),
                                   onTap: () async {
-                                    await taskProvider.updateTaskIsDone(
+                                    await taskCommands.updateTaskIsDone(
                                       task,
                                       !task.isDone,
                                     );

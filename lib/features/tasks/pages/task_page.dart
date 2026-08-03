@@ -175,9 +175,7 @@ class _TaskPageState extends State<TaskPage> {
         builder: (context, taskProvider, habitProvider, _, _) {
           final isTodayTasks =
               currentChecklist.id == AppConstants.todayCheckList.id;
-          final groupedTasks = taskProvider.getGroupedCurrentTasks(
-            allChecklists,
-          );
+          final groupedTasks = taskProvider.getGroupedCurrentTasks(allChecklists,);
           final physicalGroups = taskProvider.getPhysicalTaskGroups(
             checklistProvider.currentColumns,
           );

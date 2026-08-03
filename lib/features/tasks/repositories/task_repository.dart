@@ -188,6 +188,12 @@ class TaskRepository extends BaseRepository<Task>
       .deletedAtIsNull()
       .watch(fireImmediately: true);
 
+  Stream<List<List<String>>> watchAllTags() => collection
+      .filter()
+      .tagsIsNotEmpty()
+      .tagsProperty()
+      .watch(fireImmediately: true);
+
   Future<List<Task>> softDeleteTree(int rootTaskId, DateTime deletedAt) async {
     final affected = <Task>[];
     await isar.writeTxn(() async {

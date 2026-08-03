@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/habits/widgets/add_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_card.dart';
@@ -43,6 +44,9 @@ class _HabitsPageState extends State<HabitsPage> {
       body: Consumer<HabitProvider>(
         builder: (context, habitProvider, child) {
           final habits = habitProvider.habits;
+
+          final habitCommands = Provider.of<HabitCommandService>(context,listen: false);
+
 
           if (habits.isEmpty) {
             return Center(
@@ -104,7 +108,7 @@ class _HabitsPageState extends State<HabitsPage> {
                   ),
                 );
                 if (confirmed == true) {
-                  await habitProvider.skipToday(habits[index]);
+                  await habitCommands.skipToday(habits[index]);
                 }
               },
               onEdit: () {

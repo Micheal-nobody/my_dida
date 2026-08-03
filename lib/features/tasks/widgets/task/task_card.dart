@@ -4,6 +4,7 @@ import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
@@ -23,8 +24,7 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context, listen: false);
-
+    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
     final checklist = Provider.of<ChecklistProvider>(context).getById(task.checklistId);
 
     final now = DateTime.now();
@@ -49,7 +49,7 @@ class TaskCard extends StatelessWidget {
                 leading: TaskCheckbox(
                   value: task.isDone,
                   onChanged: (value) =>
-                      taskProvider.updateTaskIsDone(task, value),
+                      taskCommands.updateTaskIsDone(task, value),
                   borderColor: task.priority.color,
                 ),
 

@@ -16,7 +16,7 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
-import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
+import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
@@ -44,7 +44,7 @@ class TaskTestHarness {
     ChecklistSortMode sortMode = ChecklistSortMode.custom,
   }) => TaskProvider(
     taskRepository: getIt<TaskRepository>(),
-    taskLifecycleManager: getIt<TaskLifecycleManager>(),
+    taskCommands: getIt<TaskCommandService>(),
     taskOrganizationManager: getIt<TaskOrganizationManager>(),
     viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
     taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
@@ -106,8 +106,8 @@ class TaskTestHarness {
       ..registerSingleton<TaskCalendarProjectionService>(
         TaskCalendarProjectionService(repository: getIt<TaskRepository>()),
       )
-      ..registerSingleton<TaskLifecycleManager>(
-        TaskLifecycleManager(
+      ..registerSingleton<TaskCommandService>(
+        TaskCommandService(
           taskRepository: getIt<TaskRepository>(),
           taskReminderService: getIt<TaskReminderService>(),
           taskScheduleManager: getIt<TaskScheduleManager>(),
@@ -117,6 +117,7 @@ class TaskTestHarness {
           checklistExists: (checklistId) async =>
               await getIt<ChecklistRepository>().selectById(checklistId) !=
               null,
+          attachmentService: getIt<AttachmentService>(),
         ),
       )
       ..registerSingleton<TaskOrganizationManager>(

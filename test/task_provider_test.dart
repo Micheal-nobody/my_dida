@@ -150,9 +150,10 @@ void main() {
 
       final restored = harness.createProvider(checklistId: 42);
       await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(restored.viewMode, TaskViewMode.board);
-      expect(restored.groupBy, TaskGroupBy.priority);
-      expect(restored.sortBy, TaskSortBy.title);
+      final viewState = restored.viewState;
+      expect(viewState.viewMode, TaskViewMode.board);
+      expect(viewState.groupBy, TaskGroupBy.priority);
+      expect(viewState.sortBy, TaskSortBy.title);
     });
 
     test('完成和取消完成保持 columnId 与 sortOrder', () async {

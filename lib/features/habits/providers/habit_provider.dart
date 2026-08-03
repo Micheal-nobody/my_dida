@@ -2,11 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
-import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
-import 'package:my_dida/features/habits/providers/mixin/habit_lifecycle_mixin.dart';
-import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
-import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 
 enum HabitStatusFilter { all, incomplete, completed }
@@ -15,13 +11,10 @@ enum HabitTimeSlotFilter { all, morning, afternoon, evening }
 
 enum HabitFrequencyFilter { all, daily, weekly }
 
-class HabitProvider extends HabitLifecycleRouter with ChangeNotifier {
+class HabitProvider with ChangeNotifier {
   HabitProvider({
     required HabitRepository habitRepository,
-    required HabitCheckInRecordRepository recordRepository,
-    required HabitLifecycleManager habitLifecycleManager,
-  }) : _recordRepository = recordRepository,
-       super(habitLifecycleManager) {
+  }) {
     _subscription = habitRepository.watchAll().listen((habits) {
       _habits = habits;
       notifyListeners();
@@ -29,7 +22,6 @@ class HabitProvider extends HabitLifecycleRouter with ChangeNotifier {
   }
 
   List<Habit> _habits = [];
-  final HabitCheckInRecordRepository _recordRepository;
   StreamSubscription<List<Habit>>? _subscription;
 
   // 过滤状态
@@ -103,13 +95,6 @@ class HabitProvider extends HabitLifecycleRouter with ChangeNotifier {
     _frequencyFilter = HabitFrequencyFilter.all;
     notifyListeners();
   }
-
-  // 获取打卡记录
-  Future<List<HabitCheckInRecord>> getRecordsForHabit(int habitId) =>
-      _recordRepository.getRecordsByHabitId(habitId);
-
-  Future<List<HabitCheckInRecord>> getAllRecords() =>
-      _recordRepository.getAllRecords();
 
   @override
   void dispose() {

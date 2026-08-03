@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/habits/widgets/habit_day_summary_section.dart';
 import 'package:my_dida/features/habits/widgets/habit_month_summary_section.dart';
 import 'package:my_dida/features/habits/widgets/habit_week_summary_section.dart';
@@ -33,7 +34,7 @@ class _HabitDataSummaryPageState extends State<HabitDataSummaryPage>
   }
 
   Future<void> _loadRecords() async {
-    final provider = context.read<HabitProvider>();
+    final provider = context.read<HabitCommandService>();
     final records = await provider.getAllRecords();
     setState(() {
       _allRecords = records;

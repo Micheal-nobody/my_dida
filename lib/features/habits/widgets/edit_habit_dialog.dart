@@ -4,6 +4,7 @@ import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/core/validators/form_validators.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/shared/widgets/base_form_dialog.dart';
 import 'package:my_dida/shared/widgets/common_widgets.dart';
@@ -232,7 +233,7 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
 
   @override
   Future<void> onConfirm() async {
-    final habitProvider = Provider.of<HabitProvider>(context, listen: false);
+    final habitCommands = Provider.of<HabitCommandService>(context,listen: false);
     final now = DateTime.now();
 
     // Create updated habit with same id
@@ -256,7 +257,7 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
           ..targetValue = _targetValue
           ..currentValue = widget.habit.currentValue;
 
-    await habitProvider.updateHabit(updatedHabit);
+    await habitCommands.updateHabit(updatedHabit);
     showSuccess('习惯"${updatedHabit.name}"更新成功！');
   }
 }
