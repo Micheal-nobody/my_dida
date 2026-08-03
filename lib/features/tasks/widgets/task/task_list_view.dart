@@ -28,6 +28,7 @@ class TaskListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TaskProvider>();
+
     if (provider.groupBy != TaskGroupBy.custom) {
       final sections = groupedTasks.entries
           .where((entry) => entry.value.isNotEmpty)

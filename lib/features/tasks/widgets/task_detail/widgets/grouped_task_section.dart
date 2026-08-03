@@ -1,16 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/constants/ui_constants.dart';
-import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
-import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
-import 'package:my_dida/shared/widgets/dialog_utils.dart';
-import 'package:provider/provider.dart';
+import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 
 class GroupedTaskSection extends StatelessWidget {
   final String groupTitle;
@@ -28,8 +19,6 @@ class GroupedTaskSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context, listen: false);
-    final messageService = getIt<AppMessageService>();
     final isTrashList = currentChecklist.isTrash;
 
     return Container(
@@ -78,67 +67,13 @@ class GroupedTaskSection extends StatelessWidget {
           ),
           children: [
             for (final entry in tasks.asMap().entries)
-              Dismissible(
-                // 分组内的相邻任务卡共享边缘，仅首尾保留外侧圆角。
-                // 索引在滑动背景和卡片之间共用，避免排序后样式错位。
-                key: Key('list_${entry.value.id}'),
-                background: Container(
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.only(left: Dimensions.paddingL),
-                  color: isTrashList
-                      ? Theme.of(context).colorScheme.primary
-                      : context.semanticColors.success,
-                  child: Icon(
-                    isTrashList ? Icons.settings_backup_restore : Icons.check,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    size: 28,
-                  ),
-                ),
-                secondaryBackground: Container(
-                  alignment: Alignment.centerRight,
-                  color: Theme.of(context).colorScheme.error,
-                  padding: const EdgeInsets.only(right: Dimensions.paddingL),
-                  child: Icon(
-                    Icons.delete,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    size: 28,
-                  ),
-                ),
-                confirmDismiss: (direction) async {
-                  if (direction == DismissDirection.startToEnd) {
-                    if (isTrashList) {
-                      await taskProvider.restoreTask(entry.value);
-                      messageService.showSuccess('任务已还原');
-                      return false;
-                    }
-                    await taskProvider.updateTaskIsDone(entry.value, true);
-                    return false;
-                  } else if (direction == DismissDirection.endToStart) {
-                    return DialogUtils.showDeleteTaskConfirmDialog(context);
-                  }
-                  return false;
-                },
-                onDismissed: (direction) async {
-                  if (direction == DismissDirection.endToStart) {
-                    try {
-                      await taskProvider.deleteTask(entry.value);
-                      messageService.showSuccess(
-                        isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
-                      );
-                    } catch (e) {
-                      messageService.showError(
-                        '${UIStrings.errorDeleting}: $e',
-                      );
-                    }
-                  }
-                },
-                child: TaskCard(
-                  task: entry.value,
-                  checklistName: entry.value.getChecklistName(allChecklists),
-                  checklistColor: entry.value.getChecklist(allChecklists).color,
-                  isFirst: entry.key == 0,
-                  isLast: entry.key == tasks.length - 1,
-                ),
+              DismissibleTaskWrapper(
+                task: entry.value,
+                isFirst: entry.key == 0,
+                isLast: entry.key == tasks.length - 1,
+                isTrashList: isTrashList,
+                checklistName: entry.value.getChecklistName(allChecklists),
+                checklistColor: entry.value.getChecklist(allChecklists).color,
               ),
 
             const SizedBox(height: 12),

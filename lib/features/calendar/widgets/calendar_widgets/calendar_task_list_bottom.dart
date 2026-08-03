@@ -3,6 +3,7 @@ import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
@@ -39,7 +40,6 @@ class CalendarTaskListBottom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context);
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final allChecklists = checklistProvider.allCheckLists;
     final dateStr =
@@ -75,8 +75,9 @@ class CalendarTaskListBottom extends StatelessWidget {
                   itemCount: tasks.length,
                   itemBuilder: (context, index) {
                     final task = tasks[index];
-                    return TaskCard(
+                    return DismissibleTaskWrapper(
                       task: task,
+                      isTrashList: false,
                       checklistName: task.getChecklistName(allChecklists),
                       checklistColor: task.getChecklist(allChecklists).color,
                     );

@@ -3,6 +3,7 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
@@ -95,7 +96,7 @@ class _KanbanViewState extends State<KanbanView>
   @override
   Widget build(BuildContext context) {
     if (widget.groups.isEmpty) return const Center(child: Text('暂无任务'));
-    final provider = context.watch<TaskProvider>();
+    final taskProvider = context.watch<TaskProvider>();
     return Column(
       children: [
         Container(
@@ -148,9 +149,9 @@ class _KanbanViewState extends State<KanbanView>
               return DragTarget<Task>(
                 onMove: (details) => _switchAtEdge(details.offset),
                 onWillAcceptWithDetails: (details) =>
-                    provider.canDragCurrentTasks &&
+                    taskProvider.canDragCurrentTasks &&
                     details.data.parentTaskId == null,
-                onAcceptWithDetails: (details) => provider.moveTaskToGroup(
+                onAcceptWithDetails: (details) => taskProvider.moveTaskToGroup(
                   details.data,
                   groupTitle: group.title,
                   columnId: group.columnId,
@@ -160,18 +161,25 @@ class _KanbanViewState extends State<KanbanView>
                   itemCount: group.tasks.length,
                   itemBuilder: (context, index) {
                     final task = group.tasks[index];
-                    final card = TaskCard(
-                      key: ValueKey('board_task_${task.id}'),
+
+                    final card = DismissibleTaskWrapper(
                       task: task,
-                      children: provider.childrenOf(task),
+                      isTrashList: widget.currentChecklist.isTrash,
                       checklistName: widget.currentChecklist.name,
                       checklistColor: widget.currentChecklist.color,
                     );
-                    if (!provider.canDragCurrentTasks) return card;
+                    // final card = TaskCard(
+                    //   key: ValueKey('board_task_${task.id}'),
+                    //   task: task,
+                    //   children: taskProvider.childrenOf(task),
+                    //   checklistName: widget.currentChecklist.name,
+                    //   checklistColor: widget.currentChecklist.color,
+                    // );
+                    if (!taskProvider.canDragCurrentTasks) return card;
                     return DragTarget<Task>(
                       onMove: (details) => _switchAtEdge(details.offset),
                       onAcceptWithDetails: (details) =>
-                          provider.moveTaskToGroup(
+                          taskProvider.moveTaskToGroup(
                             details.data,
                             groupTitle: group.title,
                             columnId: group.columnId,
