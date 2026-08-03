@@ -46,7 +46,6 @@ import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_command_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
-import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
@@ -135,9 +134,6 @@ Future<void> setupLocator(AppConfig config) async {
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
       ),
     )
-    ..registerSingleton<TaskOrganizationManager>(
-      TaskOrganizationManager(isar: getIt<Isar>()),
-    )
     ..registerSingleton<HabitCommandService>(
       HabitCommandService(
         habitRepository: getIt<HabitRepository>(),
@@ -182,8 +178,6 @@ Future<void> setupLocator(AppConfig config) async {
       (checklist, _) => TaskProvider(
         taskRepository: getIt<TaskRepository>(),
         taskCommands: getIt<TaskCommandService>(),
-
-        taskOrganizationManager: getIt<TaskOrganizationManager>(),
         viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
         taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
         currentChecklist: checklist,

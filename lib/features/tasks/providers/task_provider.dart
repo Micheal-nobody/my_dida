@@ -7,7 +7,6 @@ import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
-import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -20,7 +19,6 @@ import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/task_command_service.dart';
-import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 
 export 'package:my_dida/features/tasks/models/task_view_state.dart'
     show TaskGroupBy, TaskSortBy, TaskViewMode;
@@ -29,7 +27,6 @@ class TaskProvider with ChangeNotifier {
   TaskProvider({
     required this.taskRepository,
     required this.taskCommands,
-    required this.taskOrganizationManager,
     required this.viewPreferenceRepository,
     required this.taskCalendarProjectionService,
     this.currentChecklist,
@@ -50,7 +47,6 @@ class TaskProvider with ChangeNotifier {
 
   final TaskRepository taskRepository;
   final TaskCommandService taskCommands;
-  final TaskOrganizationManager taskOrganizationManager;
   final TaskViewPreferenceRepository viewPreferenceRepository;
   final TaskCalendarProjectionService taskCalendarProjectionService;
 
@@ -78,8 +74,6 @@ class TaskProvider with ChangeNotifier {
   Listenable get calendarChanges => _calendarChanges;
 
   bool get canDragCurrentTasks => currentChecklist?.isTrash != true;
-
-  bool get canUndoTreeMove => taskOrganizationManager.canUndoTreeMove;
 
   void setViewMode(TaskViewMode val) {
     if (_viewState.updateViewMode(val)) {
@@ -196,37 +190,6 @@ class TaskProvider with ChangeNotifier {
     TaskFilter.sortTasks(tasks, _viewState.sortBy);
   }
 
-  // Future<void> moveTopLevelTask(
-  //   Task task, {
-  //   required int? targetColumnId,
-  //   required int targetIndex,
-  // }) async {
-  //   final checklist = currentChecklist;
-  //   if (checklist == null || checklist.isSmartList) {
-  //     throw StateError('智能清单不支持任务拖动');
-  //   }
-  //   await taskOrganizationManager.moveTopLevelTask(
-  //     taskId: task.id,
-  //     checklistId: checklist.id,
-  //     targetColumnId: targetColumnId,
-  //     targetIndex: targetIndex,
-  //     sortMode: checklist.sortMode,
-  //   );
-  // }
-
-  // Future<void> reorderChild(Task task, int targetIndex) async {
-  //   final parentId = task.parentTaskId;
-  //   if (parentId == null) throw StateError('任务不是子任务');
-  //   await taskOrganizationManager.reorderChild(
-  //     taskId: task.id,
-  //     parentTaskId: parentId,
-  //     targetIndex: targetIndex,
-  //     sortMode: currentChecklist?.sortMode ?? ChecklistSortMode.dueDate,
-  //   );
-  // }
-
-  Future<void> undoLastTreeMove() => taskOrganizationManager.undoLastTreeMove();
-
   Future<void> updateCurrentTasks(ChecklistVO? newChecklist) async {
     currentChecklist = newChecklist;
     await _currentTasksSubscription?.cancel();
@@ -289,19 +252,6 @@ class TaskProvider with ChangeNotifier {
 
   Future<Map<int, int>> getSmartListCounts() =>
       taskRepository.smartListCounts();
-
-  Future<void> updateChecklist(
-    Task task,
-    int? newChecklistId, {
-    int? columnId,
-  }) async {
-    if (newChecklistId == null) throw StateError('目标清单不能为空');
-    await taskOrganizationManager.moveTreeToChecklist(
-      task.id,
-      newChecklistId,
-      targetColumnId: columnId,
-    );
-  }
 
   Future<List<Task>> searchIncompleteTasks(String query) =>
       taskRepository.searchIncomplete(query);
@@ -394,9 +344,11 @@ class TaskProvider with ChangeNotifier {
         }
         return;
       case TaskGroupBy.checklist:
-        await updateChecklist(
-          task,
-          _lastAllChecklists.firstWhere((item) => item.name == groupTitle).id,
+        await taskCommands.updateChecklist(
+          rootTask: task,
+          targetChecklistId: _lastAllChecklists
+              .firstWhere((item) => item.name == groupTitle)
+              .id,
         );
         return;
       case TaskGroupBy.date:

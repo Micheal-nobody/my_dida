@@ -39,7 +39,7 @@ class TaskDetailHeader extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 第一行：checklist选择、优先级选择、更多功能
+          // 第一行：checklist 选择、优先级选择、更多功能
           Row(
             children: [
               ChecklistSelector(
@@ -54,10 +54,10 @@ class TaskDetailHeader extends StatelessWidget {
                       selection.columnId == updatedTask.columnId) {
                     return;
                   }
-                  await taskProvider.updateChecklist(
-                    updatedTask,
-                    selection.checklistId,
-                    columnId: selection.columnId,
+                  await taskCommands.updateChecklist(
+                    targetColumnId: selection.columnId,
+                    rootTask: updatedTask,
+                    targetChecklistId: selection.checklistId,
                   );
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -65,7 +65,7 @@ class TaskDetailHeader extends StatelessWidget {
                       content: const Text('已移动整棵任务树'),
                       action: SnackBarAction(
                         label: '撤销',
-                        onPressed: taskProvider.undoLastTreeMove,
+                        onPressed: taskCommands.undoLastTreeMove,
                       ),
                     ),
                   );

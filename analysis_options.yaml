@@ -36,6 +36,8 @@ linter:
     always_use_package_imports: true
     implementation_imports: true
 
+    curly_braces_in_flow_control_structures: false
+
     # Naming conventions
     camel_case_types: true
     camel_case_extensions: true
