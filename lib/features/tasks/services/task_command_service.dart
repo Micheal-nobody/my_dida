@@ -20,102 +20,10 @@ import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
-//TODO: 该剧该注解内容，优化 TaskCommandService 中的内容，因为当前实现中未考虑 genOrder
-// mixin Temp{
-// Future<void> moveTopLevelTask({
-//   required int taskId,
-//   required int checklistId,
-//   required int? targetColumnId,
-//   required int targetIndex,
-//   required ChecklistSortMode sortMode,
-// }) async {
-//   if (sortMode != ChecklistSortMode.custom) {
-//     throw StateError('计算排序下不能拖动任务');
-//   }
-//   await isar.writeTxn(() async {
-//     final task = await isar.tasks.get(taskId);
-//     if (task == null || task.deletedAt != null) throw StateError('任务不存在');
-//     if (task.parentTaskId != null) throw StateError('子任务不能独立跨列移动');
-//     if (task.checklistId != checklistId) throw StateError('不能通过拖动跨清单移动');
-//
-//     // 获取该列下的所有任务
-//     final targetColumnTasks = await _topLevelContainer(
-//       task.checklistId!,
-//       targetColumnId,
-//     );
-//     await _place(task, targetColumnTasks, targetIndex, columnId: targetColumnId);
-//   });
-// }
-
-// Future<void> reorderChild({
-//   required int taskId,
-//   required int parentTaskId,
-//   required int targetIndex,
-//   required ChecklistSortMode sortMode,
-// }) async {
-//   if (sortMode != ChecklistSortMode.custom) {
-//     throw StateError('计算排序下不能拖动任务');
-//   }
-//   await isar.writeTxn(() async {
-//     final task = await isar.tasks.get(taskId);
-//     if (task == null || task.parentTaskId != parentTaskId) {
-//       throw StateError('子任务只能在同一父任务内排序');
-//     }
-//     final siblings = await isar.tasks
-//         .where()
-//         .parentTaskIdEqualTo(parentTaskId)
-//         .sortBySortOrder()
-//         .findAll();
-//     await _place(task, siblings, targetIndex, columnId: null);
-//   });
-// }
-//
-//   int? genOrder(int index, List<Task> items) {
-//     final previous = index == 0 ? null : items[index - 1].sortOrder;
-//     final next = index == items.length ? null : items[index].sortOrder;
-//
-//     if (previous == null && next == null) {
-//       return 0;
-//     } else if (previous == null && next! > -0x7fffffffffffffff + orderGap) {
-//       return next - orderGap;
-//     } else if (next == null && previous! < 0x7fffffffffffffff - orderGap) {
-//       return previous + orderGap;
-//     } else if (next! - previous! > 1) {
-//       return previous + ((next - previous) ~/ 2);
-//     }
-//     return null;
-//   }
-//
-//   Future<void> _place(
-//       Task task,
-//       List<Task> columnTasks,
-//       int targetIndex, {
-//         required int? columnId,
-//       }) async {
-//     columnTasks.removeWhere((item) => item.id == task.id);
-//
-//     final index = targetIndex.clamp(0, columnTasks.length);
-//     final int? order = genOrder(index, columnTasks);
-//
-//     // 如果 order 不存在，则更新 column 下所有的任务的 order
-//     if (order == null) {
-//       columnTasks.insert(index, task);
-//       for (var i = 0; i < columnTasks.length; i++) {
-//         columnTasks[i].sortOrder = i * orderGap;
-//       }
-//       task.columnId = columnId;
-//       await isar.tasks.putAll(columnTasks);
-//     } else {
-//       task
-//         ..columnId = columnId
-//         ..sortOrder = order;
-//       await isar.tasks.put(task);
-//     }
-//   }
-// }
-
 mixin TaskCheckListMixin {
   late final TaskRepository taskRepository;
+
+  final _isar = getIt<Isar>();
 
   static const int orderGap = 65536;
   List<Task>? _lastTreeMove;
@@ -123,37 +31,52 @@ mixin TaskCheckListMixin {
   Future<void> updateChecklist({
     required Task rootTask,
     required int targetChecklistId,
+    int targetIndex = 0,
     int? targetColumnId,
   }) async {
     List<Task>? snapshot;
-    await getIt<Isar>().writeTxn(() async {
+    await _isar.writeTxn(() async {
       if (targetColumnId != null) {
-        //TODO: 直接使用 getIt 是否有一些……
-        final column = await getIt<Isar>().checklistColumns.get(targetColumnId);
+        //TODO: 直接使用 isar 是否有一些……
+        final column = await _isar.checklistColumns.get(targetColumnId);
         if (column == null || column.checklistId != targetChecklistId) {
           throw StateError('目标列不属于目标清单');
         }
       }
 
-      // 获取所有 task 并存储为快照
+      // 获取所有 task 及其子任务并存储为快照
       final tree = <Task>[];
       await selectTaskWithSubTasks(rootTask, tree);
-      snapshot = tree.map((task) => task.copyWith()).toList();
 
-      // 修改所有 task 为新值
-      final target = await _topLevelContainer(
+      // 修改所有 task 和 subTasks 的 checklist+column
+      final targetColumnTasks = await _topLevelTasks(
         targetChecklistId,
         targetColumnId,
       );
-      final nextOrder = target.isEmpty ? 0 : target.last.sortOrder + orderGap;
-      rootTask.sortOrder = nextOrder;
+
+      snapshot = [
+        ...tree,
+        ...targetColumnTasks,
+      ].map((task) => task.copyWith()).toList();
+
+      // 修改目标 Column 中的 tasks 与 rootTask 的 sortOrder
+      final isColumnChanged = _setDestSortOrder(
+        task: rootTask,
+        columnTasks: targetColumnTasks,
+        targetIndex: targetIndex,
+        columnId: targetColumnId,
+      );
+
+      // 修改 rootTask 及其子任务的 checklist + column
       for (final task in tree) {
         task
           ..checklistId = targetChecklistId
           ..columnId = targetColumnId ?? task.columnId;
       }
 
-      await taskRepository.insertAll(tree);
+      await taskRepository.insertAll(
+        isColumnChanged ? [...tree, ...targetColumnTasks] : tree,
+      );
     });
     _lastTreeMove = snapshot;
   }
@@ -179,21 +102,58 @@ mixin TaskCheckListMixin {
     }
   }
 
-  Future<List<Task>> _topLevelContainer(int checklistId, int? columnId) async {
-    // 该清单 && 没有父任务 && 未被删除 的所有任务
-    final all = await taskRepository.collection
+  // 为 ”task 切换到 CheckList+Column 时同步修改所有任务的 sortOrder“
+  bool _setDestSortOrder({
+    required Task task,
+    required int? columnId,
+    required int targetIndex,
+    required List<Task> columnTasks,
+  }) {
+    final index = targetIndex.clamp(0, columnTasks.length);
+    final int? order = genOrder(index, columnTasks);
+
+    // 如果 order 存在，则只修改 task 的属性，否则修改 column 下所有的任务的 order
+    if (order != null) {
+      task.sortOrder = order;
+      return false;
+    } else {
+      task.sortOrder = 0;
+      for (var i = 0; i < columnTasks.length; i++) {
+        columnTasks[i].sortOrder = (i + 1) * orderGap;
+      }
+      return true;
+    }
+  }
+
+  int? genOrder(int index, List<Task> items) {
+    final previous = index == 0 ? null : items[index - 1].sortOrder;
+    final next = index == items.length ? null : items[index].sortOrder;
+
+    if (previous == null && next == null) {
+      return 0;
+    } else if (previous == null && next! > -0x7fffffffffffffff + orderGap) {
+      return next - orderGap;
+    } else if (next == null && previous! < 0x7fffffffffffffff - orderGap) {
+      return previous + orderGap;
+    } else if (next! - previous! > 1) {
+      return previous + ((next - previous) ~/ 2);
+    }
+    return null;
+  }
+
+  Future<List<Task>> _topLevelTasks(int checklistId, int? columnId) async {
+    // 该清单目标列 && 没有父任务 && 未被删除 的所有任务
+    return taskRepository.collection
         .where()
         .filter()
         .checklistIdEqualTo(checklistId)
+        .and()
+        .columnIdEqualTo(columnId)
         .and()
         .parentTaskIdIsNull()
         .and()
         .deletedAtIsNull()
         .findAll();
-
-    // 提取目标列的所有任务
-    return all.where((task) => task.columnId == columnId).toList()
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   }
 }
 
