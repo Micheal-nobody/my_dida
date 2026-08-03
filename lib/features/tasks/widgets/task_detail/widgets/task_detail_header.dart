@@ -72,7 +72,6 @@ class TaskDetailHeader extends StatelessWidget {
                 },
               ),
               const Spacer(),
-
               TaskPrioritySelector(
                 value: updatedTask.priority,
                 onChanged: (priority) =>
@@ -96,7 +95,6 @@ class TaskDetailHeader extends StatelessWidget {
                       await taskCommands.togglePin(updatedTask);
                       break;
                     case 'delete':
-                      onDelete?.call();
                       await taskProvider.deleteTask(updatedTask);
                       if (context.mounted) {
                         Navigator.of(context).pop();

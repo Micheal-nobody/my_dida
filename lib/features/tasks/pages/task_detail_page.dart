@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/ui/app_message_service.dart';
+import 'package:my_dida/core/utils/debounce_utils.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -19,9 +18,9 @@ import 'package:provider/provider.dart';
 
 // 任务详情 BottomSheet（由 TaskCard 的 onTap 触发）
 class TaskDetailPage extends StatefulWidget {
-  const TaskDetailPage(
-    this.taskId, {
+  const TaskDetailPage({
     super.key,
+    required this.taskId,
     this.scrollController,
   });
 
@@ -51,7 +50,6 @@ class TaskDetailPage extends StatefulWidget {
         // snap 开启后，snapSizes 设置可切换状态
         snapSizes: const [0.6, 1.0],
         builder: (context, scrollController) {
-          final bottomInset = MediaQuery.of(context).viewInsets.bottom;
           return Material(
             color: Theme.of(context).colorScheme.surfaceContainerLowest,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
@@ -59,12 +57,14 @@ class TaskDetailPage extends StatefulWidget {
             child: AnimatedPadding(
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOut,
-              padding: EdgeInsets.only(bottom: bottomInset),
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
               child: MediaQuery.removeViewInsets(
                 removeBottom: true,
                 context: context,
                 child: TaskDetailPage(
-                  task.id,
+                  taskId: task.id,
                   scrollController: scrollController,
                 ),
               ),
@@ -77,71 +77,36 @@ class TaskDetailPage extends StatefulWidget {
 }
 
 class _TaskDetailPageState extends State<TaskDetailPage> {
-  late TaskProvider _taskProvider;
+  late TaskProvider taskProvider;
   late TaskCommandService taskCommands;
-  Task? _task;
-  StreamSubscription<Task?>? _taskSub;
-  Timer? _descriptionDebounce;
-  String _lastSavedDescription = '';
-  bool _hasResolvedTask = false;
-  bool _didShowMissingTaskMessage = false;
-  bool _isDeletingActively = false;
+  Task? task;
+  bool _isLoadingTask = true;
 
   @override
   void initState() {
     super.initState();
-    _taskProvider = Provider.of<TaskProvider>(context, listen: false);
-     taskCommands = Provider.of<TaskCommandService>(context,listen: false);
-    _taskSub = _taskProvider.watchTaskById(widget.taskId).listen((t) {
-      if (!mounted) return;
-      setState(() {
-        _task = t;
-        _lastSavedDescription = t?.description ?? '';
-        _hasResolvedTask = true;
-        if (t != null) {
-          _didShowMissingTaskMessage = false;
-        }
-      });
+    taskProvider = Provider.of<TaskProvider>(context, listen: false);
+    taskCommands = Provider.of<TaskCommandService>(context, listen: false);
+    unawaited(_loadTask());
+  }
 
-      if (t == null && !_didShowMissingTaskMessage && !_isDeletingActively) {
-        _didShowMissingTaskMessage = true;
-        getIt<AppMessageService>().showWarning('任务不存在或已删除');
-      }
+  Future<void> _loadTask() async {
+    final loadedTask = await taskProvider.getById(widget.taskId);
+    if (!mounted) return;
+    setState(() {
+      task = loadedTask;
+      _isLoadingTask = false;
     });
   }
 
-  @override
-  void dispose() {
-    _descriptionDebounce?.cancel();
-    _taskSub?.cancel();
-    super.dispose();
-  }
-
-  void _scheduleDescriptionUpdate(Task task, String value) {
-    _descriptionDebounce?.cancel();
-    _descriptionDebounce = Timer(
-      const Duration(milliseconds: 400),
-      () => _persistDescription(task, value),
-    );
-  }
-
-  Future<void> _persistDescription(Task task, String value) async {
-    final normalizedValue = value.trim();
-    if (normalizedValue == _lastSavedDescription) {
-      return;
-    }
-
-    await taskCommands.updateDescription(task, normalizedValue);
-    _lastSavedDescription = normalizedValue;
-  }
-
-  void _navigateToSubTask(int subTaskId) {
-    context.push('/tasks/$subTaskId');
-  }
+  late final _persistDescription = debounce<String>(500, (
+    newDescription,
+  ) async {
+    await taskCommands.updateDescription(task!, newDescription.trim());
+  });
 
   @override
   Widget build(BuildContext context) {
-    final task = _task;
     final sortedCheckpointEntries =
         (task?.checkpoints.asMap().entries.toList() ??
               <MapEntry<int, CheckPoint>>[])
@@ -152,198 +117,195 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
             return a.value.isDone ? 1 : -1;
           });
 
-    final body = task == null
-        ? SizedBox(
-            height: 300,
-            child: Center(
-              child: _hasResolvedTask
-                  ? const Text('任务不存在或已删除')
-                  : const CircularProgressIndicator(),
-            ),
-          )
-        : Column(
-            children: [
-              // 上区域 (Top region) - 不支持滑动
-              TaskDetailHeader(
-                task: task,
-                onDelete: () {
-                  setState(() {
-                    _isDeletingActively = true;
-                  });
-                  unawaited(_taskSub?.cancel());
-                },
-              ),
+    // final body =;
+    final RenderObjectWidget body;
 
-              // 中区域 (Middle region) - 支持上下滑动
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: widget.scrollController,
-                  child: Column(
+    if (_isLoadingTask) {
+      body = const SizedBox(
+        height: 300,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (task == null) {
+      body = const SizedBox(
+        height: 300,
+        child: Center(child: Text('任务不存在或已删除')),
+      );
+    } else {
+      body = Column(
+        children: [
+          // 上区域 (Top region) - 不支持滑动
+          TaskDetailHeader(task: task!),
+
+          // 中区域 (Middle region) - 支持上下滑动
+          Expanded(
+            child: SingleChildScrollView(
+              controller: widget.scrollController,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+
+                  // 如果当前任务已关联主任务，则显示主任务标题（以及跳转按钮）
+                  if (task!.parentTaskId != null)
+                    FutureBuilder<Task?>(
+                      future: taskProvider.getTaskByParentId(
+                        task!.parentTaskId!,
+                      ),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasData && snapshot.data != null) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              children: [
+                                TextButton.icon(
+                                  label: Text('${snapshot.data!.name} >'),
+                                  onPressed: () {
+                                    context.push(
+                                      '/tasks/${task!.parentTaskId!}',
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+
+                  // 标题 (任务名)
+                  InlineEditableTextField(
+                    key: ValueKey('title_${task!.id}'),
+                    value: task!.name,
+                    onSubmit: (updated) async {
+                      await taskCommands.updateTitle(task!, updated);
+                    },
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // 描述（富文本）
+                  TaskDescriptionEditor(
+                    key: ValueKey('desc_${task!.id}'),
+                    taskId: task!.id,
+                    value: task!.description,
+                    onSubmit: (newDesc) async {
+                      await _persistDescription(newDesc);
+                    },
+                    onChanged: (newDesc) {
+                      _persistDescription(newDesc);
+                    },
+                  ),
+
+                  // CheckpointItems
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 12),
+                      if (task!.checkpoints.isEmpty) const SizedBox.shrink(),
 
-                      // 如果当前任务已关联主任务，则显示主任务标题（以及跳转按钮）
-                      if (task.parentTaskId != null)
-                        FutureBuilder<Task?>(
-                          future: _taskProvider.getTaskByParentId(task.parentTaskId!),
-                          builder: (context, snapshot) {
-                            if (snapshot.hasData && snapshot.data != null) {
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Row(
-                                  children: [
-                                    TextButton.icon(
-                                      label: Text('${snapshot.data!.name} >'),
-                                      onPressed: () {
-                                        _navigateToSubTask(task.parentTaskId!);
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }
-                            return const SizedBox.shrink();
+                      for (final entry in sortedCheckpointEntries)
+                        CheckpointItemWidget(
+                          key: ValueKey(
+                            'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
+                          ),
+                          task: task!,
+                          index: entry.key,
+                          checkpoint: entry.value,
+                          onToggle: (isDone) async {
+                            await taskCommands.toggleCheckpoint(
+                              task!,
+                              entry.key,
+                              isDone,
+                            );
+                          },
+                          onRename: (newName) async {
+                            await taskCommands.renameCheckpoint(
+                              task!,
+                              entry.key,
+                              newName,
+                            );
+                          },
+                          onDelete: () async {
+                            await taskCommands.removeCheckpoint(
+                              task!,
+                              entry.key,
+                            );
+                          },
+                          onSubmitted: () async {
+                            await taskCommands.addCheckpoint(task!);
                           },
                         ),
-
-                      // 标题 (任务名)
-                      InlineEditableTextField(
-                        key: ValueKey('title_${task.id}'),
-                        value: task.name,
-                        onSubmit: (updated) async {
-                          await taskCommands.updateTitle(task, updated);
-                        },
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // 描述（富文本）
-                      TaskDescriptionEditor(
-                        key: ValueKey('desc_${task.id}'),
-                        taskId: task.id,
-                        value: task.description,
-                        onSubmit: (newDesc) async {
-                          _descriptionDebounce?.cancel();
-                          await _persistDescription(task, newDesc);
-                        },
-                        onChanged: (value) {
-                          _scheduleDescriptionUpdate(task, value);
-                        },
-                      ),
-
-                      // CheckpointItems
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (task.checkpoints.isEmpty) const SizedBox.shrink(),
-
-                          for (final entry in sortedCheckpointEntries)
-                            CheckpointItemWidget(
-                              key: ValueKey(
-                                'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
-                              ),
-                              task: task,
-                              index: entry.key,
-                              checkpoint: entry.value,
-                              onToggle: (isDone) async {
-                                await taskCommands.toggleCheckpoint(
-                                  task,
-                                  entry.key,
-                                  isDone,
-                                );
-                              },
-                              onRename: (newName) async {
-                                await taskCommands.renameCheckpoint(
-                                  task,
-                                  entry.key,
-                                  newName,
-                                );
-                              },
-                              onDelete: () async {
-                                await taskCommands.removeCheckpoint(
-                                  task,
-                                  entry.key,
-                                );
-                              },
-                              onSubmitted: () async {
-                                await taskCommands.addCheckpoint(task);
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // tags 显示区域（可包含多个 tag）
-                      if (task.tags.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: task.tags
-                                .map(
-                                  (tag) => ActionChip(
-                                    label: Text(
-                                      tag,
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    backgroundColor: Theme.of(context)
-                                        .colorScheme
-                                        .primary
-                                        .withValues(alpha: 0.1),
-                                    side: BorderSide.none,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    onPressed: () async {
-                                      if (context.mounted) {
-                                        final newTags =
-                                            await TagPickerDialog.show(
-                                              context,
-                                              initialTags: task.tags,
-                                              allTags: _taskProvider.globalTags,
-                                            );
-                                        if (newTags != null) {
-                                          await taskCommands.updateTags(
-                                            task,
-                                            newTags,
-                                          );
-                                        }
-                                      }
-                                    },
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-
-                      // 子任务
-                      SubTaskSection(taskId: task.id),
-                      const SizedBox(height: 20),
                     ],
                   ),
-                ),
-              ),
+                  const SizedBox(height: 10),
 
-              // 底部区域 (Bottom region) - 不支持滑动
-              TaskDetailBottomBar(task: task),
-            ],
-          );
+                  // tags 显示区域（可包含多个 tag）
+                  if (task!.tags.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: task!.tags
+                            .map(
+                              (tag) => ActionChip(
+                                label: Text(
+                                  tag,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary.withValues(alpha: 0.1),
+                                side: BorderSide.none,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                onPressed: () async {
+                                  if (context.mounted) {
+                                    final newTags = await TagPickerDialog.show(
+                                      context,
+                                      initialTags: task!.tags,
+                                      allTags: taskProvider.globalTags,
+                                    );
+                                    if (newTags != null) {
+                                      await taskCommands.updateTags(
+                                        task!,
+                                        newTags,
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+
+                  // 子任务
+                  SubTaskSection(taskId: task!.id),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+
+          // 底部区域 (Bottom region) - 不支持滑动
+          TaskDetailBottomBar(task: task!),
+        ],
+      );
+    }
 
     return Scaffold(body: SafeArea(child: body));
   }

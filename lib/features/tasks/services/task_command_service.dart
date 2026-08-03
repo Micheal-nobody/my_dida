@@ -45,8 +45,7 @@ mixin TaskCheckListMixin {
       }
 
       // 获取所有 task 及其子任务并存储为快照
-      final tree = <Task>[];
-      await selectTaskWithSubTasks(rootTask, tree);
+      final tree = await selectTaskWithSubTasks(rootTask);
 
       // 修改所有 task 和 subTasks 的 checklist+column
       final targetColumnTasks = await _topLevelTasks(
@@ -94,15 +93,22 @@ mixin TaskCheckListMixin {
   }
 
   //递归地找到修改涉及的所有子任务
-  Future<void> selectTaskWithSubTasks(Task task, List<Task> result) async {
-    result.add(task);
-    final children = await taskRepository.collection
-        .where()
-        .parentTaskIdEqualTo(task.id)
-        .findAll();
-    for (final child in children) {
-      await selectTaskWithSubTasks(child, result);
+  Future<List<Task>> selectTaskWithSubTasks(Task task) async {
+    Future<void> selectTaskAndSubTasks(Task task, List<Task> result) async {
+      result.add(task);
+      final children = await taskRepository.collection
+          .where()
+          .parentTaskIdEqualTo(task.id)
+          .findAll();
+      for (final child in children) {
+        await selectTaskAndSubTasks(child, result);
+      }
     }
+
+    final tree = <Task>[];
+    await selectTaskAndSubTasks(task, tree);
+
+    return tree;
   }
 
   // 为 ”task 切换到 CheckList+Column 时同步修改所有任务的 sortOrder“
@@ -317,7 +323,7 @@ class TaskCommandService with TaskCheckListMixin {
       TaskValidator.validateTaskDescription(newDesc);
       await _updateTaskHelper(
         task: task,
-        mutate: (draft) => draft.description = newDesc.trim(),
+        mutate: (draft) => draft.description = newDesc,
         description:
             '${UIStrings.modifiedTaskDescription}"${task.name}"${UIStrings.descriptionSuffix}',
         syncReminder: true,
@@ -505,6 +511,13 @@ class TaskCommandService with TaskCheckListMixin {
 
   Future<void> associateMainTask(Task subTask, Task mainTask) async {
     try {
+      final tasks = await selectTaskWithSubTasks(subTask);
+      for (final task in tasks) {
+        task
+          ..checklistId = mainTask.checklistId
+          ..columnId = mainTask.columnId;
+      }
+
       await taskRepository.update(subTask..parentTaskId = mainTask.id);
     } catch (e) {
       throw TaskException('Failed to associate main task: ${e.toString()}');

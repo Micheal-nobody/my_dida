@@ -123,6 +123,7 @@ class _HabitsPageState extends State<HabitsPage> {
         onPressed: () {
           AddHabitDialog.show(context);
         },
+        shape: const CircleBorder(),
         backgroundColor: Theme.of(context).colorScheme.primary,
         child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
       ),

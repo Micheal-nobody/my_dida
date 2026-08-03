@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    ndkVersion = "27.0.12077973"
+    ndkVersion = "30.0.15729638"
     namespace = "com.example.my_dida"
     compileSdk = flutter.compileSdkVersion
 

@@ -5,7 +5,9 @@ import 'package:my_dida/features/pomodoro/services/pomodoro_engine.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 abstract class EngineManager {
-  abstract final PomodoroEngine _engine;
+  EngineManager(PomodoroEngine engine) : _engine = engine;
+
+  final PomodoroEngine _engine;
 
   Future<void>? get initialization => _engine.initialization;
 

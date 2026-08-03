@@ -58,7 +58,7 @@ class TaskProvider with ChangeNotifier {
   List<ChecklistVO> _lastAllChecklists = const [];
   final ChangeNotifier _calendarChanges = ChangeNotifier();
 
-  late final List<String> globalTags;
+  List<String> globalTags = const [];
   late final StreamSubscription<List<List<String>>> _tagSubscription;
 
   ChecklistVO? currentChecklist;
@@ -105,6 +105,10 @@ class TaskProvider with ChangeNotifier {
       notifyListeners();
       unawaited(_saveViewPreference());
     }
+  }
+
+  Future<Task?> getById(int taskId) async {
+    return taskRepository.selectById(taskId);
   }
 
   Map<String, List<Task>> getGroupedCurrentTasks(
@@ -218,8 +222,6 @@ class TaskProvider with ChangeNotifier {
     unawaited(_loadViewPreference(newChecklist));
   }
 
-  Stream<Task?> watchTaskById(int id) => taskRepository.watchById(id);
-
   Stream<List<Task>> watchAllTasks() => taskRepository.watchAllTasks();
 
   @override
@@ -270,6 +272,7 @@ class TaskProvider with ChangeNotifier {
     searchInNotes: searchInNotes,
   );
 
+  //TODO: deleteTask 应该放到 task_command_service 中吗？
   Future<TaskMutationResult> deleteTask(Task task) async {
     try {
       if (currentChecklist != null && currentChecklist!.isTrash) {

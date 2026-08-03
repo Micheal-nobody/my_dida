@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
@@ -34,43 +35,45 @@ class DataTransferService {
   /// [filePath] 导出的文件目标绝对路径
   Future<void> exportData(String filePath) async {
     try {
-      // 1. 获取所有需要导出的实体数据
-      final checklists = await _isar.checklists.where().findAll();
-      final checklistFolders = await _isar.checklistFolders.where().findAll();
-      final checklistColumns = await _isar.checklistColumns.where().findAll();
-      final tasks = await _isar.tasks.where().findAll();
-      final habits = await _isar.habits.where().findAll();
-      final habitCheckInRecords = await _isar.habitCheckInRecords
-          .where()
-          .findAll();
-      final pomodoroRecords = await _isar.pomodoroRecords.where().findAll();
-      final pomodoros = await _isar.pomodoros.where().findAll();
-
-      // 2. 组装成 JSON Map
-      final backupData = {
-        'version': 1,
-        'exportedAt': DateTime.now().toIso8601String(),
-        'checklists': checklists.map((e) => e.toJson()).toList(),
-        'checklistFolders': checklistFolders.map((e) => e.toJson()).toList(),
-        'checklistColumns': checklistColumns.map((e) => e.toJson()).toList(),
-        'tasks': tasks.map((e) => e.toJson()).toList(),
-        'habits': habits.map((e) => e.toJson()).toList(),
-        'habitCheckInRecords': habitCheckInRecords
-            .map((e) => e.toJson())
-            .toList(),
-        'pomodoroRecords': pomodoroRecords.map((e) => e.toJson()).toList(),
-        'pomodoros': pomodoros.map((e) => e.toJson()).toList(),
-      };
-
-      // 3. 写入文件
       final file = File(filePath);
-      final jsonString = const JsonEncoder.withIndent('  ').convert(backupData);
-      await file.writeAsString(jsonString, flush: true);
+      await file.writeAsBytes(await createExportBytes(), flush: true);
       logger.i('数据成功导出至: $filePath');
     } catch (e, stack) {
       logger.e('数据导出失败', error: e, stackTrace: stack);
       rethrow;
     }
+  }
+
+  /// 生成可交给系统文件保存器的 JSON 备份字节。
+  Future<Uint8List> createExportBytes() async {
+    final checklists = await _isar.checklists.where().findAll();
+    final checklistFolders = await _isar.checklistFolders.where().findAll();
+    final checklistColumns = await _isar.checklistColumns.where().findAll();
+    final tasks = await _isar.tasks.where().findAll();
+    final habits = await _isar.habits.where().findAll();
+    final habitCheckInRecords = await _isar.habitCheckInRecords
+        .where()
+        .findAll();
+    final pomodoroRecords = await _isar.pomodoroRecords.where().findAll();
+    final pomodoros = await _isar.pomodoros.where().findAll();
+
+    final backupData = {
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'checklists': checklists.map((e) => e.toJson()).toList(),
+      'checklistFolders': checklistFolders.map((e) => e.toJson()).toList(),
+      'checklistColumns': checklistColumns.map((e) => e.toJson()).toList(),
+      'tasks': tasks.map((e) => e.toJson()).toList(),
+      'habits': habits.map((e) => e.toJson()).toList(),
+      'habitCheckInRecords': habitCheckInRecords
+          .map((e) => e.toJson())
+          .toList(),
+      'pomodoroRecords': pomodoroRecords.map((e) => e.toJson()).toList(),
+      'pomodoros': pomodoros.map((e) => e.toJson()).toList(),
+    };
+
+    final jsonString = const JsonEncoder.withIndent('  ').convert(backupData);
+    return Uint8List.fromList(utf8.encode(jsonString));
   }
 
   /// 导入数据

@@ -31,7 +31,7 @@ dependencies:
   flutter_markdown_plus: ^1.0.1 # Markdown 渲染（任务备注只读态，flutter_markdown 社区维护版）
   markdown_editor_plus: ^0.2.14 # 带 Markdown 工具栏的编辑器（任务备注编辑态）
   image_picker: ^1.2.3 # 相册/相机选取附件图片
-  file_picker: ^11.0.2 # 文件选择器（任意类型附件）
+  file_picker: ^12.0.0-beta.7 # 文件选择器（任意类型附件）
   freezed_annotation: ^3.1.0
   flutter_colorpicker: ^1.1.0
 

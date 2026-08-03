@@ -41,7 +41,7 @@ final GoRouter goRouter = GoRouter(
           );
         }
 
-        return MaterialPage(child: TaskDetailPage(taskId));
+        return MaterialPage(child: TaskDetailPage(taskId: taskId));
       },
     ),
     GoRoute(

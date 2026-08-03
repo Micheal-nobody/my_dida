@@ -56,14 +56,21 @@ void showExportDialog(BuildContext context) async {
                 icon: const Icon(Icons.folder_open),
                 onPressed: () async {
                   try {
+                    final bytes = await transferService.createExportBytes();
                     final String? result = await FilePicker.saveFile(
                       dialogTitle: '选择备份文件保存位置',
                       fileName: 'dida_backup.json',
                       type: FileType.custom,
                       allowedExtensions: ['json'],
+                      bytes: bytes,
                     );
                     if (result != null) {
-                      controller.text = result;
+                      if (dialogContext.mounted) {
+                        Navigator.pop(dialogContext);
+                      }
+                      scaffoldMessenger.showSnackBar(
+                        SnackBar(content: Text('数据已成功导出至：$result')),
+                      );
                     }
                   } on Object catch (_) {
                     final String? directoryPath =

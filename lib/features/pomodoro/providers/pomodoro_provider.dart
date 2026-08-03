@@ -19,14 +19,15 @@ class PomodoroProvider extends EngineManager with ChangeNotifier {
   PomodoroProvider({
     required PomodoroEngine engine,
     bool disposeEngineOnDispose = false,
-  }) : _engine = engine,
-       _disposeEngineOnDispose = disposeEngineOnDispose {
-    _subscription = _engine.stateChanges.listen((_) {
+  }) : _providerEngine = engine,
+       _disposeEngineOnDispose = disposeEngineOnDispose,
+       super(engine) {
+    _subscription = engine.stateChanges.listen((_) {
       notifyListeners();
     });
   }
 
-  final PomodoroEngine _engine;
+  final PomodoroEngine _providerEngine;
   final bool _disposeEngineOnDispose;
   late final StreamSubscription<void> _subscription;
   bool _isDisposed = false;
@@ -63,7 +64,7 @@ class PomodoroProvider extends EngineManager with ChangeNotifier {
     _isDisposed = true;
     _subscription.cancel();
     if (_disposeEngineOnDispose) {
-      _engine.dispose();
+      _providerEngine.dispose();
     }
     super.dispose();
   }
