@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
@@ -11,11 +10,13 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_column_group.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_preference.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/providers/mixin/task_lifecycle_minix.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/task_lifecycle_manager.dart';
@@ -24,7 +25,7 @@ import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
 export 'package:my_dida/features/tasks/models/task_view_state.dart'
     show TaskGroupBy, TaskSortBy, TaskViewMode;
 
-class TaskProvider with ChangeNotifier {
+class TaskProvider with ChangeNotifier, TaskLifecycleMinix {
   TaskProvider({
     required TaskRepository taskRepository,
     required TaskLifecycleManager taskLifecycleManager,
@@ -61,25 +62,17 @@ class TaskProvider with ChangeNotifier {
   StreamSubscription<List<Task>>? _calendarTasksSubscription;
   final ChangeNotifier _calendarChanges = ChangeNotifier();
   List<String>? _cachedGlobalTags;
+  ChecklistVO? currentChecklist;
+  TaskViewState _viewState = TaskViewState();
+  int _viewRevision = 0;
 
   List<Task> get tasks => _tasks;
+
+  TaskViewState get viewState => _viewState;
 
   List<Task> get currentTasks => _currentTasks;
 
   Listenable get calendarChanges => _calendarChanges;
-
-  ChecklistVO? currentChecklist;
-
-  TaskViewState _viewState = TaskViewState();
-  int _viewRevision = 0;
-
-  TaskViewMode get viewMode => _viewState.viewMode;
-
-  TaskGroupBy get groupBy => _viewState.groupBy;
-
-  TaskSortBy get sortBy => _viewState.sortBy;
-
-  TaskVisibleRange get visibleRange => _viewState.visibleRange;
 
   bool get canDragCurrentTasks => currentChecklist?.isTrash != true;
 
@@ -117,10 +110,6 @@ class TaskProvider with ChangeNotifier {
     }
   }
 
-  Future<void> updatePriority(Task task, TaskPriority newPriority) async {
-    await _taskLifecycleManager.updatePriority(task, newPriority);
-  }
-
   Future<void> updateTags(Task task, List<String> newTags) async {
     await _taskLifecycleManager.updateTags(task, newTags);
     await _refreshGlobalTags();
@@ -135,20 +124,20 @@ class TaskProvider with ChangeNotifier {
     if (currentChecklist != null &&
         !currentChecklist!.isCompleted &&
         !currentChecklist!.isTrash) {
-      if (visibleRange == TaskVisibleRange.undone) {
+      if (_viewState.visibleRange == TaskVisibleRange.undone) {
         filtered = filtered.where((t) => !t.isDone).toList();
-      } else if (visibleRange == TaskVisibleRange.done) {
+      } else if (_viewState.visibleRange == TaskVisibleRange.done) {
         filtered = filtered.where((t) => t.isDone).toList();
       }
     }
 
     // 2. 按照 selected sortBy 进行排序
-    TaskFilter.sortTasks(filtered, sortBy);
+    TaskFilter.sortTasks(filtered, _viewState.sortBy);
 
     // 3. 根据 groupBy 进行分组
     final Map<String, List<Task>> grouped = TaskFilter.groupTasks(
       filtered,
-      groupBy,
+      _viewState.groupBy,
       allChecklists,
       allTags: _cachedGlobalTags ?? const [],
     );
@@ -192,21 +181,21 @@ class TaskProvider with ChangeNotifier {
   }
 
   List<Task> _filterVisible(List<Task> source) {
-    if (visibleRange == TaskVisibleRange.undone) {
+    if (_viewState.visibleRange == TaskVisibleRange.undone) {
       return source.where((task) => !task.isDone).toList();
     }
-    if (visibleRange == TaskVisibleRange.done) {
+    if (_viewState.visibleRange == TaskVisibleRange.done) {
       return source.where((task) => task.isDone).toList();
     }
     return List<Task>.from(source);
   }
 
   void _sortTasksForView(List<Task> tasks) {
-    if (sortBy == TaskSortBy.custom) {
+    if (_viewState.sortBy == TaskSortBy.custom) {
       tasks.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
       return;
     }
-    TaskFilter.sortTasks(tasks, sortBy);
+    TaskFilter.sortTasks(tasks, _viewState.sortBy);
   }
 
   Future<void> moveTopLevelTask(
@@ -373,39 +362,6 @@ class TaskProvider with ChangeNotifier {
     return task;
   }
 
-  Future<void> updateTaskIsDone(Task task, bool value) async {
-    await _taskLifecycleManager.updateTaskIsDone(task, value);
-  }
-
-  Future<void> updateTitle(Task task, String newTitle) async {
-    await _taskLifecycleManager.updateTitle(task, newTitle);
-  }
-
-  Future<void> updateDescription(Task task, String newDesc) async {
-    await _taskLifecycleManager.updateDescription(task, newDesc);
-  }
-
-  Future<void> toggleCheckpoint(Task task, int index, bool value) async {
-    await _taskLifecycleManager.toggleCheckpoint(task, index, value);
-  }
-
-  Future<void> renameCheckpoint(Task task, int index, String newName) async {
-    await _taskLifecycleManager.renameCheckpoint(task, index, newName);
-  }
-
-  Future<void> addCheckpoint(Task task) async {
-    await _taskLifecycleManager.addCheckpoint(task);
-  }
-
-  Future<void> removeCheckpoint(Task task, int index) async {
-    await _taskLifecycleManager.removeCheckpoint(task, index);
-  }
-
-  Future<int> createSubTask(
-    Task parent, {
-    String name = UIStrings.subTask,
-  }) async => _taskLifecycleManager.createSubTask(parent, name: name);
-
   Future<void> updateChecklist(
     Task task,
     int? newChecklistId, {
@@ -414,11 +370,6 @@ class TaskProvider with ChangeNotifier {
     if (newChecklistId == null) throw StateError('目标清单不能为空');
     await moveTreeToChecklist(task, newChecklistId, targetColumnId: columnId);
   }
-
-  Future<TaskMutationResult> applyTaskSchedule(
-    Task task,
-    TaskSchedule schedule,
-  ) => _taskLifecycleManager.applyTaskSchedule(task, schedule);
 
   Future<List<Task>> searchIncompleteTasks(String query) =>
       _taskRepository.searchIncomplete(query);
@@ -465,18 +416,6 @@ class TaskProvider with ChangeNotifier {
     return _taskLifecycleManager.emptyTrash();
   }
 
-  Future<void> associateMainTask(Task subTask, Task mainTask) async {
-    await _taskLifecycleManager.associateMainTask(subTask, mainTask);
-  }
-
-  Future<void> copyTask(Task originalTask) async {
-    await _taskLifecycleManager.copyTask(originalTask);
-  }
-
-  Future<void> togglePin(Task task) async {
-    await _taskLifecycleManager.togglePin(task);
-  }
-
   Future<void> _loadGlobalTags() async {
     _cachedGlobalTags = await getGlobalTags();
     notifyListeners();
@@ -516,10 +455,10 @@ class TaskProvider with ChangeNotifier {
     await _viewPreferenceRepository.save(
       TaskViewPreference(
         checklistId: checklist.id,
-        viewMode: viewMode,
-        groupBy: groupBy,
-        sortBy: sortBy,
-        visibleRange: visibleRange,
+        viewMode: _viewState.viewMode,
+        groupBy: _viewState.groupBy,
+        sortBy: _viewState.sortBy,
+        visibleRange: _viewState.visibleRange,
       )..id = existing?.id ?? Isar.autoIncrement,
     );
   }
@@ -534,7 +473,7 @@ class TaskProvider with ChangeNotifier {
     await _taskLifecycleManager.setPinned(task, targetPinned);
     if (targetPinned) return;
 
-    switch (groupBy) {
+    switch (_viewState.groupBy) {
       case TaskGroupBy.priority:
         await updatePriority(
           task,
@@ -619,17 +558,4 @@ class TaskProvider with ChangeNotifier {
   // ==================================================================
   // 刷新与重载辅助方法
   // ==================================================================
-}
-
-class TaskColumnGroup {
-  TaskColumnGroup({
-    required this.columnId,
-    required this.title,
-    this.isPinnedGroup = false,
-  });
-
-  final int? columnId;
-  final String title;
-  final bool isPinnedGroup;
-  final List<Task> tasks = [];
 }

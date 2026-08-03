@@ -155,7 +155,7 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Colors.orange),
+                    borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
                   ),
                 ),
                 onChanged: (val) {
@@ -177,11 +177,11 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                 children: [
                   if (showCreateOption)
                     ListTile(
-                      leading: const Icon(Icons.add, color: Colors.orange),
+                      leading: Icon(Icons.add, color: Theme.of(context).colorScheme.primary),
                       title: Text(
                         '创建新标签 "${_searchQuery.trim()}"',
-                        style: const TextStyle(
-                          color: Colors.orange,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -197,7 +197,7 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                       title: Text(tag),
                       trailing: Checkbox(
                         value: isSelected,
-                        activeColor: Colors.orange,
+                        activeColor: Theme.of(context).colorScheme.primary,
                         onChanged: (val) {
                           _toggleTag(tag);
                         },

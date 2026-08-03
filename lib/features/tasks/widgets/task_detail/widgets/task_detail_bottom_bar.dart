@@ -50,7 +50,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                     }
                   }
                 },
-                icon: const Icon(Icons.label_outline, color: Colors.orange),
+                icon: Icon(Icons.label_outline, color: Theme.of(context).colorScheme.primary),
                 tooltip: '添加/管理标签',
               ),
               const SizedBox(width: 8),
@@ -60,7 +60,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                 onPressed: () async {
                   await taskProvider.addCheckpoint(updatedTask);
                 },
-                icon: const Icon(Icons.checklist, color: Colors.orange),
+                icon: Icon(Icons.checklist, color: Theme.of(context).colorScheme.primary),
                 tooltip: '新建检查点',
               ),
               const SizedBox(width: 8),
@@ -73,9 +73,9 @@ class TaskDetailBottomBar extends StatelessWidget {
                     parentTask: updatedTask,
                   );
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.subdirectory_arrow_right,
-                  color: Colors.orange,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 tooltip: '新建子任务',
               ),

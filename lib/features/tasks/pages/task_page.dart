@@ -10,6 +10,7 @@ import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
 import 'package:my_dida/features/settings/widgets/view_changer_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_column_group.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/board_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
@@ -70,7 +71,7 @@ class _TaskPageState extends State<TaskPage> {
           ),
           IconButton(
             icon: Icon(
-              taskView.viewMode == TaskViewMode.list
+              taskView.viewState.viewMode == TaskViewMode.list
                   ? Icons.list
                   : Icons.dashboard,
             ),
@@ -181,7 +182,7 @@ class _TaskPageState extends State<TaskPage> {
             checklistProvider.currentColumns,
           );
 
-          final groups = taskProvider.groupBy == TaskGroupBy.none
+          final groups = taskProvider.viewState.groupBy == TaskGroupBy.none
               ? physicalGroups
               : groupedTasks.entries
                     .map(
@@ -191,7 +192,7 @@ class _TaskPageState extends State<TaskPage> {
                     )
                     .toList();
 
-          if (taskProvider.viewMode == TaskViewMode.board) {
+          if (taskProvider.viewState.viewMode == TaskViewMode.board) {
             return KanbanView(
               groups: groups,
               currentChecklist: currentChecklist,

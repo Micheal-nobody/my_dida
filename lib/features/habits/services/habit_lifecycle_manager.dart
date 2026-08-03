@@ -56,9 +56,10 @@ class HabitLifecycleManager {
       final double increment = value ?? 1.0;
 
       // 领域逻辑：修改实体字段后持久化
-      habit.currentCheckInCount += 1;
-      habit.totalCheckInCount += 1;
-      habit.currentValue += increment;
+      habit
+        ..currentCheckInCount += 1
+        ..totalCheckInCount += 1
+        ..currentValue += increment;
       await _habitRepository.updateHabit(habit);
 
       final record = HabitCheckInRecord(
@@ -92,9 +93,10 @@ class HabitLifecycleManager {
     try {
       final habits = await _habitRepository.getAllHabits();
       for (final Habit habit in habits) {
-        habit.currentCheckInCount = 0;
-        habit.currentValue = 0.0;
-        habit.isTodaySkipped = false;
+        habit
+          ..currentCheckInCount = 0
+          ..currentValue = 0.0
+          ..isTodaySkipped = false;
         await _habitRepository.updateHabit(habit);
       }
     } catch (e) {
@@ -144,12 +146,13 @@ class HabitLifecycleManager {
   Future<void> undoAllCheckIns(Habit habit) async {
     try {
       final int removedCount = habit.currentCheckInCount;
-      habit.currentCheckInCount = 0;
-      habit.totalCheckInCount = (habit.totalCheckInCount - removedCount).clamp(
-        0,
-        999999,
-      );
-      habit.currentValue = 0.0;
+      habit
+        ..currentCheckInCount = 0
+        ..totalCheckInCount = (habit.totalCheckInCount - removedCount).clamp(
+          0,
+          999999,
+        )
+        ..currentValue = 0.0;
       await _habitRepository.updateHabit(habit);
 
       // 删除今天所有的非Skip打卡记录
@@ -199,8 +202,7 @@ class HabitLifecycleManager {
   Future<void> reorderHabits(List<Habit> reorderedHabits) async {
     try {
       for (int i = 0; i < reorderedHabits.length; i++) {
-        final habit = reorderedHabits[i];
-        habit.sortOrder = i;
+        final habit = reorderedHabits[i]..sortOrder = i;
         await _habitRepository.updateHabit(habit);
       }
     } catch (e) {

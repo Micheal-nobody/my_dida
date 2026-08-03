@@ -11,24 +11,24 @@ import 'package:provider/provider.dart';
 class HabitCheckInDialog extends StatefulWidget {
   const HabitCheckInDialog({
     required this.habit,
-    this.accentColor = Colors.orange,
+    this.accentColor,
     super.key,
   });
 
   final Habit habit;
-  final Color accentColor;
+  final Color? accentColor;
 
   /// 显示习惯打卡对话框
   static Future<void> show({
     required BuildContext context,
     required Habit habit,
-    Color accentColor = Colors.orange,
+    Color? accentColor,
     VoidCallback? onUpdated,
   }) async {
     await showDialog(
       context: context,
       builder: (context) =>
-          HabitCheckInDialog(habit: habit, accentColor: accentColor),
+          HabitCheckInDialog(habit: habit, accentColor: Theme.of(context).colorScheme.primary),
     );
 
     onUpdated?.call();
@@ -84,12 +84,14 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
       final isCompleted = habitProvider.isTodayCompleted(habit);
       final progress = habitProvider.getTodayProgress(habit);
 
+      final accentColor = widget.accentColor ?? Theme.of(context).colorScheme.primary;
+
       return AlertDialog(
         title: Row(
           children: [
             Icon(
               IconConstants.getIconByName(habit.icon) ?? Icons.star,
-              color: isCompleted ? Colors.green : widget.accentColor,
+              color: isCompleted ? Colors.green : accentColor,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -118,7 +120,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                     value: progress,
                     backgroundColor: Colors.grey[300],
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      isCompleted ? Colors.green : widget.accentColor,
+                      isCompleted ? Colors.green : accentColor,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -196,7 +198,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                 style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
               const SizedBox(height: 16),
-              _buildSlideButton(habitProvider),
+              _buildSlideButton(accentColor,habitProvider),
             ] else ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -258,7 +260,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
     },
   );
 
-  Widget _buildSlideButton(HabitProvider habitProvider) => Container(
+  Widget _buildSlideButton(Color accentColor,HabitProvider habitProvider) => Container(
     height: 60,
     width: 250,
     decoration: BoxDecoration(
@@ -290,7 +292,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
               child: Container(
                 width: progressWidth,
                 decoration: BoxDecoration(
-                  color: widget.accentColor.withValues(alpha: 0.35),
+                  color: accentColor.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
@@ -333,7 +335,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: widget.accentColor,
+                  color: accentColor,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.arrow_forward, color: Colors.white),

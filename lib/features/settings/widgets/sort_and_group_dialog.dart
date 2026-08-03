@@ -84,14 +84,14 @@ class SortAndGroupDialog extends StatelessWidget {
     TaskGroupBy val,
     String label,
   ) {
-    final isSelected = provider.groupBy == val;
+    final isSelected = provider.viewState.groupBy == val;
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: Colors.orange.withValues(alpha: 0.2),
-      checkmarkColor: Colors.orange,
+      selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+      checkmarkColor: Theme.of(context).colorScheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? Colors.orange : Colors.black87,
+        color: isSelected ? Theme.of(context).colorScheme.primary : Colors.black87,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onSelected: (selected) {
@@ -108,14 +108,14 @@ class SortAndGroupDialog extends StatelessWidget {
     TaskSortBy val,
     String label,
   ) {
-    final isSelected = provider.sortBy == val;
+    final isSelected = provider.viewState.sortBy == val;
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: Colors.orange.withValues(alpha: 0.2),
-      checkmarkColor: Colors.orange,
+      selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+      checkmarkColor: Theme.of(context).colorScheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? Colors.orange : Colors.black87,
+        color: isSelected ? Theme.of(context).colorScheme.primary : Colors.black87,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onSelected: (selected) {

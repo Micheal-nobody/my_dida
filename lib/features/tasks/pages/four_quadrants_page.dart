@@ -406,7 +406,7 @@ class _FourQuadrantsSettingsSheetState
             title: const Text('隐藏已完成任务'),
             subtitle: const Text('开启后只显示未完成的待办'),
             value: _hideCompleted,
-            activeThumbColor: Colors.orange,
+            activeThumbColor: Theme.of(context).colorScheme.primary,
             onChanged: (val) {
               setState(() {
                 _hideCompleted = val;

@@ -20,7 +20,7 @@ class VisibleRangeDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context);
-    final currentRange = taskProvider.visibleRange;
+    final currentRange = taskProvider.viewState.visibleRange;
 
     return BaseBottomSheetLayout(
       title: '可见范围',
@@ -28,10 +28,16 @@ class VisibleRangeDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.select_all, color: Colors.orange),
+            leading: Icon(
+              Icons.select_all,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             title: const Text('全部显示'),
             trailing: currentRange == TaskVisibleRange.all
-                ? const Icon(Icons.check, color: Colors.orange)
+                ? Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
                 : null,
             onTap: () {
               taskProvider.setVisibleRange(TaskVisibleRange.all);
@@ -39,13 +45,16 @@ class VisibleRangeDialog extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.check_box_outline_blank,
-              color: Colors.orange,
+              color: Theme.of(context).colorScheme.primary,
             ),
             title: const Text('未完成'),
             trailing: currentRange == TaskVisibleRange.undone
-                ? const Icon(Icons.check, color: Colors.orange)
+                ? Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
                 : null,
             onTap: () {
               taskProvider.setVisibleRange(TaskVisibleRange.undone);
@@ -53,10 +62,16 @@ class VisibleRangeDialog extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.check_box, color: Colors.orange),
+            leading: Icon(
+              Icons.check_box,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             title: const Text('已完成'),
             trailing: currentRange == TaskVisibleRange.done
-                ? const Icon(Icons.check, color: Colors.orange)
+                ? Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
                 : null,
             onTap: () {
               taskProvider.setVisibleRange(TaskVisibleRange.done);

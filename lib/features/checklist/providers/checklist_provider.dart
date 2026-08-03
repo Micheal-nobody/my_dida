@@ -134,11 +134,6 @@ class ChecklistProvider extends ChangeNotifier {
     });
   }
 
-  //region 看起来不是很有用的convert
-  Checklist convertToEntity(ChecklistVO vo) => Checklist(name: vo.name)
-    ..id = vo.id
-    ..colorValue = vo.color.toARGB32();
-
   ChecklistVO convertToVO(Checklist entity) => ChecklistVO(
     id: entity.id,
     name: entity.name,
@@ -147,8 +142,6 @@ class ChecklistProvider extends ChangeNotifier {
     viewMode: entity.viewMode,
     sortMode: entity.sortMode,
   );
-
-  //endregion
 
   void updateCurChecklist(ChecklistVO checklist) {
     _currentCheckList = checklist;
@@ -167,13 +160,11 @@ class ChecklistProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Create a new belonging box
   Future<void> createChecklist(String name, Color color) async {
     await _checklistLifecycleManager.createChecklist(name, color.toARGB32());
     await loadAllChecklistes();
   }
 
-  // Update an existing belonging box
   Future<void> updateChecklist(ChecklistVO checklist) async {
     final entity = await _checkListRepository.selectById(checklist.id);
     if (entity == null) {
@@ -312,10 +303,9 @@ class ChecklistProvider extends ChangeNotifier {
     await loadAllChecklistes();
   }
 
-  // Delete a belonging box
   Future<void> deleteChecklist(ChecklistVO checkListVO) async {
     if (checkListVO.isToday || checkListVO.isInbox) {
-      return; // Don't delete special "today" box
+      return;
     }
 
     try {
@@ -325,12 +315,9 @@ class ChecklistProvider extends ChangeNotifier {
       );
       await loadAllChecklistes();
 
-      // If we deleted the current box, switch to "today"
       if (_currentCheckList == checkListVO) {
         updateCurChecklist(AppConstants.todayCheckList);
       }
-    } on Exception {
-      // Managed inside lifecycle manager
-    }
+    } on Exception {}
   }
 }

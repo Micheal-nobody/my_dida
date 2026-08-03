@@ -104,7 +104,7 @@ class _HabitsPageState extends State<HabitsPage> {
                   ),
                 );
                 if (confirmed == true) {
-                  habitProvider.skipToday(habits[index]);
+                  await habitProvider.skipToday(habits[index]);
                 }
               },
               onEdit: () {

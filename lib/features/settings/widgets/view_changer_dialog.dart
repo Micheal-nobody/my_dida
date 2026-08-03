@@ -18,7 +18,7 @@ class ViewChangerDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<TaskProvider>(context);
-    final currentMode = provider.viewMode;
+    final currentMode = provider.viewState.viewMode;
 
     return SafeArea(
       child: Column(
@@ -33,10 +33,16 @@ class ViewChangerDialog extends StatelessWidget {
           ),
           const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.list, color: Colors.orange),
+            leading: Icon(
+              Icons.list,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             title: const Text('列表视图'),
             trailing: currentMode == TaskViewMode.list
-                ? const Icon(Icons.check, color: Colors.orange)
+                ? Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
                 : null,
             onTap: () {
               provider.setViewMode(TaskViewMode.list);
@@ -45,10 +51,16 @@ class ViewChangerDialog extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.dashboard, color: Colors.orange),
+            leading: Icon(
+              Icons.dashboard,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             title: const Text('看板视图'),
             trailing: currentMode == TaskViewMode.board
-                ? const Icon(Icons.check, color: Colors.orange)
+                ? Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
                 : null,
             onTap: () {
               provider.setViewMode(TaskViewMode.board);

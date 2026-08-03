@@ -7,7 +7,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
     this.onReset,
     this.onConfirm,
     this.onCancel,
-    this.confirmButtonColor = Colors.orange,
+    this.confirmButtonColor,
     this.confirmText = '确定',
     this.cancelText = '取消',
     this.expandChild = false,
@@ -20,11 +20,13 @@ class BaseBottomSheetLayout extends StatelessWidget {
   final VoidCallback? onReset;
   final VoidCallback? onConfirm;
   final VoidCallback? onCancel;
-  final Color confirmButtonColor;
+  final Color? confirmButtonColor;
   final String confirmText;
   final String cancelText;
   final bool expandChild;
   final bool useFullWidthButtons;
+
+  Color getConfirmButtonColor(BuildContext context) => confirmButtonColor ?? Theme.of(context).colorScheme.primary;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +81,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: confirmButtonColor,
+                    backgroundColor: getConfirmButtonColor(context),
                     foregroundColor: Colors.white,
                   ),
                   onPressed: onConfirm,
@@ -106,7 +108,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
               ElevatedButton(
                 onPressed: onConfirm,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: confirmButtonColor,
+                  backgroundColor: getConfirmButtonColor(context),
                   foregroundColor: Colors.white,
                 ),
                 child: Text(confirmText, style: const TextStyle(fontSize: 16)),

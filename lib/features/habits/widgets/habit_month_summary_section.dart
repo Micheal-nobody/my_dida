@@ -52,7 +52,7 @@ class HabitMonthSummarySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Card(
-            color: Colors.orange.shade50,
+            color: Theme.of(context).colorScheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -67,10 +67,10 @@ class HabitMonthSummarySection extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         '$totalCheckIn 次',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.orange,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
@@ -84,10 +84,10 @@ class HabitMonthSummarySection extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         '$longestStreak 天',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.orange,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
@@ -122,13 +122,13 @@ class HabitMonthSummarySection extends StatelessWidget {
               ),
               _buildColorBox(Colors.grey.shade100),
               const SizedBox(width: 4),
-              _buildColorBox(Colors.orange.shade100),
+              _buildColorBox(Theme.of(context).colorScheme.primaryContainer),
               const SizedBox(width: 4),
-              _buildColorBox(Colors.orange.shade300),
+              _buildColorBox(Theme.of(context).colorScheme.secondaryContainer),
               const SizedBox(width: 4),
-              _buildColorBox(Colors.orange.shade500),
+              _buildColorBox(Theme.of(context).colorScheme.primary),
               const SizedBox(width: 4),
-              _buildColorBox(Colors.orange.shade800),
+              _buildColorBox(Theme.of(context).colorScheme.onPrimary),
               const Text(
                 '  多',
                 style: TextStyle(fontSize: 11, color: Colors.grey),

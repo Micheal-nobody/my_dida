@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
+import 'package:my_dida/features/habits/providers/mixin/habit_lifecycle_mixin.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_lifecycle_manager.dart';
@@ -14,24 +15,21 @@ enum HabitTimeSlotFilter { all, morning, afternoon, evening }
 
 enum HabitFrequencyFilter { all, daily, weekly }
 
-class HabitProvider with ChangeNotifier {
+class HabitProvider extends HabitLifecycleRouter with ChangeNotifier {
   HabitProvider({
     required HabitRepository habitRepository,
     required HabitCheckInRecordRepository recordRepository,
     required HabitLifecycleManager habitLifecycleManager,
-  }) : _habitRepository = habitRepository,
-       _recordRepository = recordRepository,
-       _habitLifecycleManager = habitLifecycleManager {
-    _subscription = _habitRepository.watchAll().listen((habits) {
+  }) : _recordRepository = recordRepository,
+       super(habitLifecycleManager) {
+    _subscription = habitRepository.watchAll().listen((habits) {
       _habits = habits;
       notifyListeners();
     });
   }
 
   List<Habit> _habits = [];
-  final HabitRepository _habitRepository;
   final HabitCheckInRecordRepository _recordRepository;
-  final HabitLifecycleManager _habitLifecycleManager;
   StreamSubscription<List<Habit>>? _subscription;
 
   // 过滤状态
@@ -47,18 +45,14 @@ class HabitProvider with ChangeNotifier {
   HabitFrequencyFilter get frequencyFilter => _frequencyFilter;
 
   // 获取所有进行中的习惯（未归档），并按 sortOrder 排序
-  List<Habit> get activeHabits {
-    final list = _habits.where((h) => !h.isArchived).toList()
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    return list;
-  }
+  List<Habit> get activeHabits =>
+      _habits.where((h) => !h.isArchived).toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
   // 获取所有已归档的习惯，按 sortOrder 排序
-  List<Habit> get archivedHabits {
-    final list = _habits.where((h) => h.isArchived).toList()
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    return list;
-  }
+  List<Habit> get archivedHabits =>
+      _habits.where((h) => h.isArchived).toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
   // 获取过滤后的未归档习惯列表
   List<Habit> get habits => activeHabits.where((habit) {
@@ -123,31 +117,6 @@ class HabitProvider with ChangeNotifier {
     super.dispose();
   }
 
-  // 添加习惯
-  Future<void> addHabit(Habit habit) async {
-    await _habitLifecycleManager.addHabit(habit);
-  }
-
-  // 更新习惯
-  Future<void> updateHabit(Habit habit) async {
-    await _habitLifecycleManager.updateHabit(habit);
-  }
-
-  // 删除习惯
-  Future<void> deleteHabit(int id) async {
-    await _habitLifecycleManager.deleteHabit(id);
-  }
-
-  // 打卡一次
-  Future<void> checkIn(Habit habit, {double? value}) async {
-    await _habitLifecycleManager.checkIn(habit, value: value);
-  }
-
-  // 跳过今天
-  Future<void> skipToday(Habit habit) async {
-    await _habitLifecycleManager.skipToday(habit);
-  }
-
   // 检查今日是否完成打卡
   bool isTodayCompleted(Habit habit) {
     if (habit.habitType == HabitType.yesNo) {
@@ -167,41 +136,5 @@ class HabitProvider with ChangeNotifier {
       if (target == 0.0) return 0.0;
       return habit.currentValue / target;
     }
-  }
-
-  // 重置今日打卡次数（每天开始时调用）
-  Future<void> resetTodayCheckInCounts() async {
-    await _habitLifecycleManager.resetTodayCheckInCounts();
-  }
-
-  // 监听习惯变化
-  Stream<List<Habit>> watchHabits() => _habitRepository.watchAll();
-
-  // 监听特定习惯变化
-  Stream<Habit?> watchHabitById(int id) => _habitRepository.watchById(id);
-
-  // 撤销一次打卡
-  Future<void> undoLastCheckIn(Habit habit) async {
-    await _habitLifecycleManager.undoLastCheckIn(habit);
-  }
-
-  // 撤销所有打卡
-  Future<void> undoAllCheckIns(Habit habit) async {
-    await _habitLifecycleManager.undoAllCheckIns(habit);
-  }
-
-  // 归档习惯
-  Future<void> archiveHabit(int id) async {
-    await _habitLifecycleManager.archiveHabit(id);
-  }
-
-  // 取消归档习惯
-  Future<void> unarchiveHabit(int id) async {
-    await _habitLifecycleManager.unarchiveHabit(id);
-  }
-
-  // 拖拽排序习惯
-  Future<void> reorderHabits(List<Habit> reorderedHabits) async {
-    await _habitLifecycleManager.reorderHabits(reorderedHabits);
   }
 }
