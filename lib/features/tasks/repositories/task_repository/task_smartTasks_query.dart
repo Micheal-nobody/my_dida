@@ -7,8 +7,10 @@ import 'package:my_dida/features/tasks/models/task_view_state.dart';
 mixin TaskSmartTasksQuery {
   IsarCollection<Task> get collection;
 
-  Future<int> getTasksCount1({TaskVisibleRange? range = TaskVisibleRange.undone, int? checklistId}) async {
-
+  Future<int> getTasksCount1({
+    TaskVisibleRange? range = TaskVisibleRange.undone,
+    int? checklistId,
+  }) async {
     final bool? isDone;
     switch (range!) {
       case TaskVisibleRange.undone:
@@ -22,10 +24,7 @@ mixin TaskSmartTasksQuery {
         break;
     }
 
-    return getTasksCount(
-      checklistId: checklistId,
-      isDone: isDone,
-    );
+    return getTasksCount(checklistId: checklistId, isDone: isDone);
   }
 
   Future<int> getTasksCount({

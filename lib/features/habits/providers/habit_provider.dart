@@ -12,9 +12,7 @@ enum HabitTimeSlotFilter { all, morning, afternoon, evening }
 enum HabitFrequencyFilter { all, daily, weekly }
 
 class HabitProvider with ChangeNotifier {
-  HabitProvider({
-    required HabitRepository habitRepository,
-  }) {
+  HabitProvider({required HabitRepository habitRepository}) {
     _subscription = habitRepository.watchAll().listen((habits) {
       _habits = habits;
       notifyListeners();

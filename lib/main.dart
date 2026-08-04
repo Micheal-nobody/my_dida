@@ -33,9 +33,7 @@ void main() => mainCommon(ProdConfig());
 List<SingleChildWidget> genHabitProvider() {
   return [
     ChangeNotifierProvider(create: (context) => getIt<HabitProvider>()),
-    Provider<HabitCommandService>.value(
-      value: getIt<HabitCommandService>(),
-    ),
+    Provider<HabitCommandService>.value(value: getIt<HabitCommandService>()),
   ];
 }
 
@@ -64,12 +62,9 @@ List<SingleChildWidget> genTaskProvider() {
         );
       },
     ),
-    Provider<TaskCommandService>.value(
-      value: getIt<TaskCommandService>(),
-    ),
+    Provider<TaskCommandService>.value(value: getIt<TaskCommandService>()),
   ];
 }
-
 
 void mainCommon(AppConfig config) async {
   // ensureInitialized() 方法的作用是确保 Flutter 运行时环境已经初始化完毕。
@@ -96,7 +91,6 @@ void mainCommon(AppConfig config) async {
         ...genTaskProvider(),
 
         ...genHabitProvider(),
-
 
         ChangeNotifierProxyProvider2<
           TaskProvider,

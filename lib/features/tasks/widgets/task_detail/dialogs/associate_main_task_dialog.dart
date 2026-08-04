@@ -76,7 +76,10 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
   Future<void> _confirmAssociation() async {
     if (_selectedTask == null) return;
 
-    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+    final taskCommands = Provider.of<TaskCommandService>(
+      context,
+      listen: false,
+    );
     await taskCommands.associateMainTask(widget.currentTask, _selectedTask!);
 
     if (mounted) {

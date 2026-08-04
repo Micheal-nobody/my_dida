@@ -26,7 +26,8 @@ class BaseBottomSheetLayout extends StatelessWidget {
   final bool expandChild;
   final bool useFullWidthButtons;
 
-  Color getConfirmButtonColor(BuildContext context) => confirmButtonColor ?? Theme.of(context).colorScheme.primary;
+  Color getConfirmButtonColor(BuildContext context) =>
+      confirmButtonColor ?? Theme.of(context).colorScheme.primary;
 
   @override
   Widget build(BuildContext context) {

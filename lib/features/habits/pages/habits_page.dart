@@ -23,19 +23,33 @@ class _HabitsPageState extends State<HabitsPage> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        title: const Text('习惯'),
+        title: Text(
+          '习惯',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontSize: 20,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.bar_chart),
+            icon: Icon(
+              Icons.bar_chart,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             onPressed: () => context.push('/habits/summary'),
           ),
           IconButton(
-            icon: const Icon(Icons.settings),
+            icon: Icon(
+              Icons.settings,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             onPressed: () => context.push('/habits/manage'),
           ),
           IconButton(
-            icon: const Icon(Icons.filter_alt),
+            icon: Icon(
+              Icons.filter_alt,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             onPressed: () => HabitVisibleRangeDialog.show(context),
           ),
         ],
@@ -45,8 +59,10 @@ class _HabitsPageState extends State<HabitsPage> {
         builder: (context, habitProvider, child) {
           final habits = habitProvider.habits;
 
-          final habitCommands = Provider.of<HabitCommandService>(context,listen: false);
-
+          final habitCommands = Provider.of<HabitCommandService>(
+            context,
+            listen: false,
+          );
 
           if (habits.isEmpty) {
             return Center(

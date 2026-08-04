@@ -15,7 +15,10 @@ class SubTaskSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
-    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+    final taskCommands = Provider.of<TaskCommandService>(
+      context,
+      listen: false,
+    );
 
     return Container(
       decoration: BoxDecoration(

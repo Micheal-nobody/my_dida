@@ -41,8 +41,10 @@ class _HabitManagePageState extends State<HabitManagePage> {
         builder: (context, habitProvider, child) {
           final habits = habitProvider.activeHabits;
 
-          final habitCommands = Provider.of<HabitCommandService>(context,listen: false);
-
+          final habitCommands = Provider.of<HabitCommandService>(
+            context,
+            listen: false,
+          );
 
           if (habits.isEmpty) {
             return Center(

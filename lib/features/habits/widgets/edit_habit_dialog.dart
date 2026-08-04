@@ -3,7 +3,6 @@ import 'package:my_dida/core/constants/icon_constants.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/core/validators/form_validators.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
-import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/shared/widgets/base_form_dialog.dart';
@@ -233,7 +232,10 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
 
   @override
   Future<void> onConfirm() async {
-    final habitCommands = Provider.of<HabitCommandService>(context,listen: false);
+    final habitCommands = Provider.of<HabitCommandService>(
+      context,
+      listen: false,
+    );
     final now = DateTime.now();
 
     // Create updated habit with same id

@@ -43,10 +43,7 @@ class DateTimeSelector extends StatelessWidget {
           if (icon != null)
             Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(width: 15),
-                icon!,
-              ],
+              children: [const SizedBox(width: 15), icon!],
             )
           else
             const SizedBox.shrink(),

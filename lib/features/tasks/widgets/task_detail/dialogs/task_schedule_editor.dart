@@ -26,7 +26,6 @@ class TaskScheduleEditResult {
 
 /// 在任务排期模型与通用日期时间选择器之间转换数据。
 class TaskScheduleEditor {
-
   static Future<TaskScheduleEditResult?> show(
     BuildContext context, {
     Task? task,

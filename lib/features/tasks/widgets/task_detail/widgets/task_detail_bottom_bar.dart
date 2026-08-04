@@ -14,7 +14,10 @@ class TaskDetailBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = context.read<TaskProvider>();
-    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+    final taskCommands = Provider.of<TaskCommandService>(
+      context,
+      listen: false,
+    );
 
     return Consumer<TaskProvider>(
       builder: (context, provider, child) {
@@ -52,7 +55,10 @@ class TaskDetailBottomBar extends StatelessWidget {
                     }
                   }
                 },
-                icon: Icon(Icons.label_outline, color: Theme.of(context).colorScheme.primary),
+                icon: Icon(
+                  Icons.label_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 tooltip: '添加/管理标签',
               ),
               const SizedBox(width: 8),
@@ -62,7 +68,10 @@ class TaskDetailBottomBar extends StatelessWidget {
                 onPressed: () async {
                   await taskCommands.addCheckpoint(updatedTask);
                 },
-                icon: Icon(Icons.checklist, color: Theme.of(context).colorScheme.primary),
+                icon: Icon(
+                  Icons.checklist,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 tooltip: '新建检查点',
               ),
               const SizedBox(width: 8),

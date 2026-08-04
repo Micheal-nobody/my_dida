@@ -59,14 +59,30 @@ class _TaskPageState extends State<TaskPage> {
       endDrawerEnableOpenDragGesture: false,
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.primary,
-        leading: IconButton(
-          icon: const Icon(Icons.menu),
-          onPressed: () => shellScaffoldKey.currentState?.openDrawer(),
+        title: Row(
+          children: [
+            IconButton(
+              icon: Icon(
+                Icons.menu,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+              onPressed: () => shellScaffoldKey.currentState?.openDrawer(),
+            ),
+            Text(
+              currentChecklist.name,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 20,
+              ),
+            ),
+          ],
         ),
-        title: Text(currentChecklist.name),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: Icon(
+              Icons.search,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             onPressed: () => context.push('/search'),
           ),
           IconButton(
@@ -74,10 +90,15 @@ class _TaskPageState extends State<TaskPage> {
               taskView.viewState.viewMode == TaskViewMode.list
                   ? Icons.list
                   : Icons.dashboard,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
             onPressed: () => ViewChangerDialog.show(context),
           ),
           PopupMenuButton<String>(
+            icon: Icon(
+              Icons.more_vert,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             onSelected: (value) async {
               if (value == 'sort_group') {
                 SortAndGroupDialog.show(context);
@@ -175,7 +196,9 @@ class _TaskPageState extends State<TaskPage> {
         builder: (context, taskProvider, habitProvider, _, _) {
           final isTodayTasks =
               currentChecklist.id == AppConstants.todayCheckList.id;
-          final groupedTasks = taskProvider.getGroupedCurrentTasks(allChecklists,);
+          final groupedTasks = taskProvider.getGroupedCurrentTasks(
+            allChecklists,
+          );
           final physicalGroups = taskProvider.getPhysicalTaskGroups(
             checklistProvider.currentColumns,
           );

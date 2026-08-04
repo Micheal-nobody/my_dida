@@ -155,7 +155,9 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
                 onChanged: (val) {
@@ -177,7 +179,10 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                 children: [
                   if (showCreateOption)
                     ListTile(
-                      leading: Icon(Icons.add, color: Theme.of(context).colorScheme.primary),
+                      leading: Icon(
+                        Icons.add,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       title: Text(
                         '创建新标签 "${_searchQuery.trim()}"',
                         style: TextStyle(

@@ -88,10 +88,14 @@ class SortAndGroupDialog extends StatelessWidget {
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+      selectedColor: Theme.of(
+        context,
+      ).colorScheme.primary.withValues(alpha: 0.2),
       checkmarkColor: Theme.of(context).colorScheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? Theme.of(context).colorScheme.primary : Colors.black87,
+        color: isSelected
+            ? Theme.of(context).colorScheme.primary
+            : Colors.black87,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onSelected: (selected) {
@@ -112,10 +116,14 @@ class SortAndGroupDialog extends StatelessWidget {
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+      selectedColor: Theme.of(
+        context,
+      ).colorScheme.primary.withValues(alpha: 0.2),
       checkmarkColor: Theme.of(context).colorScheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? Theme.of(context).colorScheme.primary : Colors.black87,
+        color: isSelected
+            ? Theme.of(context).colorScheme.primary
+            : Colors.black87,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onSelected: (selected) {

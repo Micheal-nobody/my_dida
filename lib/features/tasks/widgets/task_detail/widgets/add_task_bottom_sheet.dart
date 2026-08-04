@@ -372,7 +372,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                               size: 18,
                               color: isScheduled
                                   ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context,).colorScheme.onSurfaceVariant,
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                             ),
                             onChanged: (newValue) {
                               setState(() {

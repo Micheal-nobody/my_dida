@@ -24,7 +24,7 @@ class PomodoroPage extends StatelessWidget {
           '番茄专注',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
+            fontSize: 20,
           ),
         ),
         elevation: 0,

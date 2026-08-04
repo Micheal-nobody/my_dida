@@ -10,11 +10,7 @@ import 'package:provider/provider.dart';
 /// 封装了习惯打卡的完整逻辑，包含滑动动画、进度显示和撤销操作。
 /// 通过 [accentColor] 参数控制主题色。
 class HabitCheckInDialog extends StatefulWidget {
-  const HabitCheckInDialog({
-    required this.habit,
-    this.accentColor,
-    super.key,
-  });
+  const HabitCheckInDialog({required this.habit, this.accentColor, super.key});
 
   final Habit habit;
   final Color? accentColor;
@@ -28,8 +24,10 @@ class HabitCheckInDialog extends StatefulWidget {
   }) async {
     await showDialog(
       context: context,
-      builder: (context) =>
-          HabitCheckInDialog(habit: habit, accentColor: Theme.of(context).colorScheme.primary),
+      builder: (context) => HabitCheckInDialog(
+        habit: habit,
+        accentColor: Theme.of(context).colorScheme.primary,
+      ),
     );
 
     onUpdated?.call();
@@ -79,13 +77,16 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   }
 
   @override
-  Widget build(BuildContext context) => Consumer2<HabitProvider,HabitCommandService>(
-    builder: (context, habitProvider,habitCommands, child) {
+  Widget build(
+    BuildContext context,
+  ) => Consumer2<HabitProvider, HabitCommandService>(
+    builder: (context, habitProvider, habitCommands, child) {
       final habit = widget.habit;
       final isCompleted = habitProvider.isTodayCompleted(habit);
       final progress = habitProvider.getTodayProgress(habit);
 
-      final accentColor = widget.accentColor ?? Theme.of(context).colorScheme.primary;
+      final accentColor =
+          widget.accentColor ?? Theme.of(context).colorScheme.primary;
 
       return AlertDialog(
         title: Row(
@@ -199,7 +200,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                 style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
               const SizedBox(height: 16),
-              _buildSlideButton(accentColor,habitCommands),
+              _buildSlideButton(accentColor, habitCommands),
             ] else ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -261,7 +262,10 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
     },
   );
 
-  Widget _buildSlideButton(Color accentColor,HabitCommandService habitCommands) => Container(
+  Widget _buildSlideButton(
+    Color accentColor,
+    HabitCommandService habitCommands,
+  ) => Container(
     height: 60,
     width: 250,
     decoration: BoxDecoration(

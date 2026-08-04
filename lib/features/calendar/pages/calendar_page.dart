@@ -99,7 +99,6 @@ class _CalendarPageState extends State<CalendarPage> {
                 DateFormat('yyyy年M月').format(selectedDate),
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
@@ -123,7 +122,7 @@ class _CalendarPageState extends State<CalendarPage> {
               tooltip: '日历数据加载失败，点击重试',
               icon: Icon(
                 Icons.error_outline,
-                color: Theme.of(context).colorScheme.error,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               onPressed: calendarPageProvider.loadCalendarData,
             ),
@@ -131,7 +130,7 @@ class _CalendarPageState extends State<CalendarPage> {
             tooltip: '刷新',
             icon: Icon(
               Icons.refresh,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
             onPressed: calendarPageProvider.loadCalendarData,
           ),
@@ -143,7 +142,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   : (config.viewMode == CalendarViewMode.week
                         ? Icons.view_week
                         : Icons.view_day),
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
             onPressed: () {
               showModalBottomSheet(

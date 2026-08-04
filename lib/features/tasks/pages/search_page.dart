@@ -362,7 +362,11 @@ class _SearchPageState extends State<SearchPage> {
                                   value: task.isDone,
                                   onChanged: (value) async {
                                     if (value != null) {
-                                      final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+                                      final taskCommands =
+                                          Provider.of<TaskCommandService>(
+                                            context,
+                                            listen: false,
+                                          );
 
                                       await taskCommands.updateTaskIsDone(
                                         task,

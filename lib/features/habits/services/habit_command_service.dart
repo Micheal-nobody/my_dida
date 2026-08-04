@@ -13,7 +13,8 @@ class HabitCommandService {
   final HabitRepository habitRepository;
   final HabitCheckInRecordRepository recordRepository;
 
-  Future<List<HabitCheckInRecord>> getAllRecords() async =>recordRepository.getAllRecords();
+  Future<List<HabitCheckInRecord>> getAllRecords() async =>
+      recordRepository.getAllRecords();
 
   Future<void> addHabit(Habit habit) async {
     try {

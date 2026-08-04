@@ -26,7 +26,10 @@ class DismissibleTaskWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskCommands = Provider.of<TaskCommandService>(context,listen: false);
+    final taskCommands = Provider.of<TaskCommandService>(
+      context,
+      listen: false,
+    );
 
     final messageService = getIt<AppMessageService>();
 
@@ -80,11 +83,7 @@ class DismissibleTaskWrapper extends StatelessWidget {
           }
         }
       },
-      child: TaskCard(
-        task: task,
-        isFirst: isFirst,
-        isLast: isLast,
-      ),
+      child: TaskCard(task: task, isFirst: isFirst, isLast: isLast),
     );
   }
 }

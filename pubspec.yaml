@@ -16,7 +16,7 @@ dependencies:
   cupertino_icons: ^1.0.9 # iOS 风格图标
   go_router: ^17.3.0 # 路由管理
   provider: ^6.1.5 # 状态管理
-  isar_community: ^3.3.0 # 数据库支持
+  isar_community: ^3.3.2 # 数据库支持
   isar_community_flutter_libs: ^3.3.0 # Flutter 特定支持
   path_provider: ^2.1.5 # 获取存储路径
   path: ^1.9.0 # 跨平台路径拼接（附件服务）
@@ -28,7 +28,7 @@ dependencies:
   flutter_timezone: ^5.1.0
   timezone: ^0.11.1
   wakelock_plus: ^1.5.2
-  flutter_markdown_plus: ^1.0.1 # Markdown 渲染（任务备注只读态，flutter_markdown 社区维护版）
+  flutter_markdown_plus: ^1.0.12 # Markdown 渲染（任务备注只读态，flutter_markdown 社区维护版）
   markdown_editor_plus: ^0.2.14 # 带 Markdown 工具栏的编辑器（任务备注编辑态）
   image_picker: ^1.2.3 # 相册/相机选取附件图片
   file_picker: ^12.0.0-beta.7 # 文件选择器（任意类型附件）
@@ -36,7 +36,6 @@ dependencies:
   flutter_colorpicker: ^1.1.0
 
 # dev_dependencies 表示测试依赖
-  flutter_markdown: any
   url_launcher: ^6.3.2
 dev_dependencies:
   flutter_test:
