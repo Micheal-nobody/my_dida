@@ -127,8 +127,6 @@ void main() {
           colorValue: 0xFF00FF00,
           folderId: 42,
           role: ChecklistRole.normal,
-          viewMode: ChecklistViewMode.kanban,
-          sortMode: ChecklistSortMode.priority,
           sortOrder: 65536,
         );
         await checklistRepository.insert(checklist);
@@ -144,8 +142,6 @@ void main() {
         expect(checklists.first.colorValue, 0xFF0000FF);
         expect(checklists.first.folderId, 42);
         expect(checklists.first.role, ChecklistRole.normal);
-        expect(checklists.first.viewMode, ChecklistViewMode.kanban);
-        expect(checklists.first.sortMode, ChecklistSortMode.priority);
         expect(checklists.first.sortOrder, 65536);
         expect(messageService.successMessages, contains('清单更新成功！'));
       },

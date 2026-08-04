@@ -21,11 +21,9 @@ void main() {
     });
 
     test('should ignore past reminders on startForegroundCheck', () async {
-      final provider = harness.createProvider();
-
       // Create a task whose reminder time is in the past (e.g. 10 minutes ago)
       final startTime = DateTime.now().subtract(const Duration(minutes: 10));
-      await provider.addTask(
+      await harness.createTask(
         Task(
           name: 'Past Task',
           isAllDay: false,
@@ -55,8 +53,6 @@ void main() {
     test(
       'should trigger reminder when triggerAt is reached (future reminder)',
       () async {
-        final provider = harness.createProvider();
-
         // Start check first
         reminderManager.startForegroundCheck(
           checkInterval: const Duration(seconds: 5),
@@ -67,7 +63,7 @@ void main() {
 
         // Create a task that triggers in the future (1 second from now)
         final startTime = DateTime.now().add(const Duration(seconds: 1));
-        final task = await provider.addTask(
+        final task = await harness.createTask(
           Task(
             name: 'Future Task',
             isAllDay: false,
@@ -88,7 +84,6 @@ void main() {
     );
 
     test('should support snooze reminder', () async {
-      final provider = harness.createProvider();
       reminderManager.startForegroundCheck(
         checkInterval: const Duration(seconds: 5),
       );
@@ -98,7 +93,7 @@ void main() {
 
       // Create task
       final startTime = DateTime.now().add(const Duration(seconds: 1));
-      final task = await provider.addTask(
+      final task = await harness.createTask(
         Task(
           name: 'Snooze Task',
           isAllDay: false,

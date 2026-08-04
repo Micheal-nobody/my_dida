@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/data_transfer/services/dida_import_service.dart';
@@ -23,6 +24,7 @@ void main() {
       [
         TaskSchema,
         ChecklistSchema,
+        ChecklistViewPreferenceSchema,
         ChecklistFolderSchema,
         ChecklistColumnSchema,
       ],
@@ -78,7 +80,14 @@ void main() {
     final list = (await isar.checklists.where().findAll()).firstWhere(
       (c) => c.role == ChecklistRole.normal,
     );
-    expect(list.viewMode, ChecklistViewMode.kanban);
+    expect(
+      (await isar.checklistViewPreferences
+              .where()
+              .checklistIdEqualTo(list.id)
+              .findFirst())!
+          .viewMode,
+      ChecklistViewMode.kanban,
+    );
     final columns = await isar.checklistColumns
         .where()
         .sortBySortOrder()
@@ -102,8 +111,8 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
-    expect(task.endTime, isNull);
+    expect(task.startTime, isNull);
+    expect(task.endTime, DateTime.utc(2026, 6, 19, 13, 45));
   });
 
   test('导入包含滴答元数据行的官方 CSV', () async {

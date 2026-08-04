@@ -6,7 +6,8 @@ import 'package:my_dida/core/utils/debounce_utils.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_content_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/tag_picker_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_description_editor.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/checkpoint_item_widget.dart';
@@ -78,7 +79,8 @@ class TaskDetailPage extends StatefulWidget {
 
 class _TaskDetailPageState extends State<TaskDetailPage> {
   late TaskProvider taskProvider;
-  late TaskCommandService taskCommands;
+  late TaskContentService contentService;
+  late TaskClassificationService classificationService;
   Task? task;
   bool _isLoadingTask = true;
 
@@ -86,7 +88,11 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   void initState() {
     super.initState();
     taskProvider = Provider.of<TaskProvider>(context, listen: false);
-    taskCommands = Provider.of<TaskCommandService>(context, listen: false);
+    contentService = Provider.of<TaskContentService>(context, listen: false);
+    classificationService = Provider.of<TaskClassificationService>(
+      context,
+      listen: false,
+    );
     unawaited(_loadTask());
   }
 
@@ -102,7 +108,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   late final _persistDescription = debounce<String>(500, (
     newDescription,
   ) async {
-    await taskCommands.updateDescription(task!, newDescription.trim());
+    await contentService.changeDescription(task!.id, newDescription.trim());
   });
 
   @override
@@ -178,7 +184,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                     key: ValueKey('title_${task!.id}'),
                     value: task!.name,
                     onSubmit: (updated) async {
-                      await taskCommands.updateTitle(task!, updated);
+                      await contentService.rename(task!.id, updated);
                     },
                     style: const TextStyle(
                       fontSize: 20,
@@ -215,27 +221,56 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                           index: entry.key,
                           checkpoint: entry.value,
                           onToggle: (isDone) async {
-                            await taskCommands.toggleCheckpoint(
-                              task!,
-                              entry.key,
-                              isDone,
+                            final items = task!.checkpoints
+                                .map(
+                                  (item) => CheckPoint(
+                                    name: item.name,
+                                    isDone: item.isDone,
+                                  ),
+                                )
+                                .toList();
+                            items[entry.key].isDone = isDone;
+                            await contentService.replaceCheckpoints(
+                              task!.id,
+                              items,
                             );
                           },
                           onRename: (newName) async {
-                            await taskCommands.renameCheckpoint(
-                              task!,
-                              entry.key,
-                              newName,
+                            final items = task!.checkpoints
+                                .map(
+                                  (item) => CheckPoint(
+                                    name: item.name,
+                                    isDone: item.isDone,
+                                  ),
+                                )
+                                .toList();
+                            items[entry.key].name = newName;
+                            await contentService.replaceCheckpoints(
+                              task!.id,
+                              items,
                             );
                           },
                           onDelete: () async {
-                            await taskCommands.removeCheckpoint(
-                              task!,
-                              entry.key,
+                            final items =
+                                task!.checkpoints
+                                    .map(
+                                      (item) => CheckPoint(
+                                        name: item.name,
+                                        isDone: item.isDone,
+                                      ),
+                                    )
+                                    .toList()
+                                  ..removeAt(entry.key);
+                            await contentService.replaceCheckpoints(
+                              task!.id,
+                              items,
                             );
                           },
                           onSubmitted: () async {
-                            await taskCommands.addCheckpoint(task!);
+                            await contentService.replaceCheckpoints(task!.id, [
+                              ...task!.checkpoints,
+                              CheckPoint(),
+                            ]);
                           },
                         ),
                     ],
@@ -280,8 +315,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                       allTags: taskProvider.globalTags,
                                     );
                                     if (newTags != null) {
-                                      await taskCommands.updateTags(
-                                        task!,
+                                      await classificationService.replaceTags(
+                                        task!.id,
                                         newTags,
                                       );
                                     }

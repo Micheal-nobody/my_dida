@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
@@ -15,7 +15,7 @@ class SubTaskSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
-    final taskCommands = Provider.of<TaskCommandService>(
+    final taskCommands = Provider.of<TaskCompletionService>(
       context,
       listen: false,
     );
@@ -44,7 +44,7 @@ class SubTaskSection extends StatelessWidget {
                     leading: TaskCheckbox(
                       value: task.isDone,
                       onChanged: (v) async {
-                        await taskCommands.updateTaskIsDone(task, v);
+                        await taskCommands.setCompleted(task.id, v);
                       },
                     ),
                     title: GestureDetector(

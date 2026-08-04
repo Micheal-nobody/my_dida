@@ -7,7 +7,8 @@ import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -18,7 +19,7 @@ class FourQuadrantsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context);
     final configProvider = Provider.of<SidebarConfigProvider>(context);
-    final taskCommands = Provider.of<TaskCommandService>(
+    final taskCommands = Provider.of<TaskClassificationService>(
       context,
       listen: false,
     );
@@ -129,7 +130,7 @@ class FourQuadrantsPage extends StatelessWidget {
     required String title,
     required List<Task> tasks,
     required TaskPriority priority,
-    required TaskCommandService taskCommands,
+    required TaskClassificationService taskCommands,
   }) {
     final activeCount = tasks.where((t) => !t.isDone).length;
     final color = priority.color;
@@ -141,7 +142,7 @@ class FourQuadrantsPage extends StatelessWidget {
         logger.i(
           'Dragged task "${task.name}" to quadrant with priority $priority',
         );
-        await taskCommands.updatePriority(task, priority);
+        await taskCommands.setPriority(task.id, priority);
       },
       builder: (context, candidateData, rejectedData) {
         final isOver = candidateData.isNotEmpty;
@@ -261,10 +262,9 @@ class FourQuadrantsPage extends StatelessWidget {
                                 GestureDetector(
                                   key: ValueKey('task_checkbox_${task.name}'),
                                   onTap: () async {
-                                    await taskCommands.updateTaskIsDone(
-                                      task,
-                                      !task.isDone,
-                                    );
+                                    await context
+                                        .read<TaskCompletionService>()
+                                        .setCompleted(task.id, !task.isDone);
                                   },
                                   child: Container(
                                     width: 16,

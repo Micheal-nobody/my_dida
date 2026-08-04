@@ -2,9 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/themes/app_color_palette.dart';
 import 'package:my_dida/core/themes/app_theme.dart';
+import 'package:my_dida/core/constants/app_constants.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:provider/provider.dart';
+
+class _FakeChecklistProvider extends ChangeNotifier
+    implements ChecklistProvider {
+  @override
+  ChecklistVO getById(int? id) => AppConstants.defaultCheckList;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeCompletionService implements TaskCompletionService {
+  @override
+  Future<TaskMutationResult> setCompleted(
+    int taskId,
+    bool completed, {
+    int? expectedRevision,
+  }) async => TaskMutationResult(primaryTaskId: taskId);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   Future<Card> pumpCard(
@@ -15,12 +42,21 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(AppColorPalette.orange),
-        home: Scaffold(
-          body: TaskCard(
-            task: Task(name: '任务'),
-            // checklistName: '收集箱',
-            isFirst: isFirst,
-            isLast: isLast,
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ChecklistProvider>.value(
+              value: _FakeChecklistProvider(),
+            ),
+            Provider<TaskCompletionService>.value(
+              value: _FakeCompletionService(),
+            ),
+          ],
+          child: Scaffold(
+            body: TaskCard(
+              task: Task(name: '任务'),
+              isFirst: isFirst,
+              isLast: isLast,
+            ),
           ),
         ),
       ),
@@ -31,7 +67,7 @@ void main() {
   testWidgets('任务卡取消纵向间距和独立阴影', (tester) async {
     final card = await pumpCard(tester, isFirst: false, isLast: false);
 
-    expect(card.margin, const EdgeInsets.symmetric(horizontal: 10));
+    expect(card.margin, EdgeInsets.zero);
     expect(card.elevation, 0);
   });
 
@@ -75,10 +111,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(AppColorPalette.orange),
-        home: Scaffold(
-          body: TaskCard(
-            task: Task(name: '重复任务', rrule: const RepeatPattern.daily()),
-            checklistName: '收集箱',
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ChecklistProvider>.value(
+              value: _FakeChecklistProvider(),
+            ),
+            Provider<TaskCompletionService>.value(
+              value: _FakeCompletionService(),
+            ),
+          ],
+          child: Scaffold(
+            body: TaskCard(
+              task: Task(name: '重复任务', rrule: const RepeatPattern.daily()),
+            ),
           ),
         ),
       ),

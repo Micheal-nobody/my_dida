@@ -29,12 +29,11 @@ void main() {
     expect(tester.widget<Text>(find.text('时间')).style?.color, Colors.blue);
     expect(tester.widget<Text>(find.text('00:09 >')).style?.color, Colors.blue);
 
-    final selectedBackground = find.byWidgetPredicate((widget) {
-      if (widget case Container(decoration: final BoxDecoration decoration)) {
-        return decoration.color == Colors.blue.withValues(alpha: 0.1);
-      }
-      return false;
-    });
+    final selectedBackground = find.byWidgetPredicate(
+      (widget) =>
+          widget is Material &&
+          widget.color == Colors.blue.withValues(alpha: 0.1),
+    );
     expect(selectedBackground, findsOneWidget);
   });
 }

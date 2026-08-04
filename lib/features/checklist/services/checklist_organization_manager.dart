@@ -230,29 +230,6 @@ class ChecklistOrganizationManager {
     });
   }
 
-  Future<void> updateChecklistSettings(
-    int checklistId, {
-    ChecklistViewMode? viewMode,
-    ChecklistSortMode? sortMode,
-  }) async {
-    final checklist = await _checklist(checklistId);
-    final previousView = checklist.viewMode;
-    final previousSort = checklist.sortMode;
-    checklist
-      ..viewMode = viewMode ?? checklist.viewMode
-      ..sortMode = sortMode ?? checklist.sortMode;
-    await _isar.writeTxn(() async => _isar.checklists.put(checklist));
-    _undo = () => _isar.writeTxn(() async {
-      final current = await _isar.checklists.get(checklistId);
-      if (current != null) {
-        current
-          ..viewMode = previousView
-          ..sortMode = previousSort;
-        await _isar.checklists.put(current);
-      }
-    });
-  }
-
   Future<List<ChecklistFolder>> getFolders() async {
     final items = await _isar.checklistFolders.where().findAll();
     items.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));

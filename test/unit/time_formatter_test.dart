@@ -186,7 +186,6 @@ void main() {
       );
     });
 
-
     test('formatTimeOnly', () {
       final date = DateTime(2026, 7, 2, 9, 5);
       expect(TimeFormatter.formatTimeOnly(date), '09:05');

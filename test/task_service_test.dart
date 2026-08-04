@@ -50,7 +50,7 @@ void main() {
     });
 
     test('createTask validates input and links parent/subtask', () async {
-      final provider = harness.createProvider();
+      final provider = harness.taskCommands;
       await Future.delayed(Duration.zero);
 
       expect(
@@ -63,7 +63,7 @@ void main() {
       );
       await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(provider.currentTasks, isNotEmpty);
+      expect(await harness.taskRepository.getAllData(), isNotEmpty);
 
       final child = await provider.addTask(
         Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
@@ -73,7 +73,7 @@ void main() {
     });
 
     test('createTask schedules reminder when configuration is valid', () async {
-      final provider = harness.createProvider();
+      final provider = harness.taskCommands;
       final startTime = DateTime.now().add(const Duration(days: 2));
 
       final task = await provider.addTask(
@@ -97,7 +97,7 @@ void main() {
     });
 
     test('deleteTask soft-deletes subtree and preserves hierarchy', () async {
-      final provider = harness.createProvider();
+      final provider = harness.taskCommands;
 
       final parent = await provider.addTask(
         Task(name: 'Parent', isAllDay: false),
@@ -114,7 +114,7 @@ void main() {
     });
 
     test('copyTask copies nested subtasks', () async {
-      final provider = harness.createProvider();
+      final provider = harness.taskCommands;
 
       final parent = await provider.addTask(
         Task(name: 'Parent', isAllDay: false),
@@ -139,7 +139,7 @@ void main() {
     test(
       'updateTaskReminder can disable and cancel an existing reminder',
       () async {
-        final provider = harness.createProvider();
+        final provider = harness.taskCommands;
         final startTime = DateTime.now().add(const Duration(days: 2));
 
         final task = await provider.addTask(
@@ -167,7 +167,7 @@ void main() {
     );
 
     test('updateTaskReminder supports multiple reminders', () async {
-      final provider = harness.createProvider();
+      final provider = harness.taskCommands;
       final startTime = DateTime.now().add(const Duration(days: 2));
 
       final task = await provider.addTask(
@@ -202,7 +202,7 @@ void main() {
     test(
       'clearTaskSchedule clears reminder config and cancels reminder',
       () async {
-        final provider = harness.createProvider();
+        final provider = harness.taskCommands;
         final startTime = DateTime.now().add(const Duration(days: 2));
 
         final task = await provider.addTask(
@@ -232,7 +232,7 @@ void main() {
     test(
       'completing recurring task cancels current reminder and schedules next task',
       () async {
-        final provider = harness.createProvider();
+        final provider = harness.taskCommands;
         final startTime = DateTime.now().add(const Duration(days: 2));
 
         final currentTask = await provider.addTask(
@@ -276,7 +276,7 @@ void main() {
     test(
       'showForTask updates and persists reminder configuration correctly',
       () async {
-        final provider = harness.createProvider();
+        final provider = harness.taskCommands;
         final startTime = DateTime.now().add(const Duration(days: 2));
 
         final task = await provider.addTask(
@@ -313,7 +313,7 @@ void main() {
     );
 
     test('updating task title or description syncs system reminders', () async {
-      final provider = harness.createProvider();
+      final provider = harness.taskCommands;
       final startTime = DateTime.now().add(const Duration(days: 2));
 
       final task = await provider.addTask(
@@ -342,7 +342,7 @@ void main() {
     test(
       'completing task via TomatoTaskCompletedEvent syncs reminders',
       () async {
-        final provider = harness.createProvider();
+        final provider = harness.taskCommands;
         final startTime = DateTime.now().add(const Duration(days: 2));
 
         final task = await provider.addTask(

@@ -2,6 +2,8 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
@@ -346,10 +348,13 @@ class DidaImportService {
         final checklist = Checklist(
           name: row.listName,
           folderId: folderIds[_key(row.folderName)],
-          viewMode: row.viewMode,
           sortOrder: listOrder += spacing,
         );
         await _isar.checklists.put(checklist);
+        final importedPreference = ChecklistViewPreference.defaultsFor(
+          ChecklistVO(id: checklist.id, name: checklist.name),
+        )..viewMode = row.viewMode;
+        await _isar.checklistViewPreferences.put(importedPreference);
         checklistIds[entry.key] = checklist.id;
       }
       final columnIds = <String, int>{};

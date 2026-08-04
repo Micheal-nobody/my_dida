@@ -1,6 +1,7 @@
+import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
 extension TaskFilters on List<Task> {
   List<Task> filterByPriority(TaskPriority priority) =>
@@ -19,14 +20,14 @@ extension TaskFilters on List<Task> {
 }
 
 class TaskFilter {
-  static List<Task> sortTasks(List<Task> tasks, TaskSortBy sortBy) {
+  static List<Task> sortTasks(List<Task> tasks, ChecklistSortMode sortBy) {
     tasks.sort(sortBy.comparator);
     return tasks;
   }
 
   static Map<String, List<Task>> groupTasks(
     List<Task> tasks,
-    TaskGroupBy groupBy,
+    ChecklistGroupMode groupBy,
     List<ChecklistVO> allChecklists, {
     List<String> allTags = const [],
   }) {
@@ -36,12 +37,12 @@ class TaskFilter {
       (task.isPinned ? grouped['已置顶']! : regularTasks).add(task);
     }
 
-    if (groupBy == TaskGroupBy.none) {
+    if (groupBy == ChecklistGroupMode.none) {
       grouped['所有任务'] = regularTasks;
       return grouped;
     }
 
-    if (groupBy == TaskGroupBy.priority) {
+    if (groupBy == ChecklistGroupMode.priority) {
       for (final k in TaskPriority.values) {
         grouped[k.label] = [];
       }
@@ -51,7 +52,7 @@ class TaskFilter {
       return grouped;
     }
 
-    if (groupBy == TaskGroupBy.checklist) {
+    if (groupBy == ChecklistGroupMode.checklist) {
       final Map<int, String> checklistMap = {
         for (final cl in allChecklists) cl.id: cl.name,
       };
@@ -65,7 +66,7 @@ class TaskFilter {
       return grouped;
     }
 
-    if (groupBy == TaskGroupBy.tag) {
+    if (groupBy == ChecklistGroupMode.tag) {
       for (final tag in allTags) {
         grouped[tag] = [];
       }
@@ -80,7 +81,7 @@ class TaskFilter {
       return grouped;
     }
 
-    if (groupBy == TaskGroupBy.date) {
+    if (groupBy == ChecklistGroupMode.date) {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final tomorrow = today.add(const Duration(days: 1));

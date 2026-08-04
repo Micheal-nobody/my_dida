@@ -13,9 +13,10 @@ void main() {
   tearDown(() => harness.dispose());
 
   test('删除和恢复父任务会原子处理同批任务树', () async {
-    final provider = harness.createProvider();
-    final parent = await provider.addTask(Task(name: '父任务', isAllDay: true));
-    final child = await provider.addTask(
+    final provider = harness.createPageProvider();
+    addTearDown(provider.dispose);
+    final parent = await harness.createTask(Task(name: '父任务', isAllDay: true));
+    final child = await harness.createTask(
       Task(name: '子任务', isAllDay: true, parentTaskId: parent.id),
     );
 
@@ -23,15 +24,12 @@ void main() {
     final deletedParent = await harness.taskRepository.selectById(parent.id);
     final deletedChild = await harness.taskRepository.selectById(child.id);
 
-    expect(
-      result.affectedTasks.map((task) => task.id),
-      containsAll([parent.id, child.id]),
-    );
+    expect(result.affectedTaskIds, containsAll([parent.id, child.id]));
     expect(deletedParent!.deletedAt, isNotNull);
     expect(deletedChild!.deletedAt, deletedParent.deletedAt);
     expect(await harness.taskRepository.getAllData(), isEmpty);
 
-    await provider.restoreTask(deletedParent);
+    await harness.trashService.restore(deletedParent.id);
     expect(
       (await harness.taskRepository.selectById(parent.id))!.deletedAt,
       isNull,
@@ -43,9 +41,10 @@ void main() {
   });
 
   test('恢复父任务不会复活此前单独删除的子任务', () async {
-    final provider = harness.createProvider();
-    final parent = await provider.addTask(Task(name: '父任务', isAllDay: true));
-    final child = await provider.addTask(
+    final provider = harness.createPageProvider();
+    addTearDown(provider.dispose);
+    final parent = await harness.createTask(Task(name: '父任务', isAllDay: true));
+    final child = await harness.createTask(
       Task(name: '子任务', isAllDay: true, parentTaskId: parent.id),
     );
 
@@ -56,7 +55,7 @@ void main() {
     await provider.deleteTask(parent);
     final deletedParent = await harness.taskRepository.selectById(parent.id);
 
-    await provider.restoreTask(deletedParent!);
+    await harness.trashService.restore(deletedParent!.id);
     expect(
       (await harness.taskRepository.selectById(parent.id))!.deletedAt,
       isNull,
@@ -68,33 +67,34 @@ void main() {
   });
 
   test('恢复时原清单不存在则回到收集箱', () async {
-    final provider = harness.createProvider(
+    final provider = harness.createPageProvider(
       checklistId: 99,
       checklistName: '旧清单',
     );
-    final task = await provider.addTask(
+    addTearDown(provider.dispose);
+    final task = await harness.createTask(
       Task(name: '待恢复任务', isAllDay: true, checklistId: 99),
     );
 
     await provider.deleteTask(task);
     final deleted = await harness.taskRepository.selectById(task.id);
-    await provider.restoreTask(deleted!);
+    await harness.trashService.restore(deleted!.id);
 
     expect((await harness.taskRepository.selectById(task.id))!.checklistId, 1);
   });
 
   test('垃圾箱内再次删除会永久移除任务树', () async {
-    final normalProvider = harness.createProvider();
-    final task = await normalProvider.addTask(
-      Task(name: '永久删除', isAllDay: true),
-    );
+    final normalProvider = harness.createPageProvider();
+    addTearDown(normalProvider.dispose);
+    final task = await harness.createTask(Task(name: '永久删除', isAllDay: true));
     await normalProvider.deleteTask(task);
     final deleted = await harness.taskRepository.selectById(task.id);
 
-    final trashProvider = harness.createProvider(
+    final trashProvider = harness.createPageProvider(
       checklistId: -6,
       checklistName: '垃圾箱',
     );
+    addTearDown(trashProvider.dispose);
     await trashProvider.deleteTask(deleted!);
 
     expect(await harness.taskRepository.selectById(task.id), isNull);

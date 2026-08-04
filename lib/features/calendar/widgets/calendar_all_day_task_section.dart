@@ -8,7 +8,7 @@ import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:provider/provider.dart';
 
 class CalendarAllDayTaskSection extends StatefulWidget {
@@ -152,9 +152,9 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                     isAllDay: true,
                   );
             final mutation = await context
-                .read<TaskCommandService>()
-                .applyTaskSchedule(
-                  task,
+                .read<TaskScheduleService>()
+                .reschedule(
+                  task.id,
                   old.copyWith(
                     time: nextTime,
                     notificationEnabled: task.isAllDay

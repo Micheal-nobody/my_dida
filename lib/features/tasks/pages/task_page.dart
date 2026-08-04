@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/go_router.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
@@ -11,8 +12,9 @@ import 'package:my_dida/features/settings/widgets/view_changer_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_column_group.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/widgets/task/board_view.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_kanban_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/add_task_bottom_sheet.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
@@ -51,7 +53,7 @@ class _TaskPageState extends State<TaskPage> {
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final currentChecklist = checklistProvider.currentCheckList;
     final allChecklists = checklistProvider.allCheckLists;
-    final taskView = context.watch<TaskProvider>();
+    final taskPageProvider = Provider.of<TaskPageProvider>(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -87,7 +89,7 @@ class _TaskPageState extends State<TaskPage> {
           ),
           IconButton(
             icon: Icon(
-              taskView.viewState.viewMode == TaskViewMode.list
+              taskPageProvider.viewState.viewMode == ChecklistViewMode.list
                   ? Icons.list
                   : Icons.dashboard,
               color: Theme.of(context).colorScheme.onSurface,
@@ -192,18 +194,17 @@ class _TaskPageState extends State<TaskPage> {
         ],
       ),
 
-      body: Consumer3<TaskProvider, HabitProvider, ChecklistProvider>(
-        builder: (context, taskProvider, habitProvider, _, _) {
+      body: Consumer3<TaskPageProvider, HabitProvider, ChecklistProvider>(
+        builder: (context, pageProvider, habitProvider, checklistProvider, _) {
           final isTodayTasks =
               currentChecklist.id == AppConstants.todayCheckList.id;
-          final groupedTasks = taskProvider.getGroupedCurrentTasks(
-            allChecklists,
-          );
-          final physicalGroups = taskProvider.getPhysicalTaskGroups(
+          final groupedTasks = pageProvider.getGroupedCurrentTasks();
+          final physicalGroups = pageProvider.getPhysicalTaskGroups(
             checklistProvider.currentColumns,
           );
 
-          final groups = taskProvider.viewState.groupBy == TaskGroupBy.none
+          final groups =
+              pageProvider.viewState.groupBy == ChecklistGroupMode.none
               ? physicalGroups
               : groupedTasks.entries
                     .map(
@@ -213,8 +214,8 @@ class _TaskPageState extends State<TaskPage> {
                     )
                     .toList();
 
-          if (taskProvider.viewState.viewMode == TaskViewMode.board) {
-            return KanbanView(
+          if (taskPageProvider.viewState.viewMode == ChecklistViewMode.kanban) {
+            return TaskKanbanView(
               groups: groups,
               currentChecklist: currentChecklist,
             );

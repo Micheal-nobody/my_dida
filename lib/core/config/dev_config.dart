@@ -14,5 +14,8 @@ class DevConfig implements AppConfig {
   bool get enablePerformanceMonitor => true;
 
   @override
-  String get dbName => 'mydida_dev_pre3';
+  String get dbName => 'mydida_dev_pre4';
+
+  @override
+  List<String> get obsoleteDbNames => const ['mydida_dev_pre3'];
 }

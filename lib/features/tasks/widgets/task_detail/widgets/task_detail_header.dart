@@ -4,7 +4,12 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_creation_service.dart';
+import 'package:my_dida/features/tasks/services/task_organization_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
@@ -21,10 +26,15 @@ class TaskDetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = context.read<TaskProvider>();
-    final taskCommands = Provider.of<TaskCommandService>(
+    final taskPageProvider = context.read<TaskPageProvider>();
+    final organizationService = Provider.of<TaskOrganizationService>(
       context,
       listen: false,
     );
+    final classificationService = context.read<TaskClassificationService>();
+    final completionService = context.read<TaskCompletionService>();
+    final creationService = context.read<TaskCreationService>();
+    final scheduleService = context.read<TaskScheduleService>();
     final updatedTask = taskProvider.tasks.firstWhere(
       (t) => t.id == task.id,
       orElse: () => task,
@@ -54,28 +64,22 @@ class TaskDetailHeader extends StatelessWidget {
                       selection.columnId == updatedTask.columnId) {
                     return;
                   }
-                  await taskCommands.updateChecklist(
+                  await organizationService.moveTree(
+                    updatedTask.id,
                     targetColumnId: selection.columnId,
-                    rootTask: updatedTask,
                     targetChecklistId: selection.checklistId,
                   );
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('已移动整棵任务树'),
-                      action: SnackBarAction(
-                        label: '撤销',
-                        onPressed: taskCommands.undoLastTreeMove,
-                      ),
-                    ),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: const Text('已移动整棵任务树')));
                 },
               ),
               const Spacer(),
               TaskPrioritySelector(
                 value: updatedTask.priority,
                 onChanged: (priority) =>
-                    taskCommands.updatePriority(updatedTask, priority),
+                    classificationService.setPriority(updatedTask.id, priority),
               ),
               const SizedBox(width: 4),
 
@@ -92,16 +96,19 @@ class TaskDetailHeader extends StatelessWidget {
                       AssociateMainTaskDialog.show(context, updatedTask);
                       break;
                     case 'pin':
-                      await taskCommands.togglePin(updatedTask);
+                      await organizationService.setPinned(
+                        updatedTask.id,
+                        !updatedTask.isPinned,
+                      );
                       break;
                     case 'delete':
-                      await taskProvider.deleteTask(updatedTask);
+                      await taskPageProvider.deleteTask(updatedTask);
                       if (context.mounted) {
                         Navigator.of(context).pop();
                       }
                       break;
                     case 'copy':
-                      await taskCommands.copyTask(updatedTask);
+                      await creationService.duplicateTree(updatedTask.id);
                       break;
                   }
                 },
@@ -166,7 +173,10 @@ class TaskDetailHeader extends StatelessWidget {
               TaskCheckbox(
                 value: updatedTask.isDone,
                 onChanged: (newValue) async {
-                  await taskCommands.updateTaskIsDone(updatedTask, newValue);
+                  await completionService.setCompleted(
+                    updatedTask.id,
+                    newValue,
+                  );
                 },
               ),
               const SizedBox(width: 12),
@@ -175,8 +185,8 @@ class TaskDetailHeader extends StatelessWidget {
                   isHighlight: true,
                   initialTime: updatedTask.time,
                   onChanged: (result) async {
-                    final mutation = await taskCommands.applyTaskSchedule(
-                      task,
+                    final mutation = await scheduleService.reschedule(
+                      task.id,
                       TaskSchedule(
                         time: result.time,
                         repeat: result.repeat,

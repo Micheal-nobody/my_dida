@@ -3,21 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
+import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
-import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_content_service.dart';
 import 'package:provider/provider.dart';
 
 void main() {
   testWidgets('任务详情页异步加载任务时遵守同步 initState 生命周期', (tester) async {
     final repository = _DelayedTaskRepository();
-    final taskCommands = _UnusedTaskCommandService();
     final taskProvider = TaskProvider(
       taskRepository: repository,
-      taskCommands: taskCommands,
       viewPreferenceRepository: _UnusedTaskViewPreferenceRepository(),
       taskCalendarProjectionService: _UnusedTaskCalendarProjectionService(),
     );
@@ -30,7 +29,12 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: taskProvider),
-          Provider<TaskCommandService>.value(value: taskCommands),
+          Provider<TaskContentService>.value(
+            value: _UnusedTaskContentService(),
+          ),
+          Provider<TaskClassificationService>.value(
+            value: _UnusedTaskClassificationService(),
+          ),
         ],
         child: const MaterialApp(home: TaskDetailPage(taskId: 1)),
       ),
@@ -72,13 +76,18 @@ class _DelayedTaskRepository extends TaskRepository {
   }
 }
 
-class _UnusedTaskCommandService implements TaskCommandService {
+class _UnusedTaskContentService implements TaskContentService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _UnusedTaskClassificationService implements TaskClassificationService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _UnusedTaskViewPreferenceRepository
-    implements TaskViewPreferenceRepository {
+    implements ChecklistViewPreferenceRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

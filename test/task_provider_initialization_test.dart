@@ -2,18 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
+import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
-import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
 
 void main() {
-  test('标签流首次返回前可以立即生成任务分组，并支持连续更新标签', () {
+  test('标签流首次返回前可初始化应用级状态，并支持连续更新标签', () {
     final repository = _ControllableTaskRepository();
     final provider = TaskProvider(
       taskRepository: repository,
-      taskCommands: _UnusedTaskCommandService(),
       viewPreferenceRepository: _UnusedTaskViewPreferenceRepository(),
       taskCalendarProjectionService: _UnusedTaskCalendarProjectionService(),
     );
@@ -22,7 +20,7 @@ void main() {
       await repository.dispose();
     });
 
-    expect(provider.getGroupedCurrentTasks(const []), isNotEmpty);
+    expect(provider.tasks, isEmpty);
     expect(provider.globalTags, isEmpty);
 
     repository.emitTags([
@@ -58,13 +56,8 @@ class _ControllableTaskRepository extends TaskRepository {
   }
 }
 
-class _UnusedTaskCommandService implements TaskCommandService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 class _UnusedTaskViewPreferenceRepository
-    implements TaskViewPreferenceRepository {
+    implements ChecklistViewPreferenceRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

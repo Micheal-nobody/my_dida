@@ -139,8 +139,6 @@ class ChecklistProvider extends ChangeNotifier {
     name: entity.name,
     color: Color(entity.colorValue),
     role: entity.role,
-    viewMode: entity.viewMode,
-    sortMode: entity.sortMode,
   );
 
   void updateCurChecklist(ChecklistVO checklist) {
@@ -283,19 +281,6 @@ class ChecklistProvider extends ChangeNotifier {
     final id = ids.removeAt(index);
     ids.insert(target, id);
     await reorderColumns(checklistId, ids);
-  }
-
-  Future<void> updateChecklistSettings(
-    int checklistId, {
-    ChecklistViewMode? viewMode,
-    ChecklistSortMode? sortMode,
-  }) async {
-    await _organizationManager.updateChecklistSettings(
-      checklistId,
-      viewMode: viewMode,
-      sortMode: sortMode,
-    );
-    await loadAllChecklistes();
   }
 
   Future<void> undoOrganizationChange() async {

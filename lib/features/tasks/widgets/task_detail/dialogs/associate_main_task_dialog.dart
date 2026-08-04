@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_organization_service.dart';
 import 'package:provider/provider.dart';
 
 class AssociateMainTaskDialog extends StatefulWidget {
@@ -76,11 +76,11 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
   Future<void> _confirmAssociation() async {
     if (_selectedTask == null) return;
 
-    final taskCommands = Provider.of<TaskCommandService>(
+    final taskCommands = Provider.of<TaskOrganizationService>(
       context,
       listen: false,
     );
-    await taskCommands.associateMainTask(widget.currentTask, _selectedTask!);
+    await taskCommands.attachToParent(widget.currentTask.id, _selectedTask!.id);
 
     if (mounted) {
       Navigator.of(context).pop();

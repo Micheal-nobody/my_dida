@@ -8,4 +8,6 @@ abstract class AppConfig {
   bool get enablePerformanceMonitor;
 
   String get dbName;
+
+  List<String> get obsoleteDbNames;
 }

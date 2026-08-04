@@ -18,7 +18,7 @@ void main() {
     );
     final grouped = TaskFilter.groupTasks(
       [pinned],
-      TaskGroupBy.priority,
+      ChecklistGroupMode.priority,
       checklists,
     );
 
@@ -31,7 +31,7 @@ void main() {
     final task = Task(name: '多标签', tags: ['工作', '紧急']);
     final grouped = TaskFilter.groupTasks(
       [task],
-      TaskGroupBy.tag,
+      ChecklistGroupMode.tag,
       checklists,
       allTags: const ['工作', '紧急', '生活'],
     );
@@ -48,7 +48,7 @@ void main() {
     final undone = Task(name: '历史未完成', endTime: yesterday);
     final grouped = TaskFilter.groupTasks(
       [done, undone],
-      TaskGroupBy.date,
+      ChecklistGroupMode.date,
       checklists,
     );
 

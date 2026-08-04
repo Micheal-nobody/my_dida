@@ -14,8 +14,6 @@ abstract class ChecklistVO with _$ChecklistVO {
     required String name,
     @Default(Color(0xFF000000)) Color color,
     @Default(ChecklistRole.normal) ChecklistRole role,
-    @Default(ChecklistViewMode.list) ChecklistViewMode viewMode,
-    @Default(ChecklistSortMode.custom) ChecklistSortMode sortMode,
   }) = _ChecklistVO;
 
   const ChecklistVO._(); // 为自定义 getter 提供私有构造函数

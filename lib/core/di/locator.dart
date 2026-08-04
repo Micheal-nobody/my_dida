@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:get_it/get_it.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/config/app_config.dart';
@@ -11,8 +13,10 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
+import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
 import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
@@ -33,17 +37,23 @@ import 'package:my_dida/features/pomodoro/services/pomodoro_engine.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_view_preference.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
-import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_message_service.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/flutter_local_task_reminder_scheduler.dart';
 import 'package:my_dida/features/tasks/services/isar_checklist_column_membership_adapter.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_content_service.dart';
+import 'package:my_dida/features/tasks/services/task_creation_service.dart';
+import 'package:my_dida/features/tasks/services/task_grouping_service.dart';
+import 'package:my_dida/features/tasks/services/task_organization_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
+import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
@@ -114,24 +124,62 @@ Future<void> setupLocator(AppConfig config) async {
         reminderManager: getIt<ActiveReminderManager>(),
       ),
     )
-    ..registerSingleton<TaskViewPreferenceRepository>(
-      TaskViewPreferenceRepository(),
+    ..registerSingleton<ChecklistViewPreferenceRepository>(
+      ChecklistViewPreferenceRepository(),
     )
     ..registerSingleton<TaskCalendarProjectionService>(
       TaskCalendarProjectionService(repository: getIt<TaskRepository>()),
     )
-    ..registerSingleton<TaskCommandService>(
-      TaskCommandService(
+    ..registerSingleton<TaskClassificationService>(
+      TaskClassificationService(getIt<TaskRepository>()),
+    )
+    ..registerSingleton<TaskContentService>(
+      TaskContentService(
+        getIt<TaskRepository>(),
+        reminderService: getIt<TaskReminderService>(),
+      ),
+    )
+    ..registerSingleton<TaskCreationService>(
+      TaskCreationService(
         taskRepository: getIt<TaskRepository>(),
-        taskReminderService: getIt<TaskReminderService>(),
-        taskScheduleManager: getIt<TaskScheduleManager>(),
-        attachmentService: getIt<AttachmentService>(),
+        reminderService: getIt<TaskReminderService>(),
+        scheduleManager: getIt<TaskScheduleManager>(),
         defaultTaskTimezone:
             getIt<SidebarConfigProvider>().resolveDefaultTaskTimezone,
         useFloatingTaskTime: () async =>
             getIt<SidebarConfigProvider>().config.useFloatingTaskTime,
+      ),
+    )
+    ..registerSingleton<TaskScheduleService>(
+      TaskScheduleService(
+        getIt<TaskRepository>(),
+        getIt<TaskScheduleManager>(),
+      ),
+    )
+    ..registerSingleton<TaskOrganizationService>(
+      TaskOrganizationService(getIt<TaskRepository>()),
+    )
+    ..registerSingleton<TaskCompletionService>(
+      TaskCompletionService(
+        getIt<TaskRepository>(),
+        reminderService: getIt<TaskReminderService>(),
+      ),
+    )
+    ..registerSingleton<TaskTrashService>(
+      TaskTrashService(
+        getIt<TaskRepository>(),
+        reminderService: getIt<TaskReminderService>(),
+        attachmentService: getIt<AttachmentService>(),
         checklistExists: (checklistId) async =>
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
+      ),
+    )
+    ..registerSingleton<TaskGroupingService>(
+      TaskGroupingService(
+        taskRepository: getIt<TaskRepository>(),
+        classificationService: getIt<TaskClassificationService>(),
+        organizationService: getIt<TaskOrganizationService>(),
+        scheduleService: getIt<TaskScheduleService>(),
       ),
     )
     ..registerSingleton<HabitCommandService>(
@@ -174,13 +222,21 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerFactory<HabitProvider>(
       () => HabitProvider(habitRepository: getIt<HabitRepository>()),
     )
-    ..registerFactoryParam<TaskProvider, ChecklistVO?, void>(
-      (checklist, _) => TaskProvider(
+    ..registerFactory<TaskProvider>(
+      () => TaskProvider(
         taskRepository: getIt<TaskRepository>(),
-        taskCommands: getIt<TaskCommandService>(),
-        viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
+        viewPreferenceRepository: getIt<ChecklistViewPreferenceRepository>(),
         taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
+      ),
+    )
+    ..registerFactoryParam<TaskPageProvider, ChecklistVO, List<ChecklistVO>>(
+      (checklist, allChecklists) => TaskPageProvider(
+        taskRepository: getIt<TaskRepository>(),
+        viewPreferenceRepository: getIt<ChecklistViewPreferenceRepository>(),
+        groupingService: getIt<TaskGroupingService>(),
+        trashService: getIt<TaskTrashService>(),
         currentChecklist: checklist,
+        allChecklists: allChecklists,
       ),
     )
     ..registerFactory<PomodoroProvider>(
@@ -231,10 +287,12 @@ Future<Isar> initializeIsar(AppConfig config) async {
     }
   }
 
+  await _deleteObsoleteDatabases(dir.path, config.obsoleteDbNames);
+
   return Isar.open(
     [
       TaskSchema,
-      TaskViewPreferenceSchema,
+      ChecklistViewPreferenceSchema,
       ChecklistSchema,
       ChecklistFolderSchema,
       ChecklistColumnSchema,
@@ -249,4 +307,21 @@ Future<Isar> initializeIsar(AppConfig config) async {
     directory: dir.path,
     name: config.dbName,
   );
+}
+
+Future<void> _deleteObsoleteDatabases(
+  String directory,
+  List<String> databaseNames,
+) async {
+  const knownSuffixes = ['.isar', '.isar.lck', '.isar-lock'];
+  for (final name in databaseNames) {
+    final openInstance = Isar.getInstance(name);
+    if (openInstance != null) {
+      await openInstance.close(deleteFromDisk: true);
+    }
+    for (final suffix in knownSuffixes) {
+      final file = File('$directory${Platform.pathSeparator}$name$suffix');
+      if (await file.exists()) await file.delete();
+    }
+  }
 }

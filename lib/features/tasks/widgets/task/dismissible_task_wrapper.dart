@@ -5,7 +5,8 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +27,8 @@ class DismissibleTaskWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskCommands = Provider.of<TaskCommandService>(
+    final trashService = Provider.of<TaskTrashService>(context, listen: false);
+    final completionService = Provider.of<TaskCompletionService>(
       context,
       listen: false,
     );
@@ -60,11 +62,11 @@ class DismissibleTaskWrapper extends StatelessWidget {
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           if (isTrashList) {
-            await taskCommands.restoreTask(task);
+            await trashService.restore(task.id);
             messageService.showSuccess('任务已还原');
             return false;
           }
-          await taskCommands.updateTaskIsDone(task, true);
+          await completionService.setCompleted(task.id, true);
           return false;
         } else if (direction == DismissDirection.endToStart) {
           return DialogUtils.showDeleteTaskConfirmDialog(context);
@@ -74,7 +76,11 @@ class DismissibleTaskWrapper extends StatelessWidget {
       onDismissed: (direction) async {
         if (direction == DismissDirection.endToStart) {
           try {
-            await taskCommands.deleteTask(task);
+            if (isTrashList) {
+              await trashService.deletePermanently(task.id);
+            } else {
+              await trashService.moveToTrash(task.id);
+            }
             messageService.showSuccess(
               isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
             );

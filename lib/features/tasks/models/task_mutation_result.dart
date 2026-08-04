@@ -1,5 +1,3 @@
-import 'package:my_dida/features/tasks/models/task.dart';
-
 enum TaskMutationWarningType { reminderSync, attachmentCleanup }
 
 class TaskMutationWarning {
@@ -10,15 +8,28 @@ class TaskMutationWarning {
 }
 
 class TaskMutationResult {
-  const TaskMutationResult({
-    this.primaryTask,
-    this.affectedTasks = const [],
-    this.warnings = const [],
-  });
+  TaskMutationResult({
+    this.primaryTaskId,
+    Map<int, int> revisions = const {},
+    List<TaskMutationWarning> warnings = const [],
+    this.undo,
+  }) : revisions = Map.unmodifiable(revisions),
+       warnings = List.unmodifiable(warnings);
 
-  final Task? primaryTask;
-  final List<Task> affectedTasks;
+  final int? primaryTaskId;
+  final Map<int, int> revisions;
   final List<TaskMutationWarning> warnings;
+  final TaskMutationUndo? undo;
+
+  Set<int> get affectedTaskIds => revisions.keys.toSet();
 
   bool get hasWarnings => warnings.isNotEmpty;
+}
+
+class TaskMutationUndo {
+  TaskMutationUndo({required this.kind, required List<int> taskIds})
+    : taskIds = List.unmodifiable(taskIds);
+
+  final String kind;
+  final List<int> taskIds;
 }

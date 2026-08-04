@@ -3,7 +3,7 @@ import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
@@ -23,7 +23,7 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskCommands = Provider.of<TaskCommandService>(
+    final taskCommands = Provider.of<TaskCompletionService>(
       context,
       listen: false,
     );
@@ -54,7 +54,7 @@ class TaskCard extends StatelessWidget {
                 leading: TaskCheckbox(
                   value: task.isDone,
                   onChanged: (value) =>
-                      taskCommands.updateTaskIsDone(task, value),
+                      taskCommands.setCompleted(task.id, value),
                   borderColor: task.priority.color,
                 ),
 

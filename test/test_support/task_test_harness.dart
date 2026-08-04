@@ -5,19 +5,29 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
+import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_view_preference.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
-import 'package:my_dida/features/tasks/repositories/task_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
-import 'package:my_dida/features/tasks/services/task_organization_manager.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_content_service.dart';
+import 'package:my_dida/features/tasks/services/task_creation_service.dart';
+import 'package:my_dida/features/tasks/services/task_grouping_service.dart';
+import 'package:my_dida/features/tasks/services/task_organization_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
+import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
@@ -32,6 +42,30 @@ class TaskTestHarness {
 
   TaskRepository get taskRepository => getIt<TaskRepository>();
 
+  ChecklistRepository get checklistRepository => getIt<ChecklistRepository>();
+
+  ChecklistViewPreferenceRepository get viewPreferenceRepository =>
+      getIt<ChecklistViewPreferenceRepository>();
+
+  TaskCreationService get creationService => getIt<TaskCreationService>();
+
+  TaskTrashService get trashService => getIt<TaskTrashService>();
+
+  TaskScheduleService get scheduleService => getIt<TaskScheduleService>();
+
+  TaskCompletionService get completionService => getIt<TaskCompletionService>();
+
+  TaskContentService get contentService => getIt<TaskContentService>();
+
+  TaskCapabilityTestDriver get taskCommands => TaskCapabilityTestDriver(this);
+
+  Future<Task> createTask(Task draft) async {
+    final result = await creationService.create(
+      TaskCreationIntent.fromDraft(draft),
+    );
+    return (await taskRepository.selectById(result.primaryTaskId!))!;
+  }
+
   TaskReminderSchedulerPort get taskReminderScheduler =>
       getIt<TaskReminderSchedulerPort>();
 
@@ -44,18 +78,32 @@ class TaskTestHarness {
     ChecklistSortMode sortMode = ChecklistSortMode.custom,
   }) => TaskProvider(
     taskRepository: getIt<TaskRepository>(),
-    taskCommands: getIt<TaskCommandService>(),
-    taskOrganizationManager: getIt<TaskOrganizationManager>(),
-    viewPreferenceRepository: getIt<TaskViewPreferenceRepository>(),
+    viewPreferenceRepository: getIt<ChecklistViewPreferenceRepository>(),
     taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
-    currentChecklist: ChecklistVO(
+  );
+
+  TaskPageProvider createPageProvider({
+    int checklistId = 1,
+    String checklistName = '收集箱',
+    ChecklistRole role = ChecklistRole.normal,
+    ChecklistViewMode viewMode = ChecklistViewMode.list,
+    ChecklistSortMode sortMode = ChecklistSortMode.custom,
+    List<ChecklistVO>? allChecklists,
+  }) {
+    final currentChecklist = ChecklistVO(
       id: checklistId,
       name: checklistName,
       role: role,
-      viewMode: viewMode,
-      sortMode: sortMode,
-    ),
-  );
+    );
+    return TaskPageProvider(
+      taskRepository: getIt<TaskRepository>(),
+      viewPreferenceRepository: getIt<ChecklistViewPreferenceRepository>(),
+      groupingService: getIt<TaskGroupingService>(),
+      trashService: getIt<TaskTrashService>(),
+      currentChecklist: currentChecklist,
+      allChecklists: allChecklists ?? [currentChecklist],
+    );
+  }
 
   static Future<TaskTestHarness> create({
     TaskReminderSchedulerPort? taskReminderScheduler,
@@ -69,9 +117,10 @@ class TaskTestHarness {
     final isar = await Isar.open(
       [
         TaskSchema,
-        TaskViewPreferenceSchema,
+        ChecklistViewPreferenceSchema,
         HabitSchema,
         ChecklistSchema,
+        ChecklistColumnSchema,
         SidebarConfigSchema,
       ],
       directory: tempDir.path,
@@ -106,25 +155,60 @@ class TaskTestHarness {
       ..registerSingleton<TaskCalendarProjectionService>(
         TaskCalendarProjectionService(repository: getIt<TaskRepository>()),
       )
-      ..registerSingleton<TaskCommandService>(
-        TaskCommandService(
+      ..registerSingleton<ChecklistViewPreferenceRepository>(
+        ChecklistViewPreferenceRepository(isar: isar),
+      )
+      ..registerSingleton<TaskClassificationService>(
+        TaskClassificationService(getIt<TaskRepository>()),
+      )
+      ..registerSingleton<TaskContentService>(
+        TaskContentService(
+          getIt<TaskRepository>(),
+          reminderService: getIt<TaskReminderService>(),
+        ),
+      )
+      ..registerSingleton<TaskCreationService>(
+        TaskCreationService(
           taskRepository: getIt<TaskRepository>(),
-          taskReminderService: getIt<TaskReminderService>(),
-          taskScheduleManager: getIt<TaskScheduleManager>(),
+          reminderService: getIt<TaskReminderService>(),
+          scheduleManager: getIt<TaskScheduleManager>(),
           defaultTaskTimezone:
               defaultTaskTimezone ?? (() async => 'Asia/Shanghai'),
-          useFloatingTaskTime: useFloatingTaskTime,
+          useFloatingTaskTime: useFloatingTaskTime ?? (() async => false),
+        ),
+      )
+      ..registerSingleton<TaskScheduleService>(
+        TaskScheduleService(
+          getIt<TaskRepository>(),
+          getIt<TaskScheduleManager>(),
+        ),
+      )
+      ..registerSingleton<TaskOrganizationService>(
+        TaskOrganizationService(getIt<TaskRepository>()),
+      )
+      ..registerSingleton<TaskCompletionService>(
+        TaskCompletionService(
+          getIt<TaskRepository>(),
+          reminderService: getIt<TaskReminderService>(),
+        ),
+      )
+      ..registerSingleton<TaskTrashService>(
+        TaskTrashService(
+          getIt<TaskRepository>(),
+          reminderService: getIt<TaskReminderService>(),
+          attachmentService: getIt<AttachmentService>(),
           checklistExists: (checklistId) async =>
               await getIt<ChecklistRepository>().selectById(checklistId) !=
               null,
-          attachmentService: getIt<AttachmentService>(),
         ),
       )
-      ..registerSingleton<TaskOrganizationManager>(
-        TaskOrganizationManager(isar: isar),
-      )
-      ..registerSingleton<TaskViewPreferenceRepository>(
-        TaskViewPreferenceRepository(isar: isar),
+      ..registerSingleton<TaskGroupingService>(
+        TaskGroupingService(
+          taskRepository: getIt<TaskRepository>(),
+          classificationService: getIt<TaskClassificationService>(),
+          organizationService: getIt<TaskOrganizationService>(),
+          scheduleService: getIt<TaskScheduleService>(),
+        ),
       );
 
     return TaskTestHarness._(isar, tempDir);
@@ -136,5 +220,59 @@ class TaskTestHarness {
     if (tempDir.existsSync()) {
       tempDir.deleteSync(recursive: true);
     }
+  }
+}
+
+class TaskCapabilityTestDriver {
+  TaskCapabilityTestDriver(this.harness);
+
+  final TaskTestHarness harness;
+
+  Future<Task> addTask(Task task, {TaskSchedule? schedule}) async {
+    final result = await harness.creationService.create(
+      TaskCreationIntent.fromDraft(task),
+      schedule: schedule,
+    );
+    return (await harness.taskRepository.selectById(result.primaryTaskId!))!;
+  }
+
+  Future<TaskMutationResult> deleteTask(Task task) =>
+      harness.trashService.moveToTrash(task.id);
+
+  Future<TaskMutationResult> applyTaskSchedule(
+    Task task,
+    TaskSchedule schedule,
+  ) => harness.scheduleService.reschedule(task.id, schedule);
+
+  Future<TaskMutationResult> updateTaskIsDone(Task task, bool value) =>
+      harness.completionService.setCompleted(task.id, value);
+
+  Future<TaskMutationResult> updateTitle(Task task, String title) =>
+      harness.contentService.rename(task.id, title);
+
+  Future<TaskMutationResult> updateDescription(Task task, String description) =>
+      harness.contentService.changeDescription(task.id, description);
+
+  Future<TaskMutationResult> copyTask(Task task) async {
+    Future<int> copyTree(Task source, int? parentId) async {
+      final copy = source.copyWith(
+        name: '${source.name} (副本)',
+        parentTaskId: parentId,
+        copyId: false,
+      );
+      final created = await addTask(copy);
+      final children = await harness.taskRepository.selectByParentId(source.id);
+      for (final child in children) {
+        await copyTree(child, created.id);
+      }
+      return created.id;
+    }
+
+    final id = await copyTree(task, task.parentTaskId);
+    final created = (await harness.taskRepository.selectById(id))!;
+    return TaskMutationResult(
+      primaryTaskId: id,
+      revisions: {id: created.revision},
+    );
   }
 }

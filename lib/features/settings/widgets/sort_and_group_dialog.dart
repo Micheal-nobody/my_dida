@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:provider/provider.dart';
 
 class SortAndGroupDialog extends StatelessWidget {
@@ -18,7 +20,7 @@ class SortAndGroupDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context);
+    final taskPageProvider = Provider.of<TaskPageProvider>(context);
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final physical = !checklistProvider.currentCheckList.isSmartList;
 
@@ -48,10 +50,15 @@ class SortAndGroupDialog extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                for (final item in TaskGroupBy.values)
-                  if ((physical || item != TaskGroupBy.none) &&
-                      (!physical || item != TaskGroupBy.checklist))
-                    _buildGroupChip(context, taskProvider, item, item.label),
+                for (final item in ChecklistGroupMode.values)
+                  if ((physical || item != ChecklistGroupMode.none) &&
+                      (!physical || item != ChecklistGroupMode.checklist))
+                    _buildGroupChip(
+                      context,
+                      taskPageProvider,
+                      item,
+                      item.label,
+                    ),
               ],
             ),
             const SizedBox(height: 16),
@@ -67,8 +74,8 @@ class SortAndGroupDialog extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                for (final item in TaskSortBy.values)
-                  _buildSortChip(context, taskProvider, item, item.label),
+                for (final item in ChecklistSortMode.values)
+                  _buildSortChip(context, taskPageProvider, item, item.label),
               ],
             ),
             const SizedBox(height: 16),
@@ -80,8 +87,8 @@ class SortAndGroupDialog extends StatelessWidget {
 
   Widget _buildGroupChip(
     BuildContext context,
-    TaskProvider provider,
-    TaskGroupBy val,
+    TaskPageProvider provider,
+    ChecklistGroupMode val,
     String label,
   ) {
     final isSelected = provider.viewState.groupBy == val;
@@ -108,8 +115,8 @@ class SortAndGroupDialog extends StatelessWidget {
 
   Widget _buildSortChip(
     BuildContext context,
-    TaskProvider provider,
-    TaskSortBy val,
+    TaskPageProvider provider,
+    ChecklistSortMode val,
     String label,
   ) {
     final isSelected = provider.viewState.sortBy == val;

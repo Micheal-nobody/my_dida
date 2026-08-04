@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:isar_community/isar.dart';
@@ -19,11 +20,18 @@ import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_classification_service.dart';
+import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_content_service.dart';
+import 'package:my_dida/features/tasks/services/task_creation_service.dart';
+import 'package:my_dida/features/tasks/services/task_organization_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
+import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -39,30 +47,64 @@ List<SingleChildWidget> genHabitProvider() {
 
 List<SingleChildWidget> genTaskProvider() {
   return [
-    ChangeNotifierProxyProvider<ChecklistProvider, TaskProvider>(
-      create: (context) => getIt<TaskProvider>(
-        param1: Provider.of<ChecklistProvider>(
-          context,
-          listen: false,
-        ).currentCheckList,
-      ),
-      update: (context, checklistProvider, previousTaskProvider) {
-        if (previousTaskProvider != null &&
-            checklistProvider.currentCheckList !=
-                previousTaskProvider.currentChecklist) {
-          return previousTaskProvider
-            ..updateCurrentTasks(checklistProvider.currentCheckList);
-        }
-
-        return getIt<TaskProvider>(
+    ChangeNotifierProvider(create: (_) => getIt<TaskProvider>()),
+    Provider<TaskCreationService>.value(value: getIt<TaskCreationService>()),
+    Provider<TaskContentService>.value(value: getIt<TaskContentService>()),
+    Provider<TaskClassificationService>.value(
+      value: getIt<TaskClassificationService>(),
+    ),
+    Provider<TaskScheduleService>.value(value: getIt<TaskScheduleService>()),
+    Provider<TaskOrganizationService>.value(
+      value: getIt<TaskOrganizationService>(),
+    ),
+    Provider<TaskCompletionService>.value(
+      value: getIt<TaskCompletionService>(),
+    ),
+    Provider<TaskTrashService>.value(value: getIt<TaskTrashService>()),
+    ChangeNotifierProxyProvider<ChecklistProvider, TaskPageProvider>(
+      create: (context) {
+        return getIt<TaskPageProvider>(
           param1: Provider.of<ChecklistProvider>(
             context,
             listen: false,
           ).currentCheckList,
+          param2: Provider.of<ChecklistProvider>(
+            context,
+            listen: false,
+          ).allCheckLists,
         );
       },
+      update: (context, checklistProvider, previous) {
+        if (previous == null) {
+          return getIt<TaskPageProvider>(
+            param1: Provider.of<ChecklistProvider>(
+              context,
+              listen: false,
+            ).currentCheckList,
+            param2: Provider.of<ChecklistProvider>(
+              context,
+              listen: false,
+            ).allCheckLists,
+          );
+        }
+
+        if (checklistProvider.currentCheckList == previous.currentChecklist &&
+            listEquals(
+              checklistProvider.allCheckLists,
+              previous.allChecklists,
+            )) {
+          return previous;
+        }
+
+        unawaited(
+          previous.updateChecklistState(
+            checklistProvider.currentCheckList,
+            checklistProvider.allCheckLists,
+          ),
+        );
+        return previous;
+      },
     ),
-    Provider<TaskCommandService>.value(value: getIt<TaskCommandService>()),
   ];
 }
 

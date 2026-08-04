@@ -9,7 +9,7 @@ import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
-import 'package:my_dida/features/tasks/services/task_command_service.dart';
+import 'package:my_dida/features/tasks/services/task_creation_service.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/attribute_chips.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/checkpoint_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
@@ -131,8 +131,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     logger.i('newTask == $newTask');
 
-    await context.read<TaskCommandService>().addTask(
-      newTask,
+    await context.read<TaskCreationService>().create(
+      TaskCreationIntent.fromDraft(newTask),
       schedule: TaskSchedule.fromTask(newTask),
     );
 
@@ -239,10 +239,17 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       taskName: taskName,
       checklistProvider: context.read<ChecklistProvider>(),
     );
-    final savedTask = await context.read<TaskCommandService>().addTask(newTask);
+    final mutation = await context.read<TaskCreationService>().create(
+      TaskCreationIntent.fromDraft(newTask),
+    );
+    final savedTask = await context.read<TaskProvider>().getById(
+      mutation.primaryTaskId!,
+    );
     if (!mounted) return;
     Navigator.pop(context);
-    TaskDetailPage.show(context, savedTask, initialChildSize: 1.0);
+    if (savedTask != null) {
+      TaskDetailPage.show(context, savedTask, initialChildSize: 1.0);
+    }
   }
 
   @override

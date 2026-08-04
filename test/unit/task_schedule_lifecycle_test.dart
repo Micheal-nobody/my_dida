@@ -32,10 +32,9 @@ void main() {
       defaultTaskTimezone: () async => timezone,
     );
     addTearDown(harness.dispose);
-    final provider = harness.createProvider();
-    final first = await provider.addTask(Task(name: 'first'));
+    final first = await harness.createTask(Task(name: 'first'));
     timezone = 'America/New_York';
-    final second = await provider.addTask(Task(name: 'second'));
+    final second = await harness.createTask(Task(name: 'second'));
     expect(first.time.timezone, 'Europe/Berlin');
     expect(second.time.timezone, 'America/New_York');
     expect(
@@ -50,9 +49,8 @@ void main() {
       taskReminderScheduler: scheduler,
     );
     addTearDown(harness.dispose);
-    final provider = harness.createProvider();
     final completedAt = DateTime.utc(2026, 1, 1);
-    final original = await provider.addTask(
+    final original = await harness.createTask(
       Task(
         name: 'atomic',
         initialCreatedAt: DateTime.utc(2025, 1, 1),
@@ -67,8 +65,8 @@ void main() {
     );
     final createdAt = original.createdAt;
     scheduler.fail = true;
-    final result = await provider.applyTaskSchedule(
-      original,
+    final result = await harness.scheduleService.reschedule(
+      original.id,
       TaskSchedule(
         time: TaskTime(
           endTime: DateTime.utc(2026, 9, 1, 9),
@@ -95,7 +93,7 @@ void main() {
     );
     addTearDown(harness.dispose);
 
-    final task = await harness.createProvider().addTask(
+    final task = await harness.createTask(
       Task(name: 'floating', endTime: DateTime(2026, 7, 30, 9)),
     );
 

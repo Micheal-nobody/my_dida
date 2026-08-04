@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/shared/widgets/base_bottom_sheet_layout.dart';
 import 'package:provider/provider.dart';
 
@@ -19,8 +19,8 @@ class VisibleRangeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final taskProvider = Provider.of<TaskProvider>(context);
-    final currentRange = taskProvider.viewState.visibleRange;
+    final taskPageProvider = Provider.of<TaskPageProvider>(context);
+    final currentRange = taskPageProvider.viewState.visibleRange;
 
     return BaseBottomSheetLayout(
       title: '可见范围',
@@ -40,7 +40,7 @@ class VisibleRangeDialog extends StatelessWidget {
                   )
                 : null,
             onTap: () {
-              taskProvider.setVisibleRange(TaskVisibleRange.all);
+              taskPageProvider.setVisibleRange(TaskVisibleRange.all);
               Navigator.pop(context);
             },
           ),
@@ -57,7 +57,7 @@ class VisibleRangeDialog extends StatelessWidget {
                   )
                 : null,
             onTap: () {
-              taskProvider.setVisibleRange(TaskVisibleRange.undone);
+              taskPageProvider.setVisibleRange(TaskVisibleRange.undone);
               Navigator.pop(context);
             },
           ),
@@ -74,7 +74,7 @@ class VisibleRangeDialog extends StatelessWidget {
                   )
                 : null,
             onTap: () {
-              taskProvider.setVisibleRange(TaskVisibleRange.done);
+              taskPageProvider.setVisibleRange(TaskVisibleRange.done);
               Navigator.pop(context);
             },
           ),

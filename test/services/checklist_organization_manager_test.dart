@@ -166,54 +166,10 @@ void main() {
     expect((await isar.tasks.get(second.id))!.columnId, column.id);
   });
 
-  test('视图和排序设置按物理清单分别持久化并可撤销', () async {
-    final first = Checklist(name: '甲');
-    final second = Checklist(name: '乙');
-    await isar.writeTxn(() => isar.checklists.putAll([first, second]));
-
-    await manager.updateChecklistSettings(
-      first.id,
-      viewMode: ChecklistViewMode.kanban,
-      sortMode: ChecklistSortMode.priority,
-    );
-    expect(
-      (await isar.checklists.get(first.id))!.viewMode,
-      ChecklistViewMode.kanban,
-    );
-    expect(
-      (await isar.checklists.get(first.id))!.sortMode,
-      ChecklistSortMode.priority,
-    );
-    expect(
-      (await isar.checklists.get(second.id))!.viewMode,
-      ChecklistViewMode.list,
-    );
-
-    await manager.undoLastChange();
-    expect(
-      (await isar.checklists.get(first.id))!.viewMode,
-      ChecklistViewMode.list,
-    );
-    expect(
-      (await isar.checklists.get(first.id))!.sortMode,
-      ChecklistSortMode.custom,
-    );
-  });
-
-  test('收集箱允许保存视图、排序设置并管理看板列', () async {
+  test('收集箱允许管理看板列', () async {
     final inbox = Checklist(name: '收集箱', role: ChecklistRole.inbox);
     await isar.writeTxn(() => isar.checklists.put(inbox));
-
-    await manager.updateChecklistSettings(
-      inbox.id,
-      viewMode: ChecklistViewMode.kanban,
-      sortMode: ChecklistSortMode.title,
-    );
     final column = await manager.createColumn(inbox.id, '稍后处理');
-
-    final reloaded = await isar.checklists.get(inbox.id);
-    expect(reloaded!.viewMode, ChecklistViewMode.kanban);
-    expect(reloaded.sortMode, ChecklistSortMode.title);
     expect(column.checklistId, inbox.id);
   });
 

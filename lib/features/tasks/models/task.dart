@@ -60,6 +60,7 @@ class Task extends RevertibleEntity {
     this.tags = const [],
     String? timezone,
     bool isFloating = false,
+    this.revision = 0,
   }) : usesDefaultTimezone = initialTime == null && timezone == null,
        createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
        completedAt =
@@ -130,6 +131,7 @@ class Task extends RevertibleEntity {
           .toList(),
       priority: TaskPriority.values[json['priority'] as int? ?? 0],
       tags: List<String>.from(json['tags'] as List? ?? const []),
+      revision: json['revision'] as int? ?? 0,
     );
     if (json['id'] != null) task.id = json['id'] as int;
     return task;
@@ -209,6 +211,7 @@ class Task extends RevertibleEntity {
   @enumerated
   TaskPriority priority;
   List<String> tags;
+  int revision;
 
   @ignore
   bool get isDone => completedAt != null;
@@ -310,6 +313,7 @@ class Task extends RevertibleEntity {
           this.allDayReminders.map((item) => item.copy()).toList(),
       priority: priority ?? this.priority,
       tags: tags ?? List<String>.from(this.tags),
+      revision: revision,
     );
     if (copyId) {
       copy.id = id;
@@ -351,6 +355,7 @@ class Task extends RevertibleEntity {
         .toList(),
     'priority': priority.index,
     'tags': tags,
+    'revision': revision,
     'time': {
       'startTime': startTime?.toIso8601String(),
       'endTime': endTime?.toIso8601String(),

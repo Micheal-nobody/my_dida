@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_column_group.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 import 'package:provider/provider.dart';
 
-class KanbanView extends StatefulWidget {
-  const KanbanView({
+class TaskKanbanView extends StatefulWidget {
+  const TaskKanbanView({
     required this.groups,
     required this.currentChecklist,
     super.key,
@@ -17,10 +17,10 @@ class KanbanView extends StatefulWidget {
   final ChecklistVO currentChecklist;
 
   @override
-  State<KanbanView> createState() => _KanbanViewState();
+  State<TaskKanbanView> createState() => _TaskKanbanViewState();
 }
 
-class _KanbanViewState extends State<KanbanView>
+class _TaskKanbanViewState extends State<TaskKanbanView>
     with SingleTickerProviderStateMixin {
   final PageController _controller = PageController();
   late TabController _tabController;
@@ -44,7 +44,7 @@ class _KanbanViewState extends State<KanbanView>
   }
 
   @override
-  void didUpdateWidget(KanbanView oldWidget) {
+  void didUpdateWidget(TaskKanbanView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.groups.length != widget.groups.length) {
       final oldPage = _page;
@@ -95,7 +95,11 @@ class _KanbanViewState extends State<KanbanView>
   @override
   Widget build(BuildContext context) {
     if (widget.groups.isEmpty) return const Center(child: Text('暂无任务'));
-    final taskProvider = context.watch<TaskProvider>();
+
+    final taskPageProvider = Provider.of<TaskPageProvider>(
+      context,
+      listen: false,
+    );
     return Column(
       children: [
         Container(
@@ -148,14 +152,15 @@ class _KanbanViewState extends State<KanbanView>
               return DragTarget<Task>(
                 onMove: (details) => _switchAtEdge(details.offset),
                 onWillAcceptWithDetails: (details) =>
-                    taskProvider.canDragCurrentTasks &&
+                    taskPageProvider.canDragCurrentTasks &&
                     details.data.parentTaskId == null,
-                onAcceptWithDetails: (details) => taskProvider.moveTaskToGroup(
-                  details.data,
-                  groupTitle: group.title,
-                  columnId: group.columnId,
-                  targetIndex: group.tasks.length,
-                ),
+                onAcceptWithDetails: (details) =>
+                    taskPageProvider.moveTaskToGroup(
+                      details.data,
+                      groupTitle: group.title,
+                      columnId: group.columnId,
+                      targetIndex: group.tasks.length,
+                    ),
                 builder: (context, candidates, rejected) => ListView.builder(
                   itemCount: group.tasks.length,
                   itemBuilder: (context, index) {
@@ -165,11 +170,11 @@ class _KanbanViewState extends State<KanbanView>
                       task: task,
                       isTrashList: widget.currentChecklist.isTrash,
                     );
-                    if (!taskProvider.canDragCurrentTasks) return card;
+                    if (!taskPageProvider.canDragCurrentTasks) return card;
                     return DragTarget<Task>(
                       onMove: (details) => _switchAtEdge(details.offset),
                       onAcceptWithDetails: (details) =>
-                          taskProvider.moveTaskToGroup(
+                          taskPageProvider.moveTaskToGroup(
                             details.data,
                             groupTitle: group.title,
                             columnId: group.columnId,

@@ -103,10 +103,12 @@ class TaskScheduleManager {
     final next = normalize(draft);
     final previous = scheduleOf(task);
     _assign(task, next);
+    task.revision++;
     try {
       await _taskRepository.update(task);
     } catch (_) {
       _assign(task, previous);
+      task.revision--;
       rethrow;
     }
     return syncReminder(task);
@@ -115,11 +117,14 @@ class TaskScheduleManager {
   Future<TaskMutationResult> syncReminder(Task task) async {
     try {
       await _taskReminderService.syncReminder(task);
-      return TaskMutationResult(primaryTask: task, affectedTasks: [task]);
+      return TaskMutationResult(
+        primaryTaskId: task.id,
+        revisions: {task.id: task.revision},
+      );
     } catch (error) {
       return TaskMutationResult(
-        primaryTask: task,
-        affectedTasks: [task],
+        primaryTaskId: task.id,
+        revisions: {task.id: task.revision},
         warnings: [
           TaskMutationWarning(
             type: TaskMutationWarningType.reminderSync,

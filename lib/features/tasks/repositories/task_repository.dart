@@ -202,7 +202,9 @@ class TaskRepository extends BaseRepository<Task>
         if (task == null || task.deletedAt != null) {
           return;
         }
-        task.deletedAt = deletedAt;
+        task
+          ..deletedAt = deletedAt
+          ..revision = task.revision + 1;
         affected.add(task);
         final children = await collection
             .where()
@@ -238,7 +240,9 @@ class TaskRepository extends BaseRepository<Task>
         if (task == null || task.deletedAt != deletionMarker) {
           return;
         }
-        task.deletedAt = null;
+        task
+          ..deletedAt = null
+          ..revision = task.revision + 1;
         final checklistId = task.checklistId;
         if (checklistId == null || !await checklistExists(checklistId)) {
           task.checklistId = 1;

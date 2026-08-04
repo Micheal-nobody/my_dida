@@ -139,7 +139,7 @@ class _ChecklistOrganizationDialogState
                     initialValue: selected.folderId,
                     decoration: const InputDecoration(labelText: '所在文件夹'),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('根级')),
+                      const DropdownMenuItem(child: Text('根级')),
                       for (final folder in provider.folders)
                         DropdownMenuItem(
                           value: folder.id,
@@ -174,39 +174,6 @@ class _ChecklistOrganizationDialogState
                         icon: const Icon(Icons.arrow_downward),
                       ),
                     ],
-                  ),
-                  DropdownButtonFormField<ChecklistViewMode>(
-                    initialValue: selected.viewMode,
-                    decoration: const InputDecoration(labelText: '默认视图'),
-                    items: const [
-                      DropdownMenuItem(
-                        value: ChecklistViewMode.list,
-                        child: Text('列表'),
-                      ),
-                      DropdownMenuItem(
-                        value: ChecklistViewMode.kanban,
-                        child: Text('看板'),
-                      ),
-                    ],
-                    onChanged: (value) => provider.updateChecklistSettings(
-                      selected.id,
-                      viewMode: value,
-                    ),
-                  ),
-                  DropdownButtonFormField<ChecklistSortMode>(
-                    initialValue: selected.sortMode,
-                    decoration: const InputDecoration(labelText: '列内排序'),
-                    items: [
-                      for (final mode in ChecklistSortMode.values)
-                        DropdownMenuItem(
-                          value: mode,
-                          child: Text(_sortModeLabel(mode)),
-                        ),
-                    ],
-                    onChanged: (value) => provider.updateChecklistSettings(
-                      selected.id,
-                      sortMode: value,
-                    ),
                   ),
                   const SizedBox(height: 12),
                   _columns(provider, selected.id),
@@ -382,11 +349,4 @@ class _ChecklistOrganizationDialogState
     controller.dispose();
     return result;
   }
-
-  String _sortModeLabel(ChecklistSortMode mode) => switch (mode) {
-    ChecklistSortMode.custom => '自定义',
-    ChecklistSortMode.dueDate => '截止时间',
-    ChecklistSortMode.priority => '优先级',
-    ChecklistSortMode.title => '标题',
-  };
 }

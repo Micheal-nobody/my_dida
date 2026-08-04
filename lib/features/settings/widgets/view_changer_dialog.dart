@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:provider/provider.dart';
 
 class ViewChangerDialog extends StatelessWidget {
@@ -17,8 +18,8 @@ class ViewChangerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = Provider.of<TaskProvider>(context);
-    final currentMode = provider.viewState.viewMode;
+    final taskPageProvider = Provider.of<TaskPageProvider>(context);
+    final currentMode = taskPageProvider.viewState.viewMode;
 
     return SafeArea(
       child: Column(
@@ -38,14 +39,14 @@ class ViewChangerDialog extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             title: const Text('列表视图'),
-            trailing: currentMode == TaskViewMode.list
+            trailing: currentMode == ChecklistViewMode.list
                 ? Icon(
                     Icons.check,
                     color: Theme.of(context).colorScheme.primary,
                   )
                 : null,
             onTap: () {
-              provider.setViewMode(TaskViewMode.list);
+              taskPageProvider.setViewMode(ChecklistViewMode.list);
               if (!context.mounted) return;
               Navigator.pop(context);
             },
@@ -56,14 +57,14 @@ class ViewChangerDialog extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             title: const Text('看板视图'),
-            trailing: currentMode == TaskViewMode.board
+            trailing: currentMode == ChecklistViewMode.kanban
                 ? Icon(
                     Icons.check,
                     color: Theme.of(context).colorScheme.primary,
                   )
                 : null,
             onTap: () {
-              provider.setViewMode(TaskViewMode.board);
+              taskPageProvider.setViewMode(ChecklistViewMode.kanban);
               if (!context.mounted) return;
               Navigator.pop(context);
             },
