@@ -7,8 +7,6 @@ RepeatPattern mapSelectionToRepeatPattern(
 ) {
   if (selection == '无') return const RepeatPattern.none();
   if (selection == '每天') return const RepeatPattern.daily();
-  if (selection == '每分钟') return const RepeatPattern.minutely();
-  if (selection == '每小时') return const RepeatPattern.hourly();
   if (selection.startsWith('每周')) {
     if (selection.startsWith('每周工作日')) {
       return const RepeatPattern.weekly([1, 2, 3, 4, 5]);
@@ -40,10 +38,6 @@ String rruleToSelection(RepeatPattern pattern) {
   switch (pattern.type) {
     case RepeatType.none:
       return '无';
-    case RepeatType.minutely:
-      return '每分钟';
-    case RepeatType.hourly:
-      return '每小时';
     case RepeatType.daily:
       return '每天';
     case RepeatType.weekly:

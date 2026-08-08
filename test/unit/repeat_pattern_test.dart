@@ -68,10 +68,6 @@ void main() {
       expect(parsedDaily.interval, 2);
 
       expect(
-        RepeatPattern.parse('RRULE:FREQ=MINUTELY;INTERVAL=15').type,
-        RepeatType.minutely,
-      );
-      expect(
         RepeatPattern.parse('RRULE:FREQ=HOURLY;INTERVAL=2').toRRuleString(),
         'RRULE:FREQ=HOURLY;INTERVAL=2',
       );
@@ -192,18 +188,6 @@ void main() {
       expect(
         workday.nextOccurrenceAfter(start, DateTime(2026, 6, 22, 9)),
         DateTime(2026, 6, 23, 9),
-      );
-    });
-
-    test('分钟与小时规则保持真实经过时长', () {
-      final start = DateTime.utc(2026, 3, 8, 6, 30);
-      expect(
-        const RepeatPattern.hourly().nextOccurrenceAfter(start, start),
-        DateTime.utc(2026, 3, 8, 7, 30),
-      );
-      expect(
-        const RepeatPattern.minutely(30).nextOccurrenceAfter(start, start),
-        DateTime.utc(2026, 3, 8, 7),
       );
     });
   });

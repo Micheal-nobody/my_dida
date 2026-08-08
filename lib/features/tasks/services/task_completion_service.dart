@@ -1,20 +1,17 @@
 import 'package:my_dida/features/tasks/models/check_point.dart';
-import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 class TaskCompletionService extends TaskMutationSupport {
   TaskCompletionService(
-    TaskRepository taskRepository, {
+    super.taskRepository, {
     required this.reminderService,
     TaskTimeDomain? timeDomain,
-  }) : timeDomain = timeDomain ?? TaskTimeDomain(),
-       super(taskRepository);
+  }) : timeDomain = timeDomain ?? TaskTimeDomain();
 
   final TaskReminderService reminderService;
   final TaskTimeDomain timeDomain;
@@ -100,22 +97,13 @@ class TaskCompletionService extends TaskMutationSupport {
   Future<Task?> _createNextOccurrence(Task task) async {
     final anchor = task.scheduleAnchor;
     if (anchor == null) return null;
-    final durationType =
-        task.rrule.type == RepeatType.minutely ||
-        task.rrule.type == RepeatType.hourly;
     final wallAnchor = task.time.mode == TaskTimeMode.fixed
         ? timeDomain.utcToWall(anchor, task.time.timezone)
         : anchor;
-    final comparisonAnchor =
-        durationType && task.time.mode == TaskTimeMode.fixed
-        ? anchor.toUtc()
-        : wallAnchor;
-    final nextValue = task.rrule.nextOccurrenceAfter(
-      comparisonAnchor,
-      comparisonAnchor,
-    );
+    final nextValue = task.rrule.nextOccurrenceAfter(wallAnchor, wallAnchor);
+
     if (nextValue == null) return null;
-    final nextAnchor = task.time.mode == TaskTimeMode.fixed && !durationType
+    final nextAnchor = task.time.mode == TaskTimeMode.fixed
         ? timeDomain.resolveAutomaticOccurrence(nextValue, task.time.timezone)
         : nextValue;
     final duration = task.startTime != null && task.endTime != null

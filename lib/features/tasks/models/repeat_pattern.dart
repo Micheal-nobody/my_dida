@@ -3,8 +3,6 @@ import 'package:my_dida/core/utils/rrule_util.dart';
 
 enum RepeatType {
   none,
-  minutely,
-  hourly,
   daily,
   weekly,
   monthly,
@@ -29,18 +27,6 @@ class RepeatPattern {
 
   const RepeatPattern.daily([this.interval = 1])
     : type = RepeatType.daily,
-      weekdays = const [],
-      dayOfMonth = null,
-      month = null;
-
-  const RepeatPattern.minutely([this.interval = 1])
-    : type = RepeatType.minutely,
-      weekdays = const [],
-      dayOfMonth = null,
-      month = null;
-
-  const RepeatPattern.hourly([this.interval = 1])
-    : type = RepeatType.hourly,
       weekdays = const [],
       dayOfMonth = null,
       month = null;
@@ -176,10 +162,6 @@ class RepeatPattern {
     final int interval = int.tryParse(parts['INTERVAL'] ?? '1') ?? 1;
 
     switch (freq) {
-      case 'MINUTELY':
-        return RepeatPattern.minutely(interval);
-      case 'HOURLY':
-        return RepeatPattern.hourly(interval);
       case 'DAILY':
         return RepeatPattern.daily(interval);
       case 'WEEKLY':
@@ -209,10 +191,6 @@ class RepeatPattern {
     switch (type) {
       case RepeatType.none:
         return null;
-      case RepeatType.minutely:
-        return 'RRULE:FREQ=MINUTELY;INTERVAL=$interval';
-      case RepeatType.hourly:
-        return 'RRULE:FREQ=HOURLY;INTERVAL=$interval';
       case RepeatType.ebbinghaus:
         return 'CUSTOM:EBBINGHAUS';
       case RepeatType.workday:
@@ -237,10 +215,6 @@ class RepeatPattern {
     switch (type) {
       case RepeatType.none:
         return '无';
-      case RepeatType.minutely:
-        return interval == 1 ? '每分钟' : '每 $interval 分钟';
-      case RepeatType.hourly:
-        return interval == 1 ? '每小时' : '每 $interval 小时';
       case RepeatType.ebbinghaus:
         return '艾宾浩斯记忆法';
       case RepeatType.workday:
@@ -270,18 +244,6 @@ class RepeatPattern {
   /// Compute the next occurrence strictly after `anchor`
   DateTime? nextOccurrenceAfter(DateTime startTime, DateTime anchor) {
     if (isNone) return null;
-
-    if (type == RepeatType.minutely) {
-      final elapsed = anchor.difference(startTime).inMinutes;
-      final steps = elapsed < 0 ? 1 : elapsed ~/ interval + 1;
-      return startTime.add(Duration(minutes: steps * interval));
-    }
-    if (type == RepeatType.hourly) {
-      final elapsed = anchor.difference(startTime).inMicroseconds;
-      final unit = Duration(hours: interval).inMicroseconds;
-      final steps = elapsed < 0 ? 1 : elapsed ~/ unit + 1;
-      return startTime.add(Duration(microseconds: steps * unit));
-    }
 
     final normalizedStart = DateTime(
       startTime.year,

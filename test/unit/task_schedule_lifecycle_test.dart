@@ -72,7 +72,7 @@ void main() {
           endTime: DateTime.utc(2026, 9, 1, 9),
           timezone: 'America/New_York',
         ),
-        repeat: const RepeatPattern.hourly(2),
+        repeat: const RepeatPattern.monthly(2),
         notificationEnabled: true,
         reminderOffsets: const [5],
       ),

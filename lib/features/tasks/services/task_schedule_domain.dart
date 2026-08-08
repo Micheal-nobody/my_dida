@@ -1,4 +1,3 @@
-import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
@@ -33,9 +32,6 @@ class TaskScheduleDomain {
       anchor.minute,
       anchor.second,
     );
-    final durationType =
-        schedule.repeat.type == RepeatType.minutely ||
-        schedule.repeat.type == RepeatType.hourly;
     final occurrenceAnchor = schedule.time.mode == TaskTimeMode.fixed
         ? _timeDomain.resolveAutomaticOccurrence(
             occurrenceWall,
@@ -54,7 +50,7 @@ class TaskScheduleDomain {
     final originalStart = schedule.time.startTime!;
     final originalEnd = schedule.time.endTime!;
     DateTime occurrenceEnd;
-    if (durationType || schedule.time.mode != TaskTimeMode.fixed) {
+    if (schedule.time.mode != TaskTimeMode.fixed) {
       occurrenceEnd = occurrenceAnchor.add(
         originalEnd.difference(originalStart),
       );

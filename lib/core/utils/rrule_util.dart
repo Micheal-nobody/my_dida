@@ -87,18 +87,6 @@ class RRuleUtil {
     }
 
     switch (pattern.type) {
-      case RepeatType.minutely:
-        while (results.length < count) {
-          results.add(cursor);
-          cursor = cursor.add(Duration(minutes: pattern.interval));
-        }
-        break;
-      case RepeatType.hourly:
-        while (results.length < count) {
-          results.add(cursor);
-          cursor = cursor.add(Duration(hours: pattern.interval));
-        }
-        break;
       case RepeatType.daily:
         while (results.length < count) {
           if (addIfSameDay(cursor)) break;
@@ -208,10 +196,6 @@ class RRuleUtil {
     final daysDifference = rangeEnd.difference(rangeStart).inDays;
 
     switch (pattern.type) {
-      case RepeatType.minutely:
-        return rangeEnd.difference(rangeStart).inMinutes + 2;
-      case RepeatType.hourly:
-        return rangeEnd.difference(rangeStart).inHours + 2;
       case RepeatType.daily:
         return daysDifference + 1;
       case RepeatType.weekly:
