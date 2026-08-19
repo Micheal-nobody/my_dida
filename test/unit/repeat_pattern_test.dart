@@ -68,8 +68,8 @@ void main() {
       expect(parsedDaily.interval, 2);
 
       expect(
-        RepeatPattern.parse('RRULE:FREQ=HOURLY;INTERVAL=2').toRRuleString(),
-        'RRULE:FREQ=HOURLY;INTERVAL=2',
+        RepeatPattern.parse('RRULE:FREQ=HOURLY;INTERVAL=2'),
+        const RepeatPattern.none(),
       );
 
       final parsedWeekly = RepeatPattern.parse(
