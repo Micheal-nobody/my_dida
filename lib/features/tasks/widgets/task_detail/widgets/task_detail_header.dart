@@ -49,12 +49,8 @@ class TaskDetailHeader extends StatelessWidget {
 
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

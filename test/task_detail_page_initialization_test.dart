@@ -25,6 +25,7 @@ import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/widgets/sub_task_section.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_bottom_bar.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_header.dart';
 import 'package:provider/provider.dart';
@@ -225,7 +226,8 @@ void main() {
     );
     expect(find.byType(DateTimeSelector), findsOneWidget);
     expect(find.byType(TaskPrioritySelector), findsOneWidget);
-    expect(find.text('描述'), findsOneWidget);
+    expect(find.text('任务描述'), findsOneWidget);
+    expect(find.text('描述'), findsNothing);
     expect(find.text('检查项'), findsOneWidget);
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('标签'), findsOneWidget);
@@ -233,6 +235,35 @@ void main() {
     expect(find.text('子任务'), findsOneWidget);
     expect(find.text('1/3'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    final pageScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    final pageColorScheme = Theme.of(
+      tester.element(find.byType(TaskDetailPage)),
+    ).colorScheme;
+    expect(
+      pageScaffold.backgroundColor,
+      pageColorScheme.surfaceContainerLowest,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TaskDetailHeader),
+        matching: find.byWidgetPredicate((widget) {
+          final decoration = widget is Container ? widget.decoration : null;
+          return decoration is BoxDecoration && decoration.color != null;
+        }),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SubTaskSection),
+        matching: find.byWidgetPredicate((widget) {
+          final decoration = widget is Container ? widget.decoration : null;
+          return decoration is BoxDecoration && decoration.color != null;
+        }),
+      ),
+      findsNothing,
+    );
 
     final titleField = find.descendant(
       of: title,

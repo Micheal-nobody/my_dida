@@ -198,8 +198,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                     ),
 
                   // 描述（富文本）
-                  if (task!.description.trim().isNotEmpty)
-                    const _TaskDetailSectionHeader(title: '描述'),
                   TaskDescriptionEditor(
                     key: ValueKey('desc_${task!.id}'),
                     taskId: task!.id,
@@ -359,7 +357,10 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       );
     }
 
-    return Scaffold(body: SafeArea(child: body));
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+      body: SafeArea(child: body),
+    );
   }
 }
 
