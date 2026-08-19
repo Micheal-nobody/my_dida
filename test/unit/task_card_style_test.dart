@@ -78,6 +78,7 @@ void main() {
 
     final tile = tester.widget<ListTile>(find.byType(ListTile));
     expect(tile.titleAlignment, ListTileTitleAlignment.titleHeight);
+    expect(tile.subtitle, isNull);
   });
 
   testWidgets('任务描述在标题与时间之间单行显示', (tester) async {
@@ -101,7 +102,7 @@ void main() {
     expect(descriptionTop, lessThan(timeTop));
   });
 
-  testWidgets('空白任务描述不占用布局空间', (tester) async {
+  testWidgets('空白任务描述不显示原始内容', (tester) async {
     await pumpCard(
       tester,
       isFirst: true,
@@ -110,6 +111,29 @@ void main() {
     );
 
     expect(find.text('   '), findsNothing);
+  });
+
+  testWidgets('无描述时时间信息不应更远离卡片底部', (tester) async {
+    Future<double> bottomGap(Task task) async {
+      final card = await pumpCard(
+        tester,
+        isFirst: true,
+        isLast: true,
+        task: task,
+      );
+      final cardBottom = tester.getBottomLeft(find.byWidget(card)).dy;
+      final timeBottom = tester
+          .getBottomLeft(find.text(TimeFormatter.formatTaskDate(null)))
+          .dy;
+      return cardBottom - timeBottom;
+    }
+
+    final withoutDescriptionGap = await bottomGap(Task(name: '无描述'));
+    final withDescriptionGap = await bottomGap(
+      Task(name: '有描述', description: '任务描述'),
+    );
+
+    expect(withoutDescriptionGap, lessThanOrEqualTo(withDescriptionGap));
   });
 
   testWidgets('分组首卡仅顶部保留圆角', (tester) async {
