@@ -135,4 +135,41 @@ void main() {
     expect(task.description, '有点麻烦，但是得做');
     expect(task.completedAt, DateTime.utc(2026, 6, 7, 12, 12, 48));
   });
+
+  test('真实滴答备份中的已完成项目符号解析为检查点', () async {
+    final csv = await File(
+      'docs/version_goal/v130/Dida-backup-2026-07-22.csv',
+    ).readAsString();
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    final task = (await isar.tasks.where().findAll()).singleWhere(
+      (task) => task.name == '洗澡!',
+    );
+    expect(task.description, '上次耗时20分钟（收拾物品，洗，回来）');
+    expect(task.checkpoints.map((checkpoint) => checkpoint.name), [
+      '沐浴露，洗发膏，护发素',
+      '上衣，裤子，内裤',
+      '眼镜盒，拖鞋',
+      '回来后把内裤泡起来',
+    ]);
+    expect(task.checkpoints.every((checkpoint) => checkpoint.isDone), isTrue);
+  });
+
+  test('检查点兼容非 LF 行分隔符', () async {
+    const csv =
+        '$_header'
+        '生活,日常,洗澡!,CHECKLIST,,"说明\r▪ 第一项\r▪ 第二项",Y,,,,,0,0,,,1,Asia/Shanghai,false,false,,,LIST,1,,TASK\n';
+
+    await service.importCsv(csv);
+
+    final task = (await isar.tasks.where().findAll()).single;
+    expect(task.description, '说明');
+    expect(task.checkpoints.map((checkpoint) => checkpoint.name), [
+      '第一项',
+      '第二项',
+    ]);
+    expect(task.checkpoints.every((checkpoint) => checkpoint.isDone), isTrue);
+  });
 }

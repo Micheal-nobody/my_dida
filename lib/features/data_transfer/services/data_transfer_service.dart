@@ -92,20 +92,25 @@ class DataTransferService {
 
   Future<DidaImportReport> previewDidaCsv(String filePath) async {
     final file = File(filePath);
-    if (!await file.exists()) throw FileNotFoundException('备份文件不存在: $filePath');
-    return DidaImportService(_isar).preview(await file.readAsString());
+    if (!file.existsSync()) throw FileNotFoundException('备份文件不存在: $filePath');
+    return DidaImportService(_isar).preview(await _readDidaCsv(file));
   }
 
   Future<DidaImportReport> importDidaCsv(String filePath) async {
     final file = File(filePath);
-    if (!await file.exists()) throw FileNotFoundException('备份文件不存在: $filePath');
-    return DidaImportService(_isar).importCsv(await file.readAsString());
+    if (!file.existsSync()) throw FileNotFoundException('备份文件不存在: $filePath');
+    return DidaImportService(_isar).importCsv(await _readDidaCsv(file));
+  }
+
+  Future<String> _readDidaCsv(File file) async {
+    final content = await file.readAsString();
+    return content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   }
 
   Future<void> _importMyDidaJson(String filePath) async {
     try {
       final file = File(filePath);
-      if (!await file.exists()) {
+      if (!file.existsSync()) {
         throw FileNotFoundException('备份文件不存在: $filePath');
       }
 

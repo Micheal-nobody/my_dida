@@ -450,13 +450,15 @@ class DidaImportService {
     if (kind != 'CHECKLIST') return (content, const []);
     final description = <String>[];
     final checkpoints = <CheckPoint>[];
-    for (final line in content.split('\n')) {
+    final checkpointPattern = RegExp(r'^([▫▪])\s*(.*)$');
+    for (final line in content.split(RegExp(r'\r\n|[\n\r\u2028\u2029]'))) {
       final trimmed = line.trim();
-      if (trimmed.startsWith('▫') || trimmed.startsWith('▪')) {
+      final match = checkpointPattern.firstMatch(trimmed);
+      if (match != null) {
         checkpoints.add(
           CheckPoint(
-            name: trimmed.substring(1).trim(),
-            isDone: trimmed.startsWith('▪'),
+            name: match.group(2)!.trim(),
+            isDone: match.group(1) == '▪',
           ),
         );
       } else {
