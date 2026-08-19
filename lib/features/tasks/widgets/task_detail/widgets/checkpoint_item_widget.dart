@@ -20,9 +20,9 @@ class CheckpointItemWidget extends StatefulWidget {
   final int index;
   final CheckPoint checkpoint;
   final ValueChanged<bool>? onToggle;
-  final ValueChanged<String>? onRename;
+  final Future<void> Function(String)? onRename;
   final VoidCallback? onDelete;
-  final VoidCallback? onSubmitted;
+  final Future<void> Function(String)? onSubmitted;
 
   @override
   State<CheckpointItemWidget> createState() => _CheckpointItemWidgetState();
@@ -87,7 +87,7 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
     }
 
     if (widget.onRename != null) {
-      widget.onRename!(trimmedValue);
+      await widget.onRename!(trimmedValue);
     }
     if (mounted) {
       setState(() {
@@ -128,17 +128,21 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                   hintText: '步骤内容',
                 ),
                 onSubmitted: (value) async {
-                  await _flushRename();
-                  if (value.trim().isNotEmpty && widget.onSubmitted != null) {
-                    widget.onSubmitted!();
+                  _renameDebounce?.cancel();
+                  final trimmedValue = value.trim();
+                  if (trimmedValue.isNotEmpty && widget.onSubmitted != null) {
+                    await widget.onSubmitted!(trimmedValue);
+                  }
+                  if (mounted) {
+                    setState(() {
+                      _isEditing = false;
+                    });
                   }
                 },
                 onChanged: (_) {
                   _scheduleRename();
                 },
-                onEditingComplete: () async {
-                  await _flushRename();
-                },
+                onEditingComplete: () {},
               )
             : GestureDetector(
                 onTap: () {

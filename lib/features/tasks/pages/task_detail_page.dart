@@ -274,10 +274,20 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                 items,
                               );
                             },
-                            onSubmitted: () async {
+                            onSubmitted: (newName) async {
+                              final items = task!.checkpoints
+                                  .map(
+                                    (item) => CheckPoint(
+                                      name: item.name,
+                                      isDone: item.isDone,
+                                    ),
+                                  )
+                                  .toList();
+                              items[entry.key].name = newName;
+                              items.add(CheckPoint());
                               await contentService.replaceCheckpoints(
                                 task!.id,
-                                [...task!.checkpoints, CheckPoint()],
+                                items,
                               );
                             },
                           ),

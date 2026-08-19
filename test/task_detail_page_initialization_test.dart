@@ -359,6 +359,78 @@ void main() {
     expect(find.text('添加备注...'), findsOneWidget);
     expect(find.byType(TextField), findsAtLeastNWidgets(2));
   });
+
+  testWidgets('检查点输入 Enter 时先保存当前内容再新建检查点', (tester) async {
+    await getIt.reset();
+    getIt.registerSingleton<AttachmentService>(_UnusedAttachmentService());
+    final repository = _DelayedTaskRepository();
+    final taskProvider = TaskProvider(
+      taskRepository: repository,
+      viewPreferenceRepository: _UnusedTaskViewPreferenceRepository(),
+      taskCalendarProjectionService: _UnusedTaskCalendarProjectionService(),
+    );
+    final contentService = _RecordingTaskContentService();
+    final checklistProvider = _FakeChecklistProvider();
+    final taskPageProvider = _FakeTaskPageProvider();
+    addTearDown(() async {
+      taskProvider.dispose();
+      checklistProvider.dispose();
+      taskPageProvider.dispose();
+      await repository.dispose();
+      await getIt.reset();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TaskProvider>.value(value: taskProvider),
+          ChangeNotifierProvider<ChecklistProvider>.value(
+            value: checklistProvider,
+          ),
+          ChangeNotifierProvider<TaskPageProvider>.value(
+            value: taskPageProvider,
+          ),
+          Provider<TaskContentService>.value(value: contentService),
+          Provider<TaskClassificationService>.value(
+            value: _UnusedTaskClassificationService(),
+          ),
+          Provider<TaskCompletionService>.value(
+            value: _UnusedTaskCompletionService(),
+          ),
+          Provider<TaskCreationService>.value(
+            value: _UnusedTaskCreationService(),
+          ),
+          Provider<TaskOrganizationService>.value(
+            value: _UnusedTaskOrganizationService(),
+          ),
+          Provider<TaskScheduleService>.value(
+            value: _UnusedTaskScheduleService(),
+          ),
+        ],
+        child: const MaterialApp(home: TaskDetailPage(taskId: 1)),
+      ),
+    );
+
+    repository.completeTask(
+      Task(
+        name: '任务',
+        checkpoints: [CheckPoint(name: '旧内容')],
+      )..id = 1,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('旧内容'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, '新内容');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+
+    expect(contentService.checkpointReplacements, hasLength(1));
+    expect(
+      contentService.checkpointReplacements.last.map((item) => item.name),
+      ['新内容', ''],
+    );
+  });
 }
 
 class _DelayedTaskRepository extends TaskRepository {
@@ -399,6 +471,7 @@ class _UnusedTaskContentService implements TaskContentService {
 
 class _RecordingTaskContentService implements TaskContentService {
   String? renamedTitle;
+  final List<List<CheckPoint>> checkpointReplacements = [];
 
   @override
   Future<TaskMutationResult> rename(
@@ -407,6 +480,20 @@ class _RecordingTaskContentService implements TaskContentService {
     int? expectedRevision,
   }) async {
     renamedTitle = title;
+    return TaskMutationResult(primaryTaskId: taskId);
+  }
+
+  @override
+  Future<TaskMutationResult> replaceCheckpoints(
+    int taskId,
+    List<CheckPoint> checkpoints, {
+    int? expectedRevision,
+  }) async {
+    checkpointReplacements.add(
+      checkpoints
+          .map((item) => CheckPoint(name: item.name, isDone: item.isDone))
+          .toList(),
+    );
     return TaskMutationResult(primaryTaskId: taskId);
   }
 
