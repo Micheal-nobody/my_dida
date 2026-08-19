@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 
@@ -21,6 +22,20 @@ void main() {
     expect(value.selectedDate, DateTime(2026, 7, 30));
     expect(value.startTime, const TimeOfDay(hour: 9, minute: 30));
     expect(value.reminderOffsets, [15]);
+  });
+
+  test('固定截止任务选择后按任务时区显示当地时间', () {
+    final result = TaskScheduleEditor.fromPickerValue(
+      value: CustomDateTimePickerValue(
+        selectedDate: DateTime(2026, 8, 19),
+        startTime: const TimeOfDay(hour: 23, minute: 41),
+      ),
+      initialTime: TaskTime(timezone: 'Asia/Shanghai'),
+      timezone: 'Asia/Shanghai',
+      useFloatingTime: false,
+    );
+
+    expect(DateTimeSelector.formatInitialTime(result.time), contains('23:41'));
   });
 
   test('时间段结果按全局浮动规则生成任务时间', () {

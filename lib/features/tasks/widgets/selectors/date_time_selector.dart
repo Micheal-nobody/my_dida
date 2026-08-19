@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
 import 'package:provider/provider.dart';
 
@@ -18,6 +19,19 @@ class DateTimeSelector extends StatelessWidget {
   final bool isHighlight;
   final TaskTime? initialTime;
   final void Function(TaskScheduleEditResult) onChanged;
+
+  @visibleForTesting
+  static String formatInitialTime(TaskTime? time) {
+    if (time == null) return '日期与提醒';
+    final domain = TaskTimeDomain();
+    final start = time.mode == TaskTimeMode.fixed && time.startTime != null
+        ? domain.utcToWall(time.startTime!, time.timezone)
+        : time.startTime;
+    final end = time.mode == TaskTimeMode.fixed && time.endTime != null
+        ? domain.utcToWall(time.endTime!, time.timezone)
+        : time.endTime;
+    return TimeFormatter.formatTaskDateTimeRange(start, end);
+  }
 
   Future<void> showDateTimePicker(BuildContext context) async {
     final defaultTimezone = await context
@@ -49,10 +63,7 @@ class DateTimeSelector extends StatelessWidget {
             const SizedBox.shrink(),
 
           Text(
-            TimeFormatter.formatTaskDateTimeRange(
-              initialTime?.startTime,
-              initialTime?.endTime,
-            ),
+            formatInitialTime(initialTime),
             style: TextStyle(
               color: isHighlight
                   ? Theme.of(context).colorScheme.primary

@@ -183,7 +183,7 @@ class RRuleUtil {
     final allOccurrences = nextOccurrences(startTime, rrule, maxOccurrences);
 
     return allOccurrences
-        .where((date) => !date.isBefore(rangeStart) && !date.isAfter(rangeEnd))
+        .where((date) => !date.isBefore(rangeStart) && date.isBefore(rangeEnd))
         .toList();
   }
 
