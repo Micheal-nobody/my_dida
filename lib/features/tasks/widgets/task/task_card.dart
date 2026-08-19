@@ -30,6 +30,7 @@ class TaskCard extends StatelessWidget {
     final checklist = Provider.of<ChecklistProvider>(
       context,
     ).getById(task.checklistId);
+    final description = task.description.trim();
 
     final now = DateTime.now();
     return Card(
@@ -104,6 +105,12 @@ class TaskCard extends StatelessWidget {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (description.isNotEmpty)
+                      Text(
+                        description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     Row(
                       children: [
                         Row(

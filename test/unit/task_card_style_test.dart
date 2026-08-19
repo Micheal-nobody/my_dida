@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/themes/app_color_palette.dart';
 import 'package:my_dida/core/themes/app_theme.dart';
-import 'package:my_dida/core/constants/app_constants.dart';
+import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
-import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
 class _FakeChecklistProvider extends ChangeNotifier
@@ -38,6 +39,7 @@ void main() {
     WidgetTester tester, {
     required bool isFirst,
     required bool isLast,
+    Task? task,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -53,7 +55,7 @@ void main() {
           ],
           child: Scaffold(
             body: TaskCard(
-              task: Task(name: '任务'),
+              task: task ?? Task(name: '任务'),
               isFirst: isFirst,
               isLast: isLast,
             ),
@@ -76,6 +78,38 @@ void main() {
 
     final tile = tester.widget<ListTile>(find.byType(ListTile));
     expect(tile.titleAlignment, ListTileTitleAlignment.titleHeight);
+  });
+
+  testWidgets('任务描述在标题与时间之间单行显示', (tester) async {
+    await pumpCard(
+      tester,
+      isFirst: true,
+      isLast: true,
+      task: Task(name: '任务', description: '这是一段任务描述'),
+    );
+
+    final description = tester.widget<Text>(find.text('这是一段任务描述'));
+    expect(description.maxLines, 1);
+    expect(description.overflow, TextOverflow.ellipsis);
+
+    final titleTop = tester.getTopLeft(find.text('任务')).dy;
+    final descriptionTop = tester.getTopLeft(find.text('这是一段任务描述')).dy;
+    final timeTop = tester
+        .getTopLeft(find.text(TimeFormatter.formatTaskDate(null)))
+        .dy;
+    expect(descriptionTop, greaterThan(titleTop));
+    expect(descriptionTop, lessThan(timeTop));
+  });
+
+  testWidgets('空白任务描述不占用布局空间', (tester) async {
+    await pumpCard(
+      tester,
+      isFirst: true,
+      isLast: true,
+      task: Task(name: '任务', description: '   '),
+    );
+
+    expect(find.text('   '), findsNothing);
   });
 
   testWidgets('分组首卡仅顶部保留圆角', (tester) async {

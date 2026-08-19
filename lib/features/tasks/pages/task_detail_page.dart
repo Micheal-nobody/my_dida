@@ -93,7 +93,17 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       context,
       listen: false,
     );
+    taskProvider.addListener(_refreshTask);
     unawaited(_loadTask());
+  }
+
+  void _refreshTask() {
+    if (!mounted || task == null) return;
+    final updatedTask = taskProvider.tasks
+        .where((candidate) => candidate.id == widget.taskId)
+        .firstOrNull;
+    if (updatedTask == null) return;
+    setState(() => task = updatedTask);
   }
 
   Future<void> _loadTask() async {
@@ -110,6 +120,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   ) async {
     await contentService.changeDescription(task!.id, newDescription.trim());
   });
+
+  @override
+  void dispose() {
+    taskProvider.removeListener(_refreshTask);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
