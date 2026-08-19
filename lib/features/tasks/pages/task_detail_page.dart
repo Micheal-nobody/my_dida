@@ -14,7 +14,6 @@ import 'package:my_dida/features/tasks/widgets/task_detail/widgets/checkpoint_it
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/sub_task_section.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_bottom_bar.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_header.dart';
-import 'package:my_dida/shared/widgets/inline_editable_text_field.dart';
 import 'package:provider/provider.dart';
 
 // 任务详情 BottomSheet（由 TaskCard 的 onTap 触发）
@@ -156,7 +155,10 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       body = Column(
         children: [
           // 上区域 (Top region) - 不支持滑动
-          TaskDetailHeader(task: task!),
+          TaskDetailHeader(
+            task: task!,
+            onRename: (updated) => contentService.rename(task!.id, updated),
+          ),
 
           // 中区域 (Middle region) - 支持上下滑动
           Expanded(
@@ -195,21 +197,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                       },
                     ),
 
-                  // 标题 (任务名)
-                  InlineEditableTextField(
-                    key: ValueKey('title_${task!.id}'),
-                    value: task!.name,
-                    onSubmit: (updated) async {
-                      await contentService.rename(task!.id, updated);
-                    },
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
                   // 描述（富文本）
+                  if (task!.description.trim().isNotEmpty)
+                    const _TaskDetailSectionHeader(title: '描述'),
                   TaskDescriptionEditor(
                     key: ValueKey('desc_${task!.id}'),
                     taskId: task!.id,
@@ -223,82 +213,91 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   ),
 
                   // CheckpointItems
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (task!.checkpoints.isEmpty) const SizedBox.shrink(),
-
-                      for (final entry in sortedCheckpointEntries)
-                        CheckpointItemWidget(
-                          key: ValueKey(
-                            'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
+                  if (task!.checkpoints.isNotEmpty) ...[
+                    _TaskDetailSectionHeader(
+                      title: '检查项',
+                      countLabel:
+                          '${task!.checkpoints.where((item) => item.isDone).length}/${task!.checkpoints.length}',
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final entry in sortedCheckpointEntries)
+                          CheckpointItemWidget(
+                            key: ValueKey(
+                              'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
+                            ),
+                            task: task!,
+                            index: entry.key,
+                            checkpoint: entry.value,
+                            onToggle: (isDone) async {
+                              final items = task!.checkpoints
+                                  .map(
+                                    (item) => CheckPoint(
+                                      name: item.name,
+                                      isDone: item.isDone,
+                                    ),
+                                  )
+                                  .toList();
+                              items[entry.key].isDone = isDone;
+                              await contentService.replaceCheckpoints(
+                                task!.id,
+                                items,
+                              );
+                            },
+                            onRename: (newName) async {
+                              final items = task!.checkpoints
+                                  .map(
+                                    (item) => CheckPoint(
+                                      name: item.name,
+                                      isDone: item.isDone,
+                                    ),
+                                  )
+                                  .toList();
+                              items[entry.key].name = newName;
+                              await contentService.replaceCheckpoints(
+                                task!.id,
+                                items,
+                              );
+                            },
+                            onDelete: () async {
+                              final items =
+                                  task!.checkpoints
+                                      .map(
+                                        (item) => CheckPoint(
+                                          name: item.name,
+                                          isDone: item.isDone,
+                                        ),
+                                      )
+                                      .toList()
+                                    ..removeAt(entry.key);
+                              await contentService.replaceCheckpoints(
+                                task!.id,
+                                items,
+                              );
+                            },
+                            onSubmitted: () async {
+                              await contentService.replaceCheckpoints(
+                                task!.id,
+                                [...task!.checkpoints, CheckPoint()],
+                              );
+                            },
                           ),
-                          task: task!,
-                          index: entry.key,
-                          checkpoint: entry.value,
-                          onToggle: (isDone) async {
-                            final items = task!.checkpoints
-                                .map(
-                                  (item) => CheckPoint(
-                                    name: item.name,
-                                    isDone: item.isDone,
-                                  ),
-                                )
-                                .toList();
-                            items[entry.key].isDone = isDone;
-                            await contentService.replaceCheckpoints(
-                              task!.id,
-                              items,
-                            );
-                          },
-                          onRename: (newName) async {
-                            final items = task!.checkpoints
-                                .map(
-                                  (item) => CheckPoint(
-                                    name: item.name,
-                                    isDone: item.isDone,
-                                  ),
-                                )
-                                .toList();
-                            items[entry.key].name = newName;
-                            await contentService.replaceCheckpoints(
-                              task!.id,
-                              items,
-                            );
-                          },
-                          onDelete: () async {
-                            final items =
-                                task!.checkpoints
-                                    .map(
-                                      (item) => CheckPoint(
-                                        name: item.name,
-                                        isDone: item.isDone,
-                                      ),
-                                    )
-                                    .toList()
-                                  ..removeAt(entry.key);
-                            await contentService.replaceCheckpoints(
-                              task!.id,
-                              items,
-                            );
-                          },
-                          onSubmitted: () async {
-                            await contentService.replaceCheckpoints(task!.id, [
-                              ...task!.checkpoints,
-                              CheckPoint(),
-                            ]);
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // tags 显示区域（可包含多个 tag）
-                  if (task!.tags.isNotEmpty)
+                  if (task!.tags.isNotEmpty) ...[
+                    _TaskDetailSectionHeader(
+                      title: '标签',
+                      countLabel: '${task!.tags.length}',
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 8,
+                        vertical: 4,
                       ),
                       child: Wrap(
                         spacing: 8,
@@ -343,6 +342,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                             .toList(),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // 子任务
                   SubTaskSection(taskId: task!.id),
@@ -359,5 +360,40 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     }
 
     return Scaffold(body: SafeArea(child: body));
+  }
+}
+
+class _TaskDetailSectionHeader extends StatelessWidget {
+  const _TaskDetailSectionHeader({required this.title, this.countLabel});
+
+  final String title;
+  final String? countLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (countLabel != null) ...[
+            const SizedBox(width: 6),
+            Text(
+              countLabel!,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

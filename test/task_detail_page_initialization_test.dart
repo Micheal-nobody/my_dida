@@ -8,7 +8,9 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
+import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -20,6 +22,11 @@ import 'package:my_dida/features/tasks/services/task_content_service.dart';
 import 'package:my_dida/features/tasks/services/task_creation_service.dart';
 import 'package:my_dida/features/tasks/services/task_organization_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
+import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_bottom_bar.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_header.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -125,12 +132,209 @@ void main() {
     expect(find.text('旧标签'), findsNothing);
     expect(find.text('新标签'), findsOneWidget);
   });
+
+  testWidgets('任务详情顶部固定展示标题与属性，正文按非空内容分区', (tester) async {
+    await getIt.reset();
+    getIt.registerSingleton<AttachmentService>(_UnusedAttachmentService());
+    final repository = _DelayedTaskRepository();
+    final taskProvider = TaskProvider(
+      taskRepository: repository,
+      viewPreferenceRepository: _UnusedTaskViewPreferenceRepository(),
+      taskCalendarProjectionService: _UnusedTaskCalendarProjectionService(),
+    );
+    final contentService = _RecordingTaskContentService();
+    final checklistProvider = _FakeChecklistProvider();
+    final taskPageProvider = _FakeTaskPageProvider();
+    repository.subTasks = [
+      Task(name: '已完成子任务', isDone: true)..id = 2,
+      Task(name: '未完成子任务一')..id = 3,
+      Task(name: '未完成子任务二')..id = 4,
+    ];
+    addTearDown(() async {
+      taskProvider.dispose();
+      checklistProvider.dispose();
+      taskPageProvider.dispose();
+      await repository.dispose();
+      await getIt.reset();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TaskProvider>.value(value: taskProvider),
+          ChangeNotifierProvider<ChecklistProvider>.value(
+            value: checklistProvider,
+          ),
+          ChangeNotifierProvider<TaskPageProvider>.value(
+            value: taskPageProvider,
+          ),
+          Provider<TaskContentService>.value(value: contentService),
+          Provider<TaskClassificationService>.value(
+            value: _UnusedTaskClassificationService(),
+          ),
+          Provider<TaskCompletionService>.value(
+            value: _UnusedTaskCompletionService(),
+          ),
+          Provider<TaskCreationService>.value(
+            value: _UnusedTaskCreationService(),
+          ),
+          Provider<TaskOrganizationService>.value(
+            value: _UnusedTaskOrganizationService(),
+          ),
+          Provider<TaskScheduleService>.value(
+            value: _UnusedTaskScheduleService(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.teal,
+              brightness: Brightness.dark,
+            ),
+          ),
+          home: const TaskDetailPage(taskId: 1),
+        ),
+      ),
+    );
+
+    repository.completeTask(
+      Task(
+        name: '分区任务',
+        description: '任务描述',
+        tags: ['工作'],
+        checkpoints: [
+          CheckPoint(name: '完成步骤', isDone: true),
+          CheckPoint(name: '待办步骤'),
+        ],
+      )..id = 1,
+    );
+    await tester.pumpAndSettle();
+
+    final title = find.byKey(const ValueKey('title_1'));
+    expect(title, findsOneWidget);
+    expect(
+      find.ancestor(of: title, matching: find.byType(SingleChildScrollView)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TaskDetailHeader),
+        matching: find.byType(TaskCheckbox),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(DateTimeSelector), findsOneWidget);
+    expect(find.byType(TaskPrioritySelector), findsOneWidget);
+    expect(find.text('描述'), findsOneWidget);
+    expect(find.text('检查项'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('标签'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('子任务'), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final titleField = find.descendant(
+      of: title,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(titleField, '新标题');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(contentService.renamedTitle, '新标题');
+
+    final bottomBarContainer = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(TaskDetailBottomBar),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Container && widget.decoration is BoxDecoration,
+            ),
+          )
+          .first,
+    );
+    final decoration = bottomBarContainer.decoration! as BoxDecoration;
+    expect(
+      decoration.color,
+      Theme.of(
+        tester.element(find.byType(TaskDetailBottomBar)),
+      ).colorScheme.surfaceContainerLowest,
+    );
+  });
+
+  testWidgets('空内容仅保留紧凑的描述添加入口', (tester) async {
+    await getIt.reset();
+    getIt.registerSingleton<AttachmentService>(_UnusedAttachmentService());
+    final repository = _DelayedTaskRepository();
+    final taskProvider = TaskProvider(
+      taskRepository: repository,
+      viewPreferenceRepository: _UnusedTaskViewPreferenceRepository(),
+      taskCalendarProjectionService: _UnusedTaskCalendarProjectionService(),
+    );
+    final checklistProvider = _FakeChecklistProvider();
+    final taskPageProvider = _FakeTaskPageProvider();
+    addTearDown(() async {
+      taskProvider.dispose();
+      checklistProvider.dispose();
+      taskPageProvider.dispose();
+      await repository.dispose();
+      await getIt.reset();
+    });
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TaskProvider>.value(value: taskProvider),
+          ChangeNotifierProvider<ChecklistProvider>.value(
+            value: checklistProvider,
+          ),
+          ChangeNotifierProvider<TaskPageProvider>.value(
+            value: taskPageProvider,
+          ),
+          Provider<TaskContentService>.value(
+            value: _UnusedTaskContentService(),
+          ),
+          Provider<TaskClassificationService>.value(
+            value: _UnusedTaskClassificationService(),
+          ),
+          Provider<TaskCompletionService>.value(
+            value: _UnusedTaskCompletionService(),
+          ),
+          Provider<TaskCreationService>.value(
+            value: _UnusedTaskCreationService(),
+          ),
+          Provider<TaskOrganizationService>.value(
+            value: _UnusedTaskOrganizationService(),
+          ),
+          Provider<TaskScheduleService>.value(
+            value: _UnusedTaskScheduleService(),
+          ),
+        ],
+        child: const MaterialApp(home: TaskDetailPage(taskId: 1)),
+      ),
+    );
+
+    repository.completeTask(Task(name: '空任务')..id = 1);
+    await tester.pumpAndSettle();
+
+    expect(find.text('添加备注...'), findsOneWidget);
+    expect(find.text('检查项'), findsNothing);
+    expect(find.text('标签'), findsNothing);
+    expect(find.text('子任务'), findsNothing);
+
+    await tester.tap(find.text('添加备注...'));
+    await tester.pump();
+    expect(find.text('添加备注...'), findsOneWidget);
+    expect(find.byType(TextField), findsAtLeastNWidgets(2));
+  });
 }
 
 class _DelayedTaskRepository extends TaskRepository {
   final _taskResult = Completer<Task?>();
   final _tagController = StreamController<List<List<String>>>.broadcast();
   final _taskController = StreamController<List<Task>>.broadcast();
+  List<Task> subTasks = [];
 
   @override
   Future<Task?> selectById(int id) => _taskResult.future;
@@ -142,7 +346,7 @@ class _DelayedTaskRepository extends TaskRepository {
   Stream<List<Task>> watchAllTasks() => _taskController.stream;
 
   @override
-  Future<List<Task>> selectByParentId(int parentId) async => [];
+  Future<List<Task>> selectByParentId(int parentId) async => subTasks;
 
   void completeTask(Task? task) => _taskResult.complete(task);
 
@@ -158,6 +362,23 @@ class _DelayedTaskRepository extends TaskRepository {
 }
 
 class _UnusedTaskContentService implements TaskContentService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RecordingTaskContentService implements TaskContentService {
+  String? renamedTitle;
+
+  @override
+  Future<TaskMutationResult> rename(
+    int taskId,
+    String title, {
+    int? expectedRevision,
+  }) async {
+    renamedTitle = title;
+    return TaskMutationResult(primaryTaskId: taskId);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

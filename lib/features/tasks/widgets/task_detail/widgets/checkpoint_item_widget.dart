@@ -99,6 +99,7 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
   @override
   Widget build(BuildContext context) {
     final checkpoint = widget.checkpoint;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -117,7 +118,9 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                 focusNode: _focusNode,
                 autofocus: true,
                 style: TextStyle(
-                  color: checkpoint.isDone ? Colors.black38 : null,
+                  color: checkpoint.isDone
+                      ? colorScheme.onSurfaceVariant
+                      : colorScheme.onSurface,
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
@@ -148,13 +151,15 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                   checkpoint.name.isEmpty ? '步骤内容' : checkpoint.name,
                   style: TextStyle(
                     color: checkpoint.isDone
-                        ? Colors.black38
-                        : (checkpoint.name.isEmpty ? Colors.grey : null),
+                        ? colorScheme.onSurfaceVariant
+                        : (checkpoint.name.isEmpty
+                              ? colorScheme.onSurfaceVariant
+                              : colorScheme.onSurface),
                   ),
                 ),
               ),
         trailing: IconButton(
-          icon: const Icon(Icons.delete_outline, color: Colors.red),
+          icon: Icon(Icons.delete_outline, color: colorScheme.error),
           onPressed: () {
             widget.onDelete?.call();
           },

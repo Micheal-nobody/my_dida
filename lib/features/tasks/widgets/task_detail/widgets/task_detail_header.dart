@@ -3,8 +3,8 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
-import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
+import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_creation_service.dart';
@@ -15,12 +15,19 @@ import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/associate_main_task_dialog.dart';
+import 'package:my_dida/shared/widgets/inline_editable_text_field.dart';
 import 'package:provider/provider.dart';
 
 class TaskDetailHeader extends StatelessWidget {
-  const TaskDetailHeader({required this.task, this.onDelete, super.key});
+  const TaskDetailHeader({
+    required this.task,
+    required this.onRename,
+    this.onDelete,
+    super.key,
+  });
 
   final Task task;
+  final Future<void> Function(String name) onRename;
   final VoidCallback? onDelete;
 
   @override
@@ -40,16 +47,18 @@ class TaskDetailHeader extends StatelessWidget {
       orElse: () => task,
     );
 
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
       decoration: BoxDecoration(
-        color: Theme.of(context).canvasColor,
-        border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
+        color: colorScheme.surfaceContainerLowest,
+        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 第一行：checklist 选择、优先级选择、更多功能
+          // 第一行：所属清单与更多操作
           Row(
             children: [
               ChecklistSelector(
@@ -72,22 +81,15 @@ class TaskDetailHeader extends StatelessWidget {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(
                     context,
-                  ).showSnackBar(SnackBar(content: const Text('已移动整棵任务树')));
+                  ).showSnackBar(const SnackBar(content: Text('已移动整棵任务树')));
                 },
               ),
               const Spacer(),
-              TaskPrioritySelector(
-                value: updatedTask.priority,
-                onChanged: (priority) =>
-                    classificationService.setPriority(updatedTask.id, priority),
-              ),
-              const SizedBox(width: 4),
-
               // 更多功能
               PopupMenuButton<String>(
                 icon: Icon(
                   Icons.more_vert,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: colorScheme.onSurfaceVariant,
                 ),
                 tooltip: '更多功能',
                 onSelected: (value) async {
@@ -122,41 +124,41 @@ class TaskDetailHeader extends StatelessWidget {
                               ? Icons.push_pin
                               : Icons.push_pin_outlined,
                           color: updatedTask.isPinned
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.grey,
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
                         Text(updatedTask.isPinned ? '取消置顶' : '置顶任务'),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'associate',
                     child: Row(
                       children: [
-                        Icon(Icons.link, color: Colors.orange),
-                        SizedBox(width: 8),
-                        Text('关联主任务'),
+                        Icon(Icons.link, color: colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 8),
+                        const Text('关联主任务'),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(Icons.delete, color: Colors.red),
-                        SizedBox(width: 8),
-                        Text('删除'),
+                        Icon(Icons.delete, color: colorScheme.error),
+                        const SizedBox(width: 8),
+                        const Text('删除'),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'copy',
                     child: Row(
                       children: [
-                        Icon(Icons.copy, color: Colors.blue),
-                        SizedBox(width: 8),
-                        Text('复制'),
+                        Icon(Icons.copy, color: colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 8),
+                        const Text('复制'),
                       ],
                     ),
                   ),
@@ -164,12 +166,11 @@ class TaskDetailHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
-          // 第二行：任务完成框，任务时间
+          // 第二行：完成状态与任务标题
           Row(
             children: [
-              const SizedBox(width: 12),
               TaskCheckbox(
                 value: updatedTask.isDone,
                 onChanged: (newValue) async {
@@ -180,6 +181,32 @@ class TaskDetailHeader extends StatelessWidget {
                 },
               ),
               const SizedBox(width: 12),
+              Expanded(
+                child: InlineEditableTextField(
+                  key: ValueKey('title_${updatedTask.id}'),
+                  value: updatedTask.name,
+                  onSubmit: onRename,
+                  padding: EdgeInsets.zero,
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 6),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // 第三行：时间与优先级属性
+          Row(
+            children: [
+              const SizedBox(width: 32),
               Expanded(
                 child: DateTimeSelector(
                   isHighlight: true,
@@ -200,6 +227,12 @@ class TaskDetailHeader extends StatelessWidget {
                     }
                   },
                 ),
+              ),
+              const SizedBox(width: 12),
+              TaskPrioritySelector(
+                value: updatedTask.priority,
+                onChanged: (priority) =>
+                    classificationService.setPriority(updatedTask.id, priority),
               ),
             ],
           ),

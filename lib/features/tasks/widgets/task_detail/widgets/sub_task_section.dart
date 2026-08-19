@@ -14,6 +14,7 @@ class SubTaskSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
     final taskCommands = Provider.of<TaskCompletionService>(
       context,
@@ -22,7 +23,7 @@ class SubTaskSection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        color: colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
@@ -34,8 +35,30 @@ class SubTaskSection extends StatelessWidget {
             if (subs.isEmpty) {
               return const SizedBox.shrink();
             }
+            final completedCount = subs.where((task) => task.isDone).length;
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 4),
+                  child: Row(
+                    children: [
+                      Text(
+                        '子任务',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$completedCount/${subs.length}',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
                 for (final task in subs)
                   ListTile(
                     dense: true,
@@ -51,7 +74,14 @@ class SubTaskSection extends StatelessWidget {
                       onTap: () {
                         context.push('/tasks/${task.id}');
                       },
-                      child: Text(task.name),
+                      child: Text(
+                        task.name,
+                        style: TextStyle(
+                          color: task.isDone
+                              ? colorScheme.onSurfaceVariant
+                              : colorScheme.onSurface,
+                        ),
+                      ),
                     ),
                   ),
               ],

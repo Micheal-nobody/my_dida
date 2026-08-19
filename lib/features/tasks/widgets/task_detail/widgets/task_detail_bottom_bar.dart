@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
+import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
@@ -27,6 +27,7 @@ class TaskDetailBottomBar extends StatelessWidget {
 
     return Consumer<TaskProvider>(
       builder: (context, provider, child) {
+        final colorScheme = Theme.of(context).colorScheme;
         // Get the updated task from the provider
         final updatedTask = provider.tasks.firstWhere(
           (t) => t.id == task.id,
@@ -40,9 +41,15 @@ class TaskDetailBottomBar extends StatelessWidget {
             top: 10,
             bottom: MediaQuery.of(context).padding.bottom + 10,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6)],
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLowest,
+            border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
+            boxShadow: [
+              BoxShadow(
+                color: colorScheme.shadow.withValues(alpha: 0.08),
+                blurRadius: 6,
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -64,10 +71,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                     }
                   }
                 },
-                icon: Icon(
-                  Icons.label_outline,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                icon: Icon(Icons.label_outline, color: colorScheme.primary),
                 tooltip: '添加/管理标签',
               ),
               const SizedBox(width: 8),
@@ -80,10 +84,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                     CheckPoint(),
                   ]);
                 },
-                icon: Icon(
-                  Icons.checklist,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                icon: Icon(Icons.checklist, color: colorScheme.primary),
                 tooltip: '新建检查点',
               ),
               const SizedBox(width: 8),
@@ -98,7 +99,7 @@ class TaskDetailBottomBar extends StatelessWidget {
                 },
                 icon: Icon(
                   Icons.subdirectory_arrow_right,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: colorScheme.primary,
                 ),
                 tooltip: '新建子任务',
               ),

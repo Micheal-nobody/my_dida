@@ -90,6 +90,15 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
     }
   }
 
+  void _startEditing() {
+    setState(() {
+      _isEditing = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
   // 插入图片的底部分享/选择菜单
   void _showImagePickerSourceDialog(BuildContext context) {
     showModalBottomSheet(
@@ -199,18 +208,44 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
 
   @override
   Widget build(BuildContext context) {
-    // 空内容或正处于编辑态时，显示编辑器
-    final showEditor =
-        _isEditing || MarkdownUtils.isEffectivelyEmpty(widget.value);
+    final colorScheme = Theme.of(context).colorScheme;
+    final isEmpty = MarkdownUtils.isEffectivelyEmpty(widget.value);
 
-    if (showEditor) {
+    if (isEmpty && !_isEditing) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: _startEditing,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.notes_rounded,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  widget.hintText,
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_isEditing) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 当 _isEditing 时，才在 description (输入框) 上方显示 Markdown 工具栏
           if (_isEditing)
             Container(
-              color: Colors.grey[100],
+              color: colorScheme.surfaceContainer,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Row(
                 children: [
@@ -252,10 +287,7 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
                   ),
                   const Spacer(),
                   IconButton(
-                    icon: Icon(
-                      Icons.check,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                    icon: Icon(Icons.check, color: colorScheme.primary),
                     tooltip: '保存',
                     onPressed: _commit,
                   ),
@@ -304,7 +336,7 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: Colors.grey[200]!, width: 0.5),
+            bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
           ),
         ),
         child: MarkdownBody(
@@ -353,11 +385,12 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
             }
           },
           styleSheet: MarkdownStyleSheet(
-            p: const TextStyle(fontSize: 14, color: Colors.black87),
-            listBullet: const TextStyle(fontSize: 14, color: Colors.black87),
+            p: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+            listBullet: TextStyle(fontSize: 14, color: colorScheme.onSurface),
             code: TextStyle(
               fontSize: 12,
-              backgroundColor: Colors.grey[100],
+              color: colorScheme.onSurface,
+              backgroundColor: colorScheme.surfaceContainer,
               fontFamily: 'monospace',
             ),
           ),
@@ -370,32 +403,41 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
     required IconData icon,
     required String tooltip,
     required VoidCallback onPressed,
-  }) => SizedBox(
-    width: 36,
-    height: 36,
-    child: IconButton(
-      icon: Icon(icon, size: 20, color: Colors.black54),
-      tooltip: tooltip,
-      padding: EdgeInsets.zero,
-      onPressed: onPressed,
-    ),
-  );
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 36,
+      height: 36,
+      child: IconButton(
+        icon: Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+      ),
+    );
+  }
 
-  Widget _buildFileLostWidget(String message) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    margin: const EdgeInsets.symmetric(vertical: 4),
-    decoration: BoxDecoration(
-      color: Colors.red[50],
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: Colors.red[100]!),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.broken_image, size: 16, color: Colors.red),
-        const SizedBox(width: 6),
-        Text(message, style: const TextStyle(color: Colors.red, fontSize: 12)),
-      ],
-    ),
-  );
+  Widget _buildFileLostWidget(String message) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: colorScheme.error.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.broken_image, size: 16, color: colorScheme.error),
+          const SizedBox(width: 6),
+          Text(
+            message,
+            style: TextStyle(color: colorScheme.onErrorContainer, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
 }
