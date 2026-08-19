@@ -1,12 +1,16 @@
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository/task_query_mixin.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository/task_smartTasks_query.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
 class TaskRepository extends BaseRepository<Task>
     with TaskQueryMixin, TaskSmartTasksQuery {
+  final TaskScheduleDomain _scheduleDomain = TaskScheduleDomain();
+
   @override
   IsarCollection<Task> get collection => isar.tasks;
 
@@ -325,11 +329,10 @@ class TaskRepository extends BaseRepository<Task>
   }
 
   bool _overlaps(Task task, DateTime start, DateTime end) {
-    final taskStart = task.time.startTime;
-    final taskEnd = task.time.endTime;
-    if (taskStart == null && taskEnd == null) return false;
-    final effectiveStart = taskStart ?? taskEnd!;
-    final effectiveEnd = taskEnd ?? taskStart!;
-    return !effectiveEnd.isBefore(start) && !effectiveStart.isAfter(end);
+    return _scheduleDomain.overlapsDateRange(
+      TaskSchedule.fromTask(task),
+      start,
+      end,
+    );
   }
 }

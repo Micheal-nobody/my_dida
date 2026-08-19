@@ -131,6 +131,31 @@ void main() {
       );
     });
 
+    test('未显式指定时区的晚间任务仍归属当天智能清单', () async {
+      final now = DateTime.now();
+      final lateToday = DateTime(now.year, now.month, now.day, 20);
+      final provider = harness.createPageProvider(checklistId: -1);
+      addTearDown(provider.dispose);
+
+      await harness.taskRepository.addTask(
+        Task(name: '今天晚间', endTime: lateToday),
+      );
+
+      await _waitUntil(
+        () => provider.currentTasks.any((task) => task.name == '今天晚间'),
+      );
+      expect(
+        await harness.taskRepository.getTodayTasksCount(),
+        1,
+        reason: '抽屉“今天”计数应包含当天晚间任务',
+      );
+      expect(
+        await harness.taskRepository.getTomorrowTasksCount(),
+        0,
+        reason: '抽屉“明天”计数不应包含当天晚间任务',
+      );
+    });
+
     test('视图设置按清单持久化，并且相同值不会重复通知', () async {
       final provider = harness.createPageProvider(checklistId: 41);
       addTearDown(provider.dispose);

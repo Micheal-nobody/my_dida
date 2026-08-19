@@ -2,10 +2,14 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 
 mixin TaskSmartTasksQuery {
   IsarCollection<Task> get collection;
+
+  final TaskScheduleDomain _smartListScheduleDomain = TaskScheduleDomain();
 
   Future<int> getTasksCount1({
     TaskVisibleRange? range = TaskVisibleRange.undone,
@@ -52,12 +56,11 @@ mixin TaskSmartTasksQuery {
   }
 
   bool _overlaps(Task task, DateTime start, DateTime end) {
-    final taskStart = task.time.startTime;
-    final taskEnd = task.time.endTime;
-    if (taskStart == null && taskEnd == null) return false;
-    final effectiveStart = taskStart ?? taskEnd!;
-    final effectiveEnd = taskEnd ?? taskStart!;
-    return !effectiveEnd.isBefore(start) && !effectiveStart.isAfter(end);
+    return _smartListScheduleDomain.overlapsDateRange(
+      TaskSchedule.fromTask(task),
+      start,
+      end,
+    );
   }
 
   Future<Map<int, int>> smartListCounts() async => {

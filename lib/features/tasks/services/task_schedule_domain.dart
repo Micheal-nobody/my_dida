@@ -94,9 +94,10 @@ class TaskScheduleDomain {
     DateTime firstDate,
     DateTime lastDate,
   ) {
+    final anchor = wallAnchor(schedule);
+    if (anchor == null) return false;
     final range = wallRange(schedule);
-    if (range == null) return false;
-    final (start, end) = range;
+    final (start, end) = range ?? (anchor, anchor);
     final startDate = DateTime(start.year, start.month, start.day);
     final endDate = DateTime(end.year, end.month, end.day);
     return !startDate.isAfter(lastDate) && !endDate.isBefore(firstDate);
