@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
@@ -33,6 +35,9 @@ class TaskCard extends StatelessWidget {
     final description = task.description.trim();
 
     final now = DateTime.now();
+    final scheduleAnchor = TaskScheduleDomain().wallAnchor(
+      TaskSchedule.fromTask(task),
+    );
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
@@ -120,7 +125,7 @@ class TaskCard extends StatelessWidget {
                           children: [
                             Text(
                               TimeFormatter.formatTaskDate(
-                                task.scheduleAnchor,
+                                scheduleAnchor,
                                 now: now,
                               ),
                               style: TextStyle(

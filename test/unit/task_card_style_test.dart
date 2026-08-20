@@ -9,6 +9,7 @@ import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
@@ -188,5 +189,39 @@ void main() {
     );
 
     expect(find.byIcon(Icons.repeat_rounded), findsOneWidget);
+  });
+
+  testWidgets('固定时间任务按任务时区显示当天晚间时间', (tester) async {
+    await pumpCard(
+      tester,
+      isFirst: true,
+      isLast: true,
+      task: Task(
+        name: '晚间任务',
+        initialTime: TaskTime(
+          endTime: DateTime.utc(2026, 8, 20, 11, 11),
+          timezone: 'Asia/Shanghai',
+        ),
+      ),
+    );
+
+    expect(find.text('今天,19:11'), findsOneWidget);
+  });
+
+  testWidgets('跨 UTC 日期的固定时间任务仍显示当地当天早间时间', (tester) async {
+    await pumpCard(
+      tester,
+      isFirst: true,
+      isLast: true,
+      task: Task(
+        name: '早间任务',
+        initialTime: TaskTime(
+          endTime: DateTime.utc(2026, 8, 19, 23, 11),
+          timezone: 'Asia/Shanghai',
+        ),
+      ),
+    );
+
+    expect(find.text('今天,07:11'), findsOneWidget);
   });
 }
