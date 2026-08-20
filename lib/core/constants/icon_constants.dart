@@ -81,47 +81,13 @@ class IconConstants {
     },
   ];
 
-  /// 任务图标列表
-  static const List<Map<String, dynamic>> taskIcons = [
-    {'name': 'task', 'icon': Icons.task_alt, 'label': '任务'},
-    {'name': 'work', 'icon': Icons.work, 'label': '工作'},
-    {'name': 'home', 'icon': Icons.home, 'label': '家庭'},
-    {'name': 'shopping', 'icon': Icons.shopping_cart, 'label': '购物'},
-    {'name': 'health', 'icon': Icons.health_and_safety, 'label': '健康'},
-    {'name': 'travel', 'icon': Icons.flight, 'label': '旅行'},
-    {'name': 'meeting', 'icon': Icons.meeting_room, 'label': '会议'},
-    {'name': 'call', 'icon': Icons.phone, 'label': '电话'},
-    {'name': 'email', 'icon': Icons.email, 'label': '邮件'},
-    {'name': 'document', 'icon': Icons.description, 'label': '文档'},
-  ];
-
   /// 根据名称获取图标
-  static IconData? getIconByName(String name, {bool isHabit = true}) {
-    final iconList = isHabit ? habitIcons : taskIcons;
+  static IconData? getIconByName(String name) {
+    const iconList = habitIcons;
     final iconData = iconList.firstWhere(
       (icon) => icon['name'] == name,
       orElse: () => iconList.first,
     );
     return iconData['icon'] as IconData?;
-  }
-
-  /// 根据名称获取图标标签
-  static String getIconLabel(String name, {bool isHabit = true}) {
-    final iconList = isHabit ? habitIcons : taskIcons;
-    final iconData = iconList.firstWhere(
-      (icon) => icon['name'] == name,
-      orElse: () => iconList.first,
-    );
-    return iconData['label'] as String;
-  }
-
-  /// 根据名称获取图标颜色
-  static Color getIconColorByName(String name, {bool isHabit = true}) {
-    final iconList = isHabit ? habitIcons : taskIcons;
-    final iconData = iconList.firstWhere(
-      (icon) => icon['name'] == name,
-      orElse: () => iconList.first,
-    );
-    return (iconData['color'] as Color?) ?? Colors.amber;
   }
 }

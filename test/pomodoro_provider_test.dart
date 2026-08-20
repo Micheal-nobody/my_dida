@@ -17,6 +17,7 @@ import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart'
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
@@ -114,7 +115,7 @@ void main() {
       final provider = createProvider();
       await provider.initialization;
 
-      final task = Task(name: '测试专注任务', isAllDay: true);
+      final task = Task(name: '测试专注任务', initialTime: TaskTime(isAllDay: true));
       provider.setAssociatedTask(task);
 
       expect(provider.associatedTask?.name, '测试专注任务');

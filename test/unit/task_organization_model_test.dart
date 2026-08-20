@@ -11,7 +11,7 @@ void main() {
   });
 
   test('Task 完成状态由 completedAt 派生', () {
-    final task = Task(name: '任务', isAllDay: false);
+    final task = Task(name: '任务');
     expect(task.isDone, isFalse);
     task.isDone = true;
     expect(task.completedAt, isNotNull);
@@ -22,8 +22,7 @@ void main() {
 
   test('copyWith 保留任务身份与创建时间', () {
     final createdAt = DateTime.utc(2025, 1, 2, 3, 4);
-    final task = Task(name: '原任务', isAllDay: false, initialCreatedAt: createdAt)
-      ..id = 42;
+    final task = Task(name: '原任务', initialCreatedAt: createdAt)..id = 42;
     final copy = task.copyWith(name: '新名称');
     expect(copy.id, 42);
     expect(copy.createdAt, createdAt);

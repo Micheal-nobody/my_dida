@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 
@@ -55,7 +56,11 @@ void main() {
     test('提供智能清单与物理清单计数', () async {
       final now = DateTime.now();
       await harness.taskRepository.addTask(
-        Task(name: '今天', checklistId: 42, startTime: now),
+        Task(
+          name: '今天',
+          checklistId: 42,
+          initialTime: TaskTime.fromWallClock(endTime: now),
+        ),
       );
       final completed = Task(name: '已完成', checklistId: 42, isDone: true);
       await harness.taskRepository.addTask(completed);
@@ -93,7 +98,12 @@ void main() {
     test('生成日历页面投影', () async {
       final visibleDate = DateTime(2026, 4, 12);
       await harness.taskRepository.addTask(
-        Task(name: '日历任务', endTime: DateTime(2026, 4, 12, 9)),
+        Task(
+          name: '日历任务',
+          initialTime: TaskTime.fromWallClock(
+            endTime: DateTime(2026, 4, 12, 9),
+          ),
+        ),
       );
 
       final data = await provider.loadCalendarTaskViewData(

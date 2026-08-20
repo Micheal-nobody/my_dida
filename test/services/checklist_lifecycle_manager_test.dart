@@ -173,21 +173,9 @@ void main() {
 
         // Create tasks associated with the deleted checklist and another checklist
         final taskRepo = getIt<TaskRepository>();
-        final task1 = Task(
-          name: 'Task 1',
-          isAllDay: false,
-          checklistId: deleteId,
-        );
-        final task2 = Task(
-          name: 'Task 2',
-          isAllDay: false,
-          checklistId: deleteId,
-        );
-        final taskOther = Task(
-          name: 'Task Other',
-          isAllDay: false,
-          checklistId: 999,
-        );
+        final task1 = Task(name: 'Task 1', checklistId: deleteId);
+        final task2 = Task(name: 'Task 2', checklistId: deleteId);
+        final taskOther = Task(name: 'Task Other', checklistId: 999);
 
         await taskRepo.insert(task1);
         await taskRepo.insert(task2);

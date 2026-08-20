@@ -3,10 +3,6 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 
 /// Application-wide constants
 class AppConstants {
-  // App Information
-  static const String appName = 'My dida';
-  static const String appDescription = '这里是简介';
-
   // Special IDs
   static const ChecklistVO todayCheckList = ChecklistVO(id: -1, name: '今天');
   static const ChecklistVO tomorrowCheckList = ChecklistVO(id: -2, name: '明天');
@@ -25,11 +21,4 @@ class AppConstants {
     name: '收集箱',
     role: ChecklistRole.inbox,
   );
-
-  // Animation Durations
-  static const Duration defaultAnimationDuration = Duration(milliseconds: 300);
-
-  // Limits
-  static const int maxRecentTasks = 10;
-  static const int maxRecurrenceOccurrences = 10;
 }

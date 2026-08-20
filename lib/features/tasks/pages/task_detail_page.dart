@@ -138,7 +138,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
             return a.value.isDone ? 1 : -1;
           });
 
-    // final body =;
     final RenderObjectWidget body;
 
     if (_isLoadingTask) {

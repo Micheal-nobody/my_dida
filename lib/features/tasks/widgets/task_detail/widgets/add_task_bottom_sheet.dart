@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
-import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
@@ -128,8 +127,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       taskName: taskName,
       checklistProvider: context.read<ChecklistProvider>(),
     );
-
-    logger.i('newTask == $newTask');
 
     await context.read<TaskCreationService>().create(
       TaskCreationIntent.fromDraft(newTask),

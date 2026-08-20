@@ -8,6 +8,7 @@ import 'package:my_dida/features/checklist/events/checklist_events.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
@@ -59,10 +60,14 @@ void main() {
   });
 
   test('删除清单事件只把正常任务移到收集箱', () async {
-    final active = Task(name: 'active', isAllDay: true, checklistId: 2);
+    final active = Task(
+      name: 'active',
+      initialTime: TaskTime(isAllDay: true),
+      checklistId: 2,
+    );
     final trashed = Task(
       name: 'trashed',
-      isAllDay: true,
+      initialTime: TaskTime(isAllDay: true),
       checklistId: 2,
       deletedAt: DateTime(2026),
     );

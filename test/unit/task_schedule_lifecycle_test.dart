@@ -94,7 +94,10 @@ void main() {
     addTearDown(harness.dispose);
 
     final task = await harness.createTask(
-      Task(name: 'floating', endTime: DateTime(2026, 7, 30, 9)),
+      Task(
+        name: 'floating',
+        initialTime: TaskTime(endTime: DateTime.utc(2026, 7, 30, 9)),
+      ),
     );
 
     expect(task.time.timezone, 'Asia/Shanghai');

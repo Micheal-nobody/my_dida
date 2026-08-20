@@ -7,23 +7,21 @@ import 'package:my_dida/features/tasks/models/task.dart';
 
 class CalendarDayData {
   CalendarDayData({
-    Iterable<Task> timedTasks = const [],
-    Iterable<Task> allDayTasks = const [],
+    CalendarTaskDayData? taskData,
     Iterable<Habit> timedHabits = const [],
     Iterable<Habit> allDayHabits = const [],
-    this.rruleHasMore = false,
-  }) : timedTasks = List.unmodifiable(timedTasks),
-       allDayTasks = List.unmodifiable(allDayTasks),
+  }) : taskData = taskData ?? CalendarTaskDayData(),
        timedHabits = List.unmodifiable(timedHabits),
        allDayHabits = List.unmodifiable(allDayHabits);
 
-  final List<Task> timedTasks;
-  final List<Task> allDayTasks;
+  final CalendarTaskDayData taskData;
   final List<Habit> timedHabits;
   final List<Habit> allDayHabits;
-  final bool rruleHasMore;
 
-  List<Task> get allTasks => List.unmodifiable([...allDayTasks, ...timedTasks]);
+  List<Task> get timedTasks => taskData.timedTasks;
+  List<Task> get allDayTasks => taskData.allDayTasks;
+  bool get rruleHasMore => taskData.rruleHasMore;
+  List<Task> get allTasks => taskData.allTasks;
 }
 
 class CalendarPagePreferences {

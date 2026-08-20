@@ -75,30 +75,5 @@ class DateTimeSelector extends StatelessWidget {
         ],
       ),
     );
-
-    // return Align(
-    //   alignment: Alignment.centerLeft,
-    //   child: TextButton.icon(
-    //     style: TextButton.styleFrom(
-    //       minimumSize: Size.zero,
-    //       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    //     ),
-    //     icon: icon,
-    //     label: Text(
-    //       TimeFormatter.formatTaskDateTimeRange(
-    //         initialTime?.startTime,
-    //         initialTime?.endTime,
-    //       ),
-    //       style: TextStyle(
-    //         color: isHighlight
-    //             ? Theme.of(context).colorScheme.primary
-    //             : Theme.of(context).colorScheme.onSurfaceVariant,
-    //         fontSize: 13,
-    //         fontWeight: FontWeight.w500,
-    //       ),
-    //     ),
-    //     onPressed: () => showDateTimePicker(context),
-    //   ),
-    // );
   }
 }

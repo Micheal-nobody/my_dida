@@ -54,19 +54,17 @@ void main() {
       await Future.delayed(Duration.zero);
 
       expect(
-        () => provider.addTask(Task(name: '   ', isAllDay: false)),
+        () => provider.addTask(Task(name: '   ')),
         throwsA(isA<Exception>()),
       );
 
-      final parent = await provider.addTask(
-        Task(name: 'Parent', isAllDay: false),
-      );
+      final parent = await provider.addTask(Task(name: 'Parent'));
       await Future.delayed(const Duration(milliseconds: 50));
 
       expect(await harness.taskRepository.getAllData(), isNotEmpty);
 
       final child = await provider.addTask(
-        Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
+        Task(name: 'Child', parentTaskId: parent.id),
       );
 
       expect(child.parentTaskId, parent.id);
@@ -79,8 +77,7 @@ void main() {
       final task = await provider.addTask(
         Task(
           name: 'Reminder',
-          isAllDay: false,
-          startTime: startTime,
+          initialTime: TaskTime.fromWallClock(endTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 30,
         ),
@@ -99,11 +96,9 @@ void main() {
     test('deleteTask soft-deletes subtree and preserves hierarchy', () async {
       final provider = harness.taskCommands;
 
-      final parent = await provider.addTask(
-        Task(name: 'Parent', isAllDay: false),
-      );
+      final parent = await provider.addTask(Task(name: 'Parent'));
       final child = await provider.addTask(
-        Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
+        Task(name: 'Child', parentTaskId: parent.id),
       );
 
       await provider.deleteTask(child);
@@ -116,12 +111,8 @@ void main() {
     test('copyTask copies nested subtasks', () async {
       final provider = harness.taskCommands;
 
-      final parent = await provider.addTask(
-        Task(name: 'Parent', isAllDay: false),
-      );
-      await provider.addTask(
-        Task(name: 'Child', isAllDay: false, parentTaskId: parent.id),
-      );
+      final parent = await provider.addTask(Task(name: 'Parent'));
+      await provider.addTask(Task(name: 'Child', parentTaskId: parent.id));
 
       await provider.copyTask(parent);
 
@@ -145,8 +136,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Reminder',
-            isAllDay: false,
-            startTime: startTime,
+            initialTime: TaskTime.fromWallClock(endTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 15,
           ),
@@ -173,8 +163,7 @@ void main() {
       final task = await provider.addTask(
         Task(
           name: 'Multi-Reminder Task',
-          isAllDay: false,
-          startTime: startTime,
+          initialTime: TaskTime.fromWallClock(endTime: startTime),
           notificationEnabled: true,
           reminderOffsets: [0, 5, 15],
         ),
@@ -208,8 +197,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Scheduled',
-            isAllDay: false,
-            startTime: startTime,
+            initialTime: TaskTime.fromWallClock(endTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 20,
           ),
@@ -238,8 +226,7 @@ void main() {
         final currentTask = await provider.addTask(
           Task(
             name: 'Recurring',
-            isAllDay: false,
-            startTime: startTime,
+            initialTime: TaskTime.fromWallClock(endTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 10,
             rrule: RepeatPattern.parse('FREQ=DAILY'),
@@ -282,8 +269,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Test Picker Reminder',
-            isAllDay: false,
-            startTime: startTime,
+            initialTime: TaskTime.fromWallClock(endTime: startTime),
           ),
         );
 
@@ -320,8 +306,7 @@ void main() {
         Task(
           name: 'Original Title',
           description: 'Original Description',
-          isAllDay: false,
-          startTime: startTime,
+          initialTime: TaskTime.fromWallClock(endTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 15,
         ),
@@ -348,8 +333,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Tomato Task',
-            isAllDay: false,
-            startTime: startTime,
+            initialTime: TaskTime.fromWallClock(endTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 15,
           ),

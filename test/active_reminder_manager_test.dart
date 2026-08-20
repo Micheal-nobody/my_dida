@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 
 import 'test_support/task_test_harness.dart';
@@ -26,8 +27,7 @@ void main() {
       await harness.createTask(
         Task(
           name: 'Past Task',
-          isAllDay: false,
-          startTime: startTime,
+          initialTime: TaskTime.fromWallClock(endTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 5, // reminder was 15 minutes ago
         ),
@@ -66,8 +66,7 @@ void main() {
         final task = await harness.createTask(
           Task(
             name: 'Future Task',
-            isAllDay: false,
-            startTime: startTime,
+            initialTime: TaskTime.fromWallClock(endTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 0,
           ),
@@ -96,8 +95,7 @@ void main() {
       final task = await harness.createTask(
         Task(
           name: 'Snooze Task',
-          isAllDay: false,
-          startTime: startTime,
+          initialTime: TaskTime.fromWallClock(endTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 0,
         ),

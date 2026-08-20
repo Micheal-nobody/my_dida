@@ -22,9 +22,6 @@ RepeatPattern mapSelectionToRepeatPattern(
     final DateTime date = baseDate ?? DateTime.now();
     return RepeatPattern.yearly(date.month, date.day);
   }
-  if (selection.startsWith('每周工作日')) {
-    return const RepeatPattern.weekly([1, 2, 3, 4, 5]);
-  }
   if (selection == '法定工作日') {
     return const RepeatPattern.workday();
   }
@@ -79,8 +76,6 @@ List<String> buildRepeatOptions(DateTime? baseDate) {
 
   return [
     '无',
-    '每分钟',
-    '每小时',
     '每天',
     weeklyLabel(),
     monthlyLabel(),

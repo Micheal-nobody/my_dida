@@ -11,6 +11,7 @@ import 'package:my_dida/features/calendar/services/calendar_data_sources.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 
 class _TaskSource extends ChangeNotifier implements CalendarTaskSource {
   _TaskSource(this.data);
@@ -123,7 +124,7 @@ void main() {
       final date = DateTime(2026, 4, 13);
       final completed = Task(
         name: '已完成',
-        endTime: DateTime(2026, 4, 13, 9),
+        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 4, 13, 9)),
         isDone: true,
       );
       final provider = CalendarPageProvider();
@@ -131,7 +132,10 @@ void main() {
         _TaskSource(
           TaskCalendarViewData(
             days: {
-              date: CalendarTaskDayData(timedTasks: [completed]),
+              date: CalendarTaskDayData(
+                timedTasks: [completed],
+                rruleHasMore: true,
+              ),
             },
           ),
         ),
@@ -141,6 +145,8 @@ void main() {
       await _waitUntilLoaded(provider);
 
       expect(provider.state.day(date).timedTasks, [completed]);
+      expect(provider.state.day(date).taskData.timedTasks, [completed]);
+      expect(provider.state.day(date).rruleHasMore, isTrue);
 
       await provider.updateConfig(showCompletedTasks: false);
       expect(provider.state.day(date).timedTasks, isEmpty);

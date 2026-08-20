@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
@@ -139,9 +139,6 @@ class FourQuadrantsPage extends StatelessWidget {
       onWillAcceptWithDetails: (details) => details.data.priority != priority,
       onAcceptWithDetails: (details) async {
         final task = details.data;
-        logger.i(
-          'Dragged task "${task.name}" to quadrant with priority $priority',
-        );
         await taskCommands.setPriority(task.id, priority);
       },
       builder: (context, candidateData, rejectedData) {
@@ -223,7 +220,7 @@ class FourQuadrantsPage extends StatelessWidget {
                         context: context,
                         initTask: Task(
                           name: '',
-                          isAllDay: true,
+                          initialTime: TaskTime(isAllDay: true),
                           priority: priority,
                         ),
                       ),

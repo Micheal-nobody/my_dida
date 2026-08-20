@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
-import 'package:provider/provider.dart';
 
 class CalendarTaskListBottom extends StatelessWidget {
   const CalendarTaskListBottom({
@@ -37,8 +35,6 @@ class CalendarTaskListBottom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final checklistProvider = Provider.of<ChecklistProvider>(context);
-    final allChecklists = checklistProvider.allCheckLists;
     final dateStr =
         '${selectedDate.year}年${selectedDate.month}月${selectedDate.day}日 星期${_getWeekdayName(selectedDate.weekday)}';
 

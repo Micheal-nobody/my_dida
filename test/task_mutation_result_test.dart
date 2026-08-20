@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 
 void main() {
   test('任务副本保留 revision，序列化也记录 revision', () {
@@ -9,6 +10,38 @@ void main() {
     expect(task.copyWith().revision, 7);
     expect(task.toJson()['revision'], 7);
     expect(Task.fromJson(task.toJson()).revision, 7);
+  });
+
+  test('任务时间仅通过嵌套 time 序列化并可往返恢复', () {
+    final task = Task(
+      name: '时间段任务',
+      initialTime: TaskTime(
+        startTime: DateTime.utc(2026, 8, 20, 8),
+        endTime: DateTime.utc(2026, 8, 20, 9),
+        timezone: 'Asia/Shanghai',
+      ),
+    );
+
+    final json = task.toJson();
+    final restored = Task.fromJson(json);
+
+    expect(json, isNot(contains('startTime')));
+    expect(json, isNot(contains('endTime')));
+    expect(restored.time.startTime, task.time.startTime);
+    expect(restored.time.endTime, task.time.endTime);
+    expect(restored.time.timezone, 'Asia/Shanghai');
+  });
+
+  test('任务 JSON 不再读取顶层旧时间字段', () {
+    final restored = Task.fromJson({
+      'name': '旧格式',
+      'startTime': DateTime.utc(2026, 8, 20, 8).toIso8601String(),
+      'endTime': DateTime.utc(2026, 8, 20, 9).toIso8601String(),
+      'isAllDay': true,
+    });
+
+    expect(restored.time.scheduleKind, TaskScheduleKind.unscheduled);
+    expect(restored.time.isAllDay, isFalse);
   });
 
   test('变更结果只携带任务标识、revision、警告和撤销信息', () {

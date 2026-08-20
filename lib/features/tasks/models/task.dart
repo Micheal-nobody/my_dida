@@ -36,14 +36,11 @@ enum TaskPriority {
 class Task extends RevertibleEntity {
   Task({
     required this.name,
-    bool isAllDay = false,
     this.description = '',
     bool isDone = false,
     this.isPinned = false,
     this.deletedAt,
     this.checkpoints = const [],
-    DateTime? startTime,
-    DateTime? endTime,
     TaskTime? initialTime,
     DateTime? initialCreatedAt,
     DateTime? completedAt,
@@ -58,22 +55,12 @@ class Task extends RevertibleEntity {
     this.allDayReminders = const [],
     this.priority = TaskPriority.none,
     this.tags = const [],
-    String? timezone,
-    bool isFloating = false,
+    this.usesDefaultTimezone = true,
     this.revision = 0,
-  }) : usesDefaultTimezone = initialTime == null && timezone == null,
-       createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
+  }) : createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
        completedAt =
            completedAt?.toUtc() ?? (isDone ? DateTime.now().toUtc() : null),
-       time =
-           initialTime ??
-           _legacyTime(
-             timezone == null ? _wallValue(startTime) : startTime,
-             timezone == null ? _wallValue(endTime) : endTime,
-             timezone ?? 'UTC',
-             isAllDay,
-             isFloating,
-           ) {
+       time = initialTime ?? TaskTime() {
     time.validate();
     if (rrule != null) this.rrule = rrule;
     if (reminderOffsetMinutes == null && reminderOffsets.isNotEmpty) {
@@ -102,11 +89,14 @@ class Task extends RevertibleEntity {
             ),
           )
           .toList(),
-      startTime: _date(timeJson?['startTime'] ?? json['startTime']),
-      endTime: _date(timeJson?['endTime'] ?? json['endTime']),
-      timezone: timeJson?['timezone']?.toString() ?? 'Asia/Shanghai',
-      isAllDay: timeJson?['isAllDay'] == true || json['isAllDay'] == true,
-      isFloating: timeJson?['isFloating'] == true,
+      initialTime: TaskTime(
+        startTime: _date(timeJson?['startTime']),
+        endTime: _date(timeJson?['endTime']),
+        timezone: timeJson?['timezone']?.toString() ?? 'Asia/Shanghai',
+        isAllDay: timeJson?['isAllDay'] == true,
+        isFloating: timeJson?['isFloating'] == true,
+      ),
+      usesDefaultTimezone: false,
       parentTaskId: json['parentTaskId'] as int?,
       columnId: json['columnId'] as int?,
       sortOrder: json['sortOrder'] as int? ?? 0,
@@ -141,44 +131,6 @@ class Task extends RevertibleEntity {
       value == null || value.toString().isEmpty
       ? null
       : DateTime.parse(value.toString());
-
-  static DateTime? _wallValue(DateTime? value) => value == null
-      ? null
-      : DateTime.utc(
-          value.year,
-          value.month,
-          value.day,
-          value.hour,
-          value.minute,
-          value.second,
-          value.millisecond,
-          value.microsecond,
-        );
-
-  static TaskTime _legacyTime(
-    DateTime? start,
-    DateTime? end,
-    String timezone,
-    bool isAllDay,
-    bool isFloating,
-  ) {
-    // 旧 API 把时间点放在 startTime；新模型统一转换为“仅 endTime”。
-    if (start != null && end == null) {
-      return TaskTime(
-        endTime: start,
-        timezone: timezone,
-        isAllDay: isAllDay,
-        isFloating: isFloating,
-      );
-    }
-    return TaskTime(
-      startTime: start,
-      endTime: end,
-      timezone: timezone,
-      isAllDay: isAllDay,
-      isFloating: isFloating,
-    );
-  }
 
   String name;
   String description;
@@ -241,15 +193,12 @@ class Task extends RevertibleEntity {
 
   Task copyWith({
     String? name,
-    bool? isAllDay,
     String? description,
     bool? isDone,
     bool? isPinned,
     DateTime? deletedAt,
     bool clearDeletedAt = false,
     List<CheckPoint>? checkpoints,
-    DateTime? startTime,
-    DateTime? endTime,
     int? parentTaskId,
     int? checklistId,
     RepeatPattern? rrule,
@@ -277,26 +226,8 @@ class Task extends RevertibleEntity {
           this.checkpoints
               .map((cp) => CheckPoint(name: cp.name, isDone: cp.isDone))
               .toList(),
-      initialTime:
-          time ??
-          (startTime == null && endTime == null && isAllDay == null
-              ? this.time.copyWith()
-              : startTime != null &&
-                    endTime == null &&
-                    this.time.scheduleKind == TaskScheduleKind.deadline
-              ? TaskTime(
-                  endTime: startTime,
-                  timezone: this.time.timezone,
-                  isAllDay: isAllDay ?? this.isAllDay,
-                  isFloating: this.time.isFloating,
-                )
-              : _legacyTime(
-                  startTime ?? this.time.startTime,
-                  endTime ?? this.time.endTime,
-                  this.time.timezone,
-                  isAllDay ?? this.isAllDay,
-                  this.time.isFloating,
-                )),
+      initialTime: time ?? this.time.copyWith(),
+      usesDefaultTimezone: usesDefaultTimezone,
       initialCreatedAt: createdAt,
       completedAt: completedAt ?? ((isDone == false) ? null : this.completedAt),
       parentTaskId: parentTaskId ?? this.parentTaskId,

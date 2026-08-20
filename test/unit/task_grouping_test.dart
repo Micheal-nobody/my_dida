@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
 void main() {
@@ -44,8 +45,15 @@ void main() {
 
   test('已完成的历史任务进入更早而不是已过期', () {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final done = Task(name: '历史完成', endTime: yesterday, isDone: true);
-    final undone = Task(name: '历史未完成', endTime: yesterday);
+    final done = Task(
+      name: '历史完成',
+      initialTime: TaskTime.fromWallClock(endTime: yesterday),
+      isDone: true,
+    );
+    final undone = Task(
+      name: '历史未完成',
+      initialTime: TaskTime.fromWallClock(endTime: yesterday),
+    );
     final grouped = TaskFilter.groupTasks(
       [done, undone],
       ChecklistGroupMode.date,

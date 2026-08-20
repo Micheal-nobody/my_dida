@@ -4,6 +4,7 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
 import 'test_support/task_test_harness.dart';
@@ -80,9 +81,24 @@ void main() {
       final provider = harness.createPageProvider(checklistId: -1);
       addTearDown(provider.dispose);
 
-      await harness.taskRepository.addTask(Task(name: '今天', endTime: today));
-      await harness.taskRepository.addTask(Task(name: '明天', endTime: tomorrow));
-      await harness.taskRepository.addTask(Task(name: '稍后', endTime: later));
+      await harness.taskRepository.addTask(
+        Task(
+          name: '今天',
+          initialTime: TaskTime.fromWallClock(endTime: today),
+        ),
+      );
+      await harness.taskRepository.addTask(
+        Task(
+          name: '明天',
+          initialTime: TaskTime.fromWallClock(endTime: tomorrow),
+        ),
+      );
+      await harness.taskRepository.addTask(
+        Task(
+          name: '稍后',
+          initialTime: TaskTime.fromWallClock(endTime: later),
+        ),
+      );
       final completed = Task(name: '已完成');
       await harness.taskRepository.addTask(completed);
       completed
@@ -138,7 +154,10 @@ void main() {
       addTearDown(provider.dispose);
 
       await harness.taskRepository.addTask(
-        Task(name: '今天晚间', endTime: lateToday),
+        Task(
+          name: '今天晚间',
+          initialTime: TaskTime.fromWallClock(endTime: lateToday),
+        ),
       );
 
       await _waitUntil(
@@ -342,7 +361,7 @@ void main() {
       final task = Task(
         name: '日期移动',
         checklistId: 41,
-        endTime: DateTime(2026, 1, 1),
+        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 1, 1)),
       );
       await harness.taskRepository.addTask(task);
       provider.setGroupBy(ChecklistGroupMode.date);

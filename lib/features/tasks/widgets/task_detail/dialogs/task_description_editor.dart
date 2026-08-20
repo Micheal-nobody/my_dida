@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown_editor_plus/markdown_editor_plus.dart';
 import 'package:markdown_editor_plus/src/toolbar.dart' as mep;
 import 'package:my_dida/core/di/locator.dart';
@@ -341,8 +341,8 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
         ),
         child: MarkdownBody(
           data: widget.value,
-          sizedImageBuilder: (config) {
-            final ref = config.uri.toString();
+          imageBuilder: (uri, title, alt) {
+            final ref = uri.toString();
             return FutureBuilder<String>(
               future: _attachmentService.resolvePath(ref),
               builder: (context, snapshot) {
@@ -355,12 +355,12 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
                   );
                 }
                 if (snapshot.hasError || !snapshot.hasData) {
-                  return _buildFileLostWidget(config.alt ?? '图片已丢失');
+                  return _buildFileLostWidget(alt ?? '图片已丢失');
                 }
                 final path = snapshot.data!;
                 final file = File(path);
                 if (!file.existsSync()) {
-                  return _buildFileLostWidget(config.alt ?? '图片已丢失');
+                  return _buildFileLostWidget(alt ?? '图片已丢失');
                 }
                 return Container(
                   margin: const EdgeInsets.symmetric(vertical: 4),

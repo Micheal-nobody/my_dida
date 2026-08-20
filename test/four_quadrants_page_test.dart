@@ -5,6 +5,7 @@ import 'package:my_dida/core/themes/app_theme.dart' as app_theme;
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/pages/four_quadrants_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -70,8 +71,16 @@ void main() {
     tester,
   ) async {
     final tasks = [
-      Task(name: '高优先级任务', priority: TaskPriority.high, isAllDay: true),
-      Task(name: '中优先级任务', priority: TaskPriority.medium, isAllDay: true),
+      Task(
+        name: '高优先级任务',
+        priority: TaskPriority.high,
+        initialTime: TaskTime(isAllDay: true),
+      ),
+      Task(
+        name: '中优先级任务',
+        priority: TaskPriority.medium,
+        initialTime: TaskTime(isAllDay: true),
+      ),
     ];
 
     final fakeTaskProvider = FakeTaskProvider(tasks);

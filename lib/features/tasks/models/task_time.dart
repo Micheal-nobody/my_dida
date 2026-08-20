@@ -20,6 +20,18 @@ class TaskTime {
     validate();
   }
 
+  factory TaskTime.fromWallClock({
+    DateTime? startTime,
+    DateTime? endTime,
+    String timezone = 'UTC',
+    bool isAllDay = false,
+  }) => TaskTime(
+    startTime: _wallValue(startTime),
+    endTime: _wallValue(endTime),
+    timezone: timezone,
+    isAllDay: isAllDay,
+  );
+
   int? startValue;
   int? endValue;
   String timezone;
@@ -54,6 +66,19 @@ class TaskTime {
       value.microsecond,
     ).microsecondsSinceEpoch;
   }
+
+  static DateTime? _wallValue(DateTime? value) => value == null
+      ? null
+      : DateTime.utc(
+          value.year,
+          value.month,
+          value.day,
+          value.hour,
+          value.minute,
+          value.second,
+          value.millisecond,
+          value.microsecond,
+        );
 
   void validate() {
     if (isAllDay && isFloating) {

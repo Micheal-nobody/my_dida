@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 
 void main() {
@@ -19,7 +20,9 @@ void main() {
       final recurringTasks = List.generate(6, (index) {
         final task = Task(
           name: 'Recurring $index',
-          startTime: baseDate.add(Duration(minutes: index)),
+          initialTime: TaskTime.fromWallClock(
+            endTime: baseDate.add(Duration(minutes: index)),
+          ),
           rrule: RepeatPattern.parse('FREQ=DAILY'),
         )..id = index + 1;
         return task;
@@ -38,10 +41,14 @@ void main() {
 
     test('只有截止时间的非全天任务不进入全天区域', () {
       final date = DateTime(2026, 4, 13);
-      final timedTask = Task(name: '定时任务', endTime: DateTime(2026, 4, 13, 9))
-        ..id = 1;
-      final allDayTask = Task(name: '全天任务', isAllDay: true, endTime: date)
-        ..id = 2;
+      final timedTask = Task(
+        name: '定时任务',
+        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 4, 13, 9)),
+      )..id = 1;
+      final allDayTask = Task(
+        name: '全天任务',
+        initialTime: TaskTime(endTime: date, isAllDay: true),
+      )..id = 2;
 
       final data = projectionService.buildCalendarTaskViewData(
         tasks: [timedTask, allDayTask],
@@ -57,7 +64,7 @@ void main() {
       final date = DateTime(2026, 4, 13);
       final completed = Task(
         name: '已完成',
-        endTime: DateTime(2026, 4, 13, 9),
+        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 4, 13, 9)),
         isDone: true,
       )..id = 1;
 
@@ -74,21 +81,27 @@ void main() {
       final dates = List.generate(4, (index) => DateTime(2026, 4, 13 + index));
       final first = Task(
         name: '前两天',
-        isAllDay: true,
-        startTime: dates[0],
-        endTime: dates[1],
+        initialTime: TaskTime(
+          startTime: dates[0],
+          endTime: dates[1],
+          isAllDay: true,
+        ),
       )..id = 1;
       final overlap = Task(
         name: '重叠',
-        isAllDay: true,
-        startTime: dates[1],
-        endTime: dates[2],
+        initialTime: TaskTime(
+          startTime: dates[1],
+          endTime: dates[2],
+          isAllDay: true,
+        ),
       )..id = 2;
       final reusable = Task(
         name: '后两天',
-        isAllDay: true,
-        startTime: dates[2],
-        endTime: dates[3],
+        initialTime: TaskTime(
+          startTime: dates[2],
+          endTime: dates[3],
+          isAllDay: true,
+        ),
       )..id = 3;
 
       final data = projectionService.buildCalendarTaskViewData(

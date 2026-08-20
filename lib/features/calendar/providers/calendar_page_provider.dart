@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/utils/performance_monitor.dart';
 import 'package:my_dida/core/utils/rrule_util.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
@@ -83,15 +82,17 @@ class CalendarPageProvider extends ChangeNotifier {
       final taskDay = _taskViewData.days[normalized] ?? CalendarTaskDayData();
       final habits = _habitsForDates[normalized] ?? const <Habit>[];
       days[normalized] = CalendarDayData(
-        timedTasks: _filterTasks(taskDay.timedTasks),
-        allDayTasks: _filterTasks(taskDay.allDayTasks),
+        taskData: CalendarTaskDayData(
+          timedTasks: _filterTasks(taskDay.timedTasks),
+          allDayTasks: _filterTasks(taskDay.allDayTasks),
+          rruleHasMore: taskDay.rruleHasMore,
+        ),
         timedHabits: habits.where(
           (habit) => habit.remindTime.hour != 0 || habit.remindTime.minute != 0,
         ),
         allDayHabits: habits.where(
           (habit) => habit.remindTime.hour == 0 && habit.remindTime.minute == 0,
         ),
-        rruleHasMore: taskDay.rruleHasMore,
       );
     }
 
@@ -220,30 +221,22 @@ class CalendarPageProvider extends ChangeNotifier {
     if (_taskSource == null || _habitSource == null) return;
     _publish(isLoading: true);
     try {
-      await PerformanceMonitor.timeAsyncOperation(
-        OperationName.calendar_load_tasks,
-        () async {
-          final rangeDates = _loadRangeDates();
-          if (rangeDates.isEmpty) return;
-          final taskViewData = await PerformanceMonitor.timeAsyncOperation(
-            OperationName.load_calendar_task_view,
-            () => _taskSource!.loadCalendarTaskViewData(
-              visibleDates: rangeDates,
-              rruleBatchLimit: _rruleBatchLimit,
-            ),
-          );
-          if (currentVersion != _loadVersion) return;
-          final habitsMap = _projectHabits(rangeDates, _habitSource!.habits);
-          if (currentVersion != _loadVersion) return;
-          _taskViewData = taskViewData;
-          _habitsForDates = habitsMap;
-          for (final date in rangeDates) {
-            final normalized = DateTime(date.year, date.month, date.day);
-            _rruleBatchLimit.putIfAbsent(normalized, () => 5);
-          }
-          _publish(isLoading: false);
-        },
+      final rangeDates = _loadRangeDates();
+      if (rangeDates.isEmpty) return;
+      final taskViewData = await _taskSource!.loadCalendarTaskViewData(
+        visibleDates: rangeDates,
+        rruleBatchLimit: _rruleBatchLimit,
       );
+      if (currentVersion != _loadVersion) return;
+      final habitsMap = _projectHabits(rangeDates, _habitSource!.habits);
+      if (currentVersion != _loadVersion) return;
+      _taskViewData = taskViewData;
+      _habitsForDates = habitsMap;
+      for (final date in rangeDates) {
+        final normalized = DateTime(date.year, date.month, date.day);
+        _rruleBatchLimit.putIfAbsent(normalized, () => 5);
+      }
+      _publish(isLoading: false);
     } on Object catch (error) {
       if (currentVersion == _loadVersion) {
         _publish(isLoading: false, error: error);

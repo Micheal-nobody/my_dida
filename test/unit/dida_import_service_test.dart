@@ -42,7 +42,7 @@ void main() {
   test('文件级预检失败不修改旧数据', () async {
     await isar.writeTxn(() async {
       await isar.checklists.put(Checklist(name: '原清单'));
-      await isar.tasks.put(Task(name: '原任务', isAllDay: false));
+      await isar.tasks.put(Task(name: '原任务'));
     });
     const invalid = 'Title,Content\n错误任务,无有效表头\n';
     await expectLater(

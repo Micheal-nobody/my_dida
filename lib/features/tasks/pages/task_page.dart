@@ -11,6 +11,7 @@ import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
 import 'package:my_dida/features/settings/widgets/view_changer_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_column_group.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
@@ -43,8 +44,7 @@ class _TaskPageState extends State<TaskPage> {
       checklistId: checklist.isSmartList
           ? AppConstants.defaultCheckList.id
           : checklist.id,
-      isAllDay: true,
-      endTime: scheduledDate,
+      initialTime: TaskTime(endTime: scheduledDate, isAllDay: true),
     );
   }
 
