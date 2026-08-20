@@ -5,7 +5,6 @@ import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/habits/widgets/add_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_card.dart';
-import 'package:my_dida/features/habits/widgets/habit_check_in_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_visible_range_dialog.dart';
 import 'package:provider/provider.dart';
 
@@ -99,12 +98,6 @@ class _HabitsPageState extends State<HabitsPage> {
             itemCount: habits.length,
             itemBuilder: (context, index) => HabitCard(
               habit: habits[index],
-              progress: habitProvider.getTodayProgress(habits[index]),
-              isCompleted: habitProvider.isTodayCompleted(habits[index]),
-              isSkipped: habits[index].isTodaySkipped,
-              onTap: () {
-                HabitCheckInDialog.show(context: context, habit: habits[index]);
-              },
               onSkip: () async {
                 final confirmed = await showDialog<bool>(
                   context: context,

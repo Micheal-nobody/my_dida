@@ -99,25 +99,4 @@ class HabitProvider with ChangeNotifier {
     _subscription?.cancel();
     super.dispose();
   }
-
-  // 检查今日是否完成打卡
-  bool isTodayCompleted(Habit habit) {
-    if (habit.habitType == HabitType.yesNo) {
-      return habit.currentCheckInCount >= habit.checkInCount;
-    } else {
-      return habit.currentValue >= (habit.targetValue ?? 1.0);
-    }
-  }
-
-  // 获取今日打卡进度
-  double getTodayProgress(Habit habit) {
-    if (habit.habitType == HabitType.yesNo) {
-      if (habit.checkInCount == 0) return 0.0;
-      return habit.currentCheckInCount / habit.checkInCount;
-    } else {
-      final target = habit.targetValue ?? 1.0;
-      if (target == 0.0) return 0.0;
-      return habit.currentValue / target;
-    }
-  }
 }

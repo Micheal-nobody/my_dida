@@ -118,6 +118,25 @@ class Habit extends RevertibleEntity {
   @override
   String get displayName => name;
 
+  double get getTodayProgress  {
+    if (habitType == HabitType.yesNo) {
+      if (checkInCount == 0) return 0.0;
+      return currentCheckInCount / checkInCount;
+    } else {
+      final target = targetValue ?? 1.0;
+      if (target == 0.0) return 0.0;
+      return currentValue / target;
+    }
+  }
+
+  bool get isTodayCompleted {
+    if (habitType == HabitType.yesNo) {
+      return currentCheckInCount >= checkInCount;
+    } else {
+      return currentValue >= (targetValue ?? 1.0);
+    }
+  }
+
   /// 转换为标准 JSON Map
   @override
   Map<String, dynamic> toJson() => {
