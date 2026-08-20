@@ -48,9 +48,9 @@ class HabitProvider with ChangeNotifier {
   List<Habit> get habits => activeHabits.where((habit) {
     // 1. 打卡状态过滤
     if (_statusFilter == HabitStatusFilter.incomplete) {
-      if (isTodayCompleted(habit) || habit.isTodaySkipped) return false;
+      if (habit.isTodayCompleted || habit.isTodaySkipped) return false;
     } else if (_statusFilter == HabitStatusFilter.completed) {
-      if (!isTodayCompleted(habit)) return false;
+      if (!habit.isTodayCompleted) return false;
     }
 
     // 2. 时段过滤

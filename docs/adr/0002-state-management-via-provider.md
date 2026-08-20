@@ -16,7 +16,7 @@
 我们决策使用 **`provider`** 库作为核心的状态管理框架。
 
 具体的设计模式如下：
-1. **全局状态注入**：在 `lib/main.dart` 中，使用 `MultiProvider` 注入全局状态单例，如 `ChecklistProvider`、`HabitProvider`、`TomatoProvider` 等。
+1. **全局状态注入**：在 `lib/main.dart` 中，使用 `MultiProvider` 注入应用级与页面级状态，如 `ChecklistProvider`、`HabitProvider`、`PomodoroProvider`、`TaskProvider` 和 `TaskPageProvider` 等。
 2. **读写分离与单一职责**：
    - 每个 Provider 主要负责其对应业务实体的内存状态维护，并在数据改变时调用 `notifyListeners()`。
    - 视图组件通过 `context.watch<T>()` 渲染 UI，通过 `context.read<T>()` 调用业务方法。

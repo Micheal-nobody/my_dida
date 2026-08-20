@@ -19,8 +19,8 @@ Single-context repo (most repos):
 ├── docs/adr/
 │   ├── 0001-use-isar-database-for-local-storage.md
 │   ├── 0002-state-management-via-provider.md
-│   ├── 0003-command-pattern-for-undoredo-operation-stack.md
-│   └── 0004-decoupled-reminders-via-scheduler-port.md
+│   ├── 0004-decoupled-reminders-via-scheduler-port.md
+│   └── ...
 └── lib/
 ```
 

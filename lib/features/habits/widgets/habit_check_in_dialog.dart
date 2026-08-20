@@ -82,8 +82,8 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   ) => Consumer2<HabitProvider, HabitCommandService>(
     builder: (context, habitProvider, habitCommands, child) {
       final habit = widget.habit;
-      final isCompleted = habitProvider.isTodayCompleted(habit);
-      final progress = habitProvider.getTodayProgress(habit);
+      final isCompleted = habit.isTodayCompleted;
+      final progress = habit.getTodayProgress;
 
       final accentColor =
           widget.accentColor ?? Theme.of(context).colorScheme.primary;

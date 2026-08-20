@@ -30,7 +30,9 @@ class HabitDaySummarySection extends StatelessWidget {
         .toList();
 
     // 计算今日打卡完成度
-    final completedCount = activeHabits.where(provider.isTodayCompleted).length;
+    final completedCount = activeHabits
+        .where((habit) => habit.isTodayCompleted)
+        .length;
     final totalCount = activeHabits.length;
     final completionRate = totalCount == 0
         ? 0.0
@@ -94,12 +96,13 @@ class HabitDaySummarySection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           ...activeHabits.map((habit) {
-            final isDone = provider.isTodayCompleted(habit);
             return ListTile(
-              leading: Icon(
-                isDone ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: isDone ? Colors.green : Colors.grey,
-              ),
+              leading: habit.isTodayCompleted
+                  ? const Icon(Icons.check_circle, color: Colors.green)
+                  : const Icon(
+                      Icons.radio_button_unchecked,
+                      color: Colors.grey,
+                    ),
               title: Text(
                 habit.name,
                 style: TextStyle(

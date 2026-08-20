@@ -84,7 +84,7 @@
 ## 4. 架构设计与核心模式
 
 ### 4.1 核心目录划分与职责
-* `lib/features/`：细粒度的、按业务领域隔离的功能模块（包括 `tasks`、`habits`、`pomodoro`、`calendar`、`checklist`、`settings`、`operation_undo`）。每个模块内部采用分层组织：
+* `lib/features/`：按业务能力组织的功能模块（包括 `tasks`、`habits`、`pomodoro`、`calendar`、`checklist`、`settings`、`data_transfer`）。每个模块按实际需要采用以下分层：
   - `models/`：领域数据模型，包含 Isar 实体与值对象（VO）。
   - `repositories/`：数据访问层，封装了针对对应数据表的增删改查。
   - `providers/`：状态管理层，作为 UI 视图层与底层 Service/Repository 之间的桥梁。
@@ -103,7 +103,7 @@
 `TaskReminderService`（业务逻辑）不直接依赖具体的本地通知组件，而是面向 `TaskReminderSchedulerPort` 接口（端口）进行编程。具体的提醒发送行为由 `FlutterLocalTaskReminderScheduler`（适配器）来实现，该设计极大地提高了业务逻辑的可测试性，并隔离了平台底层插件。
 
 ### 4.3 领域事件总线模式 (Event Bus)
-系统设计了全局的 `EventBus` 总线实现解耦式的模块联动通信。当某个业务模块发生关键状态变更时（例如关联番茄钟的完成状态、清单的删除与恢复等），模块不会同步调用其他业务模块的逻辑，而是异步发出领域事件（例如 `ChecklistDeletedEvent`），由对应的领域协同监听器（如 `TaskEventListener`）进行统一捕获并做出相应的状态调整。这确保了核心模块之间具有极高的自闭合度。
+系统使用全局 `EventBus` 处理部分事务提交后的跨领域协同。当清单或番茄钟等业务状态变化需要影响任务时，事件由领域协同监听器处理；页面状态联动、查询组合和应用级协调仍可通过 Provider、服务或端口完成。
 
 ---
 
@@ -111,7 +111,6 @@
 有关详细的底层技术方案与决策动机，请参阅架构决策记录目录：
 * [ADR-0001: 使用 Isar 数据库进行本地结构化存储](docs/adr/0001-use-isar-database-for-local-storage.md)
 * [ADR-0002: 使用 Provider 进行应用级与页面级状态管理](docs/adr/0002-state-management-via-provider.md)
-* [ADR-0003（已废弃）: 采用基于命令模式的操作栈实现撤销重做系统](docs/adr/0003-command-pattern-for-undoredo-operation-stack.md)
 * [ADR-0004: 通过调度器端口解耦任务定时提醒与底层通知服务](docs/adr/0004-decoupled-reminders-via-scheduler-port.md)
 * [ADR-0005: 列表与看板共享排序及分组设置](docs/adr/0005-shared-column-organization-for-list-and-kanban.md)
 * [ADR-0006: 深化任务排期模块](docs/adr/0006-deepen-task-schedule-module.md)

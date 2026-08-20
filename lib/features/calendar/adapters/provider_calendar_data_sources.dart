@@ -54,7 +54,7 @@ class ProviderCalendarHabitSource implements CalendarHabitSource {
   List<Habit> get habits => provider.habits;
 
   @override
-  bool isTodayCompleted(Habit habit) => provider.isTodayCompleted(habit);
+  bool isTodayCompleted(Habit habit) => habit.isTodayCompleted;
 
   @override
   bool operator ==(Object other) =>
