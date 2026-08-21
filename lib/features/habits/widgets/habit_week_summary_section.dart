@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
+import 'package:my_dida/features/habits/services/habit_week_completion_calculator.dart';
 import 'package:my_dida/features/habits/widgets/habit_summary_painters.dart';
 
 class HabitWeekSummarySection extends StatelessWidget {
@@ -21,32 +23,12 @@ class HabitWeekSummarySection extends StatelessWidget {
     // 统计本周每一天的完成次数
     final now = DateTime.now();
     final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-    final List<double> weeklyCompletionRate = List.filled(7, 0.0);
-
-    // 过去7天每日完成状态
-    for (int i = 0; i < 7; i++) {
-      final date = startOfWeek.add(Duration(days: i));
-      final dayRecords = allRecords
-          .where(
-            (r) =>
-                !r.isSkip &&
-                r.checkInTime.year == date.year &&
-                r.checkInTime.month == date.month &&
-                r.checkInTime.day == date.day,
-          )
-          .toList();
-
-      // 如果有习惯需要在这天打卡，计算打卡总次数或打卡率
-      if (activeHabits.isNotEmpty) {
-        final int checkInCount = dayRecords.length;
-        final int targetTotal = activeHabits
-            .map((e) => e.checkInCount)
-            .reduce((a, b) => a + b);
-        weeklyCompletionRate[i] = targetTotal == 0
-            ? 0.0
-            : (checkInCount / targetTotal).clamp(0.0, 1.0);
-      }
-    }
+    final weeklyCompletionRate = HabitWeekCompletionCalculator.calculate(
+      weekStart: startOfWeek,
+      now: now,
+      habits: activeHabits,
+      records: allRecords,
+    );
 
     // 本周总打卡次数
     final thisWeekRecords = allRecords
@@ -153,12 +135,10 @@ class HabitWeekSummarySection extends StatelessWidget {
                         name: '已删除习惯',
                         icon: '',
                         remindTime: DateTime.now(),
-                        checkInCount: 1,
-                        currentCheckInCount: 0,
                         startDate: DateTime.now(),
                         totalCheckInCount: 0,
                         longestContinuousCheckInDays: 0,
-                      ),
+                      )..checkInContext = YesNoCheckInContext(),
                     )
                     .name;
                 return ListTile(

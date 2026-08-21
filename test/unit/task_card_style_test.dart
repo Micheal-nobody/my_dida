@@ -192,6 +192,7 @@ void main() {
   });
 
   testWidgets('固定时间任务按任务时区显示当天晚间时间', (tester) async {
+    final today = DateTime.now();
     await pumpCard(
       tester,
       isFirst: true,
@@ -199,7 +200,13 @@ void main() {
       task: Task(
         name: '晚间任务',
         initialTime: TaskTime(
-          endTime: DateTime.utc(2026, 8, 20, 11, 11),
+          endTime: DateTime.utc(
+            today.year,
+            today.month,
+            today.day,
+            19,
+            11,
+          ).subtract(const Duration(hours: 8)),
           timezone: 'Asia/Shanghai',
         ),
       ),
@@ -209,6 +216,7 @@ void main() {
   });
 
   testWidgets('跨 UTC 日期的固定时间任务仍显示当地当天早间时间', (tester) async {
+    final today = DateTime.now();
     await pumpCard(
       tester,
       isFirst: true,
@@ -216,7 +224,13 @@ void main() {
       task: Task(
         name: '早间任务',
         initialTime: TaskTime(
-          endTime: DateTime.utc(2026, 8, 19, 23, 11),
+          endTime: DateTime.utc(
+            today.year,
+            today.month,
+            today.day,
+            7,
+            11,
+          ).subtract(const Duration(hours: 8)),
           timezone: 'Asia/Shanghai',
         ),
       ),

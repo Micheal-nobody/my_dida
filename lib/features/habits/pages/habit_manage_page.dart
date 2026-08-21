@@ -60,7 +60,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
 
           return ReorderableListView.builder(
             itemCount: habits.length,
-            onReorder: (oldIndex, newIndex) {
+            onReorderItem: (oldIndex, newIndex) {
               setState(() {
                 if (newIndex > oldIndex) {
                   newIndex -= 1;
@@ -82,7 +82,6 @@ class _HabitManagePageState extends State<HabitManagePage> {
                   habit.name,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                subtitle: Text('目标：每日打卡 ${habit.checkInCount} 次'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -105,7 +104,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
                           content: '确定要归档习惯"${habit.name}"吗？归档后将不再显示在今日打卡中。',
                         );
                         if (confirmed == true) {
-                          habitCommands.archiveHabit(habit.id);
+                          await habitCommands.archiveHabit(habit.id);
                         }
                       },
                     ),
@@ -122,7 +121,7 @@ class _HabitManagePageState extends State<HabitManagePage> {
                           isDestructive: true,
                         );
                         if (confirmed == true) {
-                          habitCommands.deleteHabit(habit.id);
+                          await habitCommands.deleteHabit(habit.id);
                         }
                       },
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/core/validators/form_validators.dart';
+import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
@@ -27,10 +28,9 @@ class _AddHabitDialogState extends BaseFormDialogState<AddHabitDialog> {
   final _nameController = TextEditingController();
   String _selectedIcon = 'star';
   late TimeOfDay _selectedTime;
-  int _checkInCount = 1;
-  HabitType _habitType = HabitType.yesNo; // yesNo, count, duration
-  String? _unit;
-  double _targetValue = 1.0;
+  CheckInType _checkInType = CheckInType.yesNo;
+  String _unit = '次';
+  int _targetValue = 1;
   RepeatPattern _rrule = const RepeatPattern.daily();
 
   @override
@@ -80,34 +80,29 @@ class _AddHabitDialogState extends BaseFormDialogState<AddHabitDialog> {
       CommonWidgets.buildSpacing(),
 
       // 习惯类型
-      DropdownButtonFormField<HabitType>(
-        initialValue: _habitType,
+      DropdownButtonFormField<CheckInType>(
+        initialValue: _checkInType,
         decoration: const InputDecoration(labelText: '习惯类型'),
         items: const [
-          DropdownMenuItem(value: HabitType.yesNo, child: Text('是/否打卡')),
-          DropdownMenuItem(value: HabitType.count, child: Text('数值打卡')),
-          DropdownMenuItem(value: HabitType.duration, child: Text('时长打卡')),
+          DropdownMenuItem(value: CheckInType.yesNo, child: Text('是/否打卡')),
+          DropdownMenuItem(value: CheckInType.count, child: Text('数值打卡')),
         ],
         onChanged: (val) {
           if (val == null) return;
           setState(() {
-            _habitType = val;
-            if (_habitType == HabitType.duration) {
-              _unit = '分钟';
-              _targetValue = 60.0;
-            } else if (_habitType == HabitType.yesNo) {
-              _unit = null;
-              _targetValue = 1.0;
+            _checkInType = val;
+            if (_checkInType == CheckInType.yesNo) {
+              _targetValue = 1;
             } else {
-              _unit = '毫升';
-              _targetValue = 2000.0;
+              _unit = '次';
+              _targetValue = 1;
             }
           });
         },
       ),
       CommonWidgets.buildSpacing(),
 
-      if (_habitType == HabitType.count) ...[
+      if (_checkInType == CheckInType.count) ...[
         Row(
           children: [
             Expanded(
@@ -115,40 +110,27 @@ class _AddHabitDialogState extends BaseFormDialogState<AddHabitDialog> {
                 initialValue: _targetValue.toStringAsFixed(0),
                 decoration: const InputDecoration(labelText: '目标数值'),
                 keyboardType: TextInputType.number,
+                validator: _positiveIntegerValidator,
                 onChanged: (val) {
-                  setState(() {
-                    _targetValue = double.tryParse(val) ?? 1.0;
-                  });
+                  final parsed = int.tryParse(val);
+                  if (parsed != null) setState(() => _targetValue = parsed);
                 },
               ),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: TextFormField(
-                initialValue: _unit ?? '毫升',
+                initialValue: _unit,
                 decoration: const InputDecoration(labelText: '单位 (如: 毫升、页)'),
+                validator: _unitValidator,
                 onChanged: (val) {
                   setState(() {
-                    _unit = val.isEmpty ? null : val;
+                    if (val.isNotEmpty) _unit = val;
                   });
                 },
               ),
             ),
           ],
-        ),
-        CommonWidgets.buildSpacing(),
-      ],
-
-      if (_habitType == HabitType.duration) ...[
-        TextFormField(
-          initialValue: _targetValue.toStringAsFixed(0),
-          decoration: const InputDecoration(labelText: '目标时长 (分钟)'),
-          keyboardType: TextInputType.number,
-          onChanged: (val) {
-            setState(() {
-              _targetValue = double.tryParse(val) ?? 60.0;
-            });
-          },
         ),
         CommonWidgets.buildSpacing(),
       ],
@@ -180,21 +162,6 @@ class _AddHabitDialogState extends BaseFormDialogState<AddHabitDialog> {
           }
         },
       ),
-      CommonWidgets.buildSpacing(),
-
-      // 打卡次数
-      if (_habitType == HabitType.yesNo)
-        CommonWidgets.buildNumberSlider(
-          label: '每日打卡次数',
-          value: _checkInCount,
-          min: 1,
-          max: 10,
-          onChanged: (value) {
-            setState(() {
-              _checkInCount = value;
-            });
-          },
-        ),
     ],
   );
 
@@ -219,24 +186,35 @@ class _AddHabitDialogState extends BaseFormDialogState<AddHabitDialog> {
     );
     final now = DateTime.now();
 
-    final habit =
-        Habit(
-            name: _nameController.text.trim(),
-            icon: _selectedIcon,
-            remindTime: DateTimeUtils.createDateTime(now, _selectedTime),
-            checkInCount: _habitType == HabitType.yesNo ? _checkInCount : 1,
-            currentCheckInCount: 0,
-            startDate: now,
-            totalCheckInCount: 0,
-            longestContinuousCheckInDays: 0,
-            rrule: _rrule,
-          )
-          ..habitType = _habitType
-          ..unit = _unit
-          ..targetValue = _targetValue
-          ..currentValue = 0.0;
+    CheckInContext checkInContext;
+    if (_checkInType == CheckInType.count) {
+      checkInContext = CountCheckInContext(
+        targetValue: _targetValue,
+        unit: _unit,
+      );
+    } else {
+      checkInContext = YesNoCheckInContext();
+    }
+
+    final habit = Habit(
+      name: _nameController.text.trim(),
+      icon: _selectedIcon,
+      remindTime: DateTimeUtils.createDateTime(now, _selectedTime),
+      startDate: now,
+      totalCheckInCount: 0,
+      longestContinuousCheckInDays: 0,
+      rrule: _rrule,
+    )..checkInContext = checkInContext;
 
     await habitCommands.addHabit(habit);
     showSuccess('习惯"${habit.name}"创建成功！');
   }
+
+  String? _positiveIntegerValidator(String? value) {
+    final parsed = int.tryParse(value ?? '');
+    return parsed == null || parsed <= 0 ? '请输入大于 0 的整数' : null;
+  }
+
+  String? _unitValidator(String? value) =>
+      value == null || value.trim().isEmpty ? '请输入单位' : null;
 }

@@ -8,6 +8,7 @@ import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/services/calendar_data_sources.dart';
+import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -158,13 +159,11 @@ void main() {
         name: '早间习惯',
         icon: '',
         remindTime: DateTime(2026, 4, 12, 9),
-        checkInCount: 1,
-        currentCheckInCount: 0,
         startDate: DateTime(2026, 4, 12),
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
         rrule: RepeatPattern.parse('FREQ=DAILY'),
-      );
+      )..checkInContext = YesNoCheckInContext();
       final provider = CalendarPageProvider();
       provider.updateDependencies(
         _TaskSource(TaskCalendarViewData()),

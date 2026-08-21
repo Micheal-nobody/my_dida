@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
+import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
@@ -43,6 +44,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   late Animation<double> _slideAnimation;
   bool _isCheckedIn = false;
   final TextEditingController _inputController = TextEditingController();
+  String? _inputError;
 
   @override
   void initState() {
@@ -55,18 +57,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
       CurvedAnimation(parent: _slideController, curve: Curves.easeInOut),
     );
 
-    // 设定默认打卡增量
-    if (widget.habit.habitType == HabitType.duration) {
-      _inputController.text = '15';
-    } else if (widget.habit.habitType == HabitType.count) {
-      if (widget.habit.unit == '毫升') {
-        _inputController.text = '250';
-      } else if (widget.habit.unit == '页') {
-        _inputController.text = '5';
-      } else {
-        _inputController.text = '1';
-      }
-    }
+    _inputController.text = '1';
   }
 
   @override
@@ -82,6 +73,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   ) => Consumer2<HabitProvider, HabitCommandService>(
     builder: (context, habitProvider, habitCommands, child) {
       final habit = widget.habit;
+      final checkInContext = habit.checkInContext;
       final isCompleted = habit.isTodayCompleted;
       final progress = habit.getTodayProgress;
 
@@ -127,9 +119,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    habit.habitType == HabitType.yesNo
-                        ? '${habit.currentCheckInCount}/${habit.checkInCount}'
-                        : '${habit.currentValue.toStringAsFixed(0)}/${habit.targetValue?.toStringAsFixed(0) ?? 0} ${habit.unit ?? ""}',
+                    checkInContext.toProcessString(),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -142,53 +132,39 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
 
             // 滑动按钮
             if (!isCompleted) ...[
-              if (habit.habitType == HabitType.count ||
-                  habit.habitType == HabitType.duration) ...[
+              if (checkInContext is CountCheckInContext) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
                       icon: const Icon(Icons.remove_circle_outline),
                       onPressed: () {
-                        double val =
-                            double.tryParse(_inputController.text) ?? 0.0;
-                        final double step =
-                            habit.habitType == HabitType.duration
-                            ? 15.0
-                            : (habit.unit == '毫升'
-                                  ? 250.0
-                                  : (habit.unit == '页' ? 5.0 : 1.0));
-                        val = (val - step).clamp(0.0, 999999.0);
-                        _inputController.text = val.toStringAsFixed(0);
+                        final value = int.tryParse(_inputController.text) ?? 1;
+                        _inputController.text = (value - 1)
+                            .clamp(1, 999999)
+                            .toString();
+                        setState(() => _inputError = null);
                       },
                     ),
                     SizedBox(
                       width: 100,
                       child: TextField(
                         controller: _inputController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
+                        keyboardType: const TextInputType.numberWithOptions(),
                         textAlign: TextAlign.center,
                         decoration: InputDecoration(
-                          suffixText: habit.unit ?? '',
+                          suffixText: checkInContext.unit,
                           hintText: '输入数值',
+                          errorText: _inputError,
                         ),
                       ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.add_circle_outline),
                       onPressed: () {
-                        double val =
-                            double.tryParse(_inputController.text) ?? 0.0;
-                        final double step =
-                            habit.habitType == HabitType.duration
-                            ? 15.0
-                            : (habit.unit == '毫升'
-                                  ? 250.0
-                                  : (habit.unit == '页' ? 5.0 : 1.0));
-                        val = val + step;
-                        _inputController.text = val.toStringAsFixed(0);
+                        final value = int.tryParse(_inputController.text) ?? 0;
+                        _inputController.text = (value + 1).toString();
+                        setState(() => _inputError = null);
                       },
                     ),
                   ],
@@ -231,28 +207,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
             ],
           ],
         ),
-
         actions: [
-          if (isCompleted && habit.currentCheckInCount > 0)
-            TextButton(
-              onPressed: () async {
-                await habitCommands.undoLastCheckIn(habit);
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                }
-              },
-              child: const Text('撤销一次'),
-            ),
-          if (isCompleted && habit.currentCheckInCount > 0)
-            TextButton(
-              onPressed: () async {
-                await habitCommands.undoAllCheckIns(habit);
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                }
-              },
-              child: const Text('撤销全部'),
-            ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('关闭'),
@@ -318,11 +273,14 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
               },
               onPanEnd: (details) {
                 if (_slideController.value > 0.8) {
+                  final value = int.tryParse(_inputController.text);
+                  if (value == null || value <= 0) {
+                    setState(() => _inputError = '请输入大于 0 的整数');
+                    _slideController.reverse();
+                    return;
+                  }
                   _slideController.forward().then((_) async {
-                    await habitCommands.checkIn(
-                      widget.habit,
-                      value: double.tryParse(_inputController.text),
-                    );
+                    await habitCommands.checkIn(widget.habit, value: value);
                     setState(() {
                       _isCheckedIn = true;
                     });

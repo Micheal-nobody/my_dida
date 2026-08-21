@@ -1,4 +1,5 @@
 import 'package:my_dida/core/errors/exceptions.dart';
+import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
@@ -51,21 +52,23 @@ class HabitCommandService {
     }
   }
 
-  Future<void> checkIn(Habit habit, {double? value}) async {
+  Future<void> checkIn(Habit habit, {int value = 1}) async {
     try {
-      final double increment = value ?? 1.0;
+      if (value <= 0) {
+        throw ArgumentError.value(value, 'value', '打卡增量必须大于 0');
+      }
 
       // 领域逻辑：修改实体字段后持久化
+      final CheckInContext checkInContext = habit.checkInContext;
       habit
-        ..currentCheckInCount += 1
-        ..totalCheckInCount += 1
-        ..currentValue += increment;
+        ..checkInContext = checkInContext.checkIn(value)
+        ..totalCheckInCount += 1;
       await habitRepository.updateHabit(habit);
 
       final record = HabitCheckInRecord(
         habitId: habit.id,
         checkInTime: DateTime.now(),
-        checkInValue: increment,
+        checkInValue: value.toDouble(),
       );
       await recordRepository.addRecord(record);
     } catch (e) {
@@ -94,84 +97,12 @@ class HabitCommandService {
       final habits = await habitRepository.getAllHabits();
       for (final Habit habit in habits) {
         habit
-          ..currentCheckInCount = 0
-          ..currentValue = 0.0
+          ..checkInContext = habit.checkInContext.reset()
           ..isTodaySkipped = false;
         await habitRepository.updateHabit(habit);
       }
     } catch (e) {
       throw HabitException('Failed to reset today check in counts: $e');
-    }
-  }
-
-  Future<void> undoLastCheckIn(Habit habit) async {
-    try {
-      if (habit.currentCheckInCount > 0) {
-        // 删除最后一条打卡记录
-        final records = await recordRepository.getRecordsByHabitId(habit.id);
-        final today = DateTime.now();
-        final todayRecords = records
-            .where(
-              (r) =>
-                  !r.isSkip &&
-                  r.checkInTime.year == today.year &&
-                  r.checkInTime.month == today.month &&
-                  r.checkInTime.day == today.day,
-            )
-            .toList();
-
-        double subtractedValue = 1.0;
-        if (todayRecords.isNotEmpty) {
-          todayRecords.sort((a, b) => b.checkInTime.compareTo(a.checkInTime));
-          final lastRecord = todayRecords.first;
-          subtractedValue = lastRecord.checkInValue;
-          await recordRepository.deleteRecord(lastRecord.id);
-        }
-
-        habit.currentCheckInCount -= 1;
-        if (habit.totalCheckInCount > 0) {
-          habit.totalCheckInCount -= 1;
-        }
-        habit.currentValue = (habit.currentValue - subtractedValue).clamp(
-          0.0,
-          999999.0,
-        );
-        await habitRepository.updateHabit(habit);
-      }
-    } catch (e) {
-      throw HabitException('Failed to undo last check in: $e');
-    }
-  }
-
-  Future<void> undoAllCheckIns(Habit habit) async {
-    try {
-      final int removedCount = habit.currentCheckInCount;
-      habit
-        ..currentCheckInCount = 0
-        ..totalCheckInCount = (habit.totalCheckInCount - removedCount).clamp(
-          0,
-          999999,
-        )
-        ..currentValue = 0.0;
-      await habitRepository.updateHabit(habit);
-
-      // 删除今天所有的非Skip打卡记录
-      final records = await recordRepository.getRecordsByHabitId(habit.id);
-      final today = DateTime.now();
-      final todayRecords = records
-          .where(
-            (r) =>
-                !r.isSkip &&
-                r.checkInTime.year == today.year &&
-                r.checkInTime.month == today.month &&
-                r.checkInTime.day == today.day,
-          )
-          .toList();
-      for (final r in todayRecords) {
-        await recordRepository.deleteRecord(r.id);
-      }
-    } catch (e) {
-      throw HabitException('Failed to undo all check ins: $e');
     }
   }
 

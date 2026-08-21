@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
+import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
@@ -115,7 +116,7 @@ class HabitDaySummarySection extends StatelessWidget {
               subtitle: Text(
                 habit.isTodaySkipped
                     ? '已跳过今天'
-                    : '打卡进度: ${habit.currentCheckInCount}/${habit.checkInCount}',
+                    : '打卡进度: ${habit.checkInContext.toProcessString()}',
               ),
             );
           }),
@@ -146,12 +147,10 @@ class HabitDaySummarySection extends StatelessWidget {
                         name: '未知习惯',
                         icon: '',
                         remindTime: DateTime.now(),
-                        checkInCount: 1,
-                        currentCheckInCount: 0,
                         startDate: DateTime.now(),
                         totalCheckInCount: 0,
                         longestContinuousCheckInDays: 0,
-                      ),
+                      )..checkInContext = YesNoCheckInContext(),
                     )
                     .name;
 
