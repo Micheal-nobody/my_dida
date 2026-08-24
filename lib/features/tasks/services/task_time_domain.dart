@@ -177,9 +177,9 @@ class TaskTimeDomain {
     DateTime? end = source.endTime;
     if (target == TaskTimeMode.floating) {
       if (source.mode == TaskTimeMode.allDay) {
-        if (source.scheduleKind != TaskScheduleKind.unscheduled &&
-            endWallTime == null) {
-          throw const TaskTimeDomainException('全天转非全天时必须选择时分');
+        if ((source.startTime != null && startWallTime == null) ||
+            (source.endTime != null && endWallTime == null)) {
+          throw const TaskTimeDomainException('全天转非全天时必须为排期选择完整时分');
         }
         start = source.startTime == null ? null : startWallTime;
         end = source.endTime == null ? null : endWallTime;
@@ -208,9 +208,9 @@ class TaskTimeDomain {
       );
     }
     if (source.mode == TaskTimeMode.allDay) {
-      if (source.scheduleKind != TaskScheduleKind.unscheduled &&
-          endWallTime == null) {
-        throw const TaskTimeDomainException('全天转非全天时必须选择时分');
+      if ((source.startTime != null && startWallTime == null) ||
+          (source.endTime != null && endWallTime == null)) {
+        throw const TaskTimeDomainException('全天转非全天时必须为排期选择完整时分');
       }
       start = start == null ? null : startWallTime;
       end = end == null ? null : endWallTime;
@@ -248,9 +248,7 @@ class TaskTimeDomain {
   }
 
   DateTime? reminderBaseUtc(TaskTime time, {int? preferredUtcOffsetMinutes}) {
-    final value = time.scheduleKind == TaskScheduleKind.range
-        ? time.startTime
-        : time.endTime;
+    final value = time.startTime;
     if (value == null) return null;
     if (time.mode == TaskTimeMode.fixed) return value.toUtc();
     return localToUtc(

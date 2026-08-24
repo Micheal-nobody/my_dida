@@ -19,16 +19,19 @@ class PinnedTaskGroup extends TaskGroupTarget {
 
 class PriorityTaskGroup extends TaskGroupTarget {
   const PriorityTaskGroup(this.priority);
+
   final TaskPriority priority;
 }
 
 class TagTaskGroup extends TaskGroupTarget {
   const TagTaskGroup(this.tag);
+
   final String? tag;
 }
 
 class ChecklistTaskGroup extends TaskGroupTarget {
   const ChecklistTaskGroup(this.checklistId, {this.columnId, this.index = 0});
+
   final int checklistId;
   final int? columnId;
   final int index;
@@ -36,6 +39,7 @@ class ChecklistTaskGroup extends TaskGroupTarget {
 
 class DateTaskGroup extends TaskGroupTarget {
   const DateTaskGroup(this.dayOffset);
+
   final int? dayOffset;
 }
 
@@ -129,7 +133,7 @@ class TaskGroupingService {
     final anchor = task.scheduleAnchor;
     final time = anchor == null
         ? TaskTime(
-            endTime: targetDay,
+            startTime: targetDay,
             timezone: task.time.timezone,
             isAllDay: true,
           )

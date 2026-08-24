@@ -109,9 +109,9 @@ class TaskCompletionService extends TaskMutationSupport {
     final duration = task.startTime != null && task.endTime != null
         ? task.endTime!.difference(task.startTime!)
         : Duration.zero;
-    final nextTime = task.time.scheduleKind == TaskScheduleKind.deadline
+    final nextTime = task.time.scheduleKind == TaskScheduleKind.point
         ? TaskTime(
-            endTime: nextAnchor,
+            startTime: nextAnchor,
             timezone: task.time.timezone,
             isAllDay: task.isAllDay,
             isFloating: task.time.isFloating,

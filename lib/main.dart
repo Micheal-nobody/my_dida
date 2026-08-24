@@ -29,10 +29,10 @@ import 'package:my_dida/features/tasks/services/task_classification_service.dart
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
 import 'package:my_dida/features/tasks/services/task_creation_service.dart';
+import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:my_dida/features/tasks/services/task_organization_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:my_dida/features/tasks/services/task_trash_service.dart';
-import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 

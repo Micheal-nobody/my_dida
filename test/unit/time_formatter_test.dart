@@ -169,12 +169,9 @@ void main() {
       expect(TimeFormatter.formatTaskDateTimeRange(start, null), '7月2日');
     });
 
-    test('formatTaskDateTimeRange - deadline only', () {
-      final deadline = DateTime(2026, 7, 2, 15, 30);
-      expect(
-        TimeFormatter.formatTaskDateTimeRange(null, deadline),
-        '7月2日15:30',
-      );
+    test('formatTaskDateTimeRange - invalid end only', () {
+      final end = DateTime(2026, 7, 2, 15, 30);
+      expect(TimeFormatter.formatTaskDateTimeRange(null, end), '日期与提醒');
     });
 
     test('formatTaskDateTimeRange - start and end', () {

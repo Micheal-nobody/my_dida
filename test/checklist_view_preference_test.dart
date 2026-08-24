@@ -18,7 +18,7 @@ void main() {
       expect(preference.visibleRange, TaskVisibleRange.undone);
     });
 
-    test('常规智能清单默认按日期和截止时间呈现未完成任务', () {
+    test('常规智能清单默认按日期和任务时间呈现未完成任务', () {
       final preference = ChecklistViewPreference.defaultsFor(
         AppConstants.todayCheckList,
       );

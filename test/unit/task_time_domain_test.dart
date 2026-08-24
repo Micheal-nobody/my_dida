@@ -16,8 +16,8 @@ void main() {
         TaskScheduleKind.unscheduled,
       );
       expect(
-        TaskTime(endTime: DateTime.utc(2026), timezone: 'UTC').scheduleKind,
-        TaskScheduleKind.deadline,
+        TaskTime(startTime: DateTime.utc(2026), timezone: 'UTC').scheduleKind,
+        TaskScheduleKind.point,
       );
       expect(
         TaskTime(
@@ -28,7 +28,7 @@ void main() {
         TaskScheduleKind.range,
       );
       expect(
-        () => TaskTime(startTime: DateTime.utc(2026), timezone: 'UTC'),
+        () => TaskTime(endTime: DateTime.utc(2026), timezone: 'UTC'),
         throwsArgumentError,
       );
       expect(
@@ -113,36 +113,36 @@ void main() {
   group('模式与时区转换', () {
     test('固定转浮动保留任务时区墙钟，换时区保持墙钟', () {
       final fixed = TaskTime(
-        endTime: DateTime.utc(2026, 7, 1, 16, 30),
+        startTime: DateTime.utc(2026, 7, 1, 16, 30),
         timezone: 'Asia/Tokyo',
       );
       final floating = domain.changeMode(fixed, TaskTimeMode.floating);
-      expect(floating.endTime, DateTime.utc(2026, 7, 2, 1, 30));
+      expect(floating.startTime, DateTime.utc(2026, 7, 2, 1, 30));
       expect(
-        domain.changeTimezone(floating, 'Europe/Berlin').endTime,
-        floating.endTime,
+        domain.changeTimezone(floating, 'Europe/Berlin').startTime,
+        floating.startTime,
       );
       expect(
-        domain.changeTimezone(fixed, 'Europe/Berlin').endTime,
-        fixed.endTime,
+        domain.changeTimezone(fixed, 'Europe/Berlin').startTime,
+        fixed.startTime,
       );
     });
 
     test('浮动转固定按任务时区解释', () {
       final floating = TaskTime(
-        endTime: DateTime.utc(2026, 7, 2, 9),
+        startTime: DateTime.utc(2026, 7, 2, 9),
         timezone: 'Asia/Tokyo',
         isFloating: true,
       );
       expect(
-        domain.changeMode(floating, TaskTimeMode.fixed).endTime,
+        domain.changeMode(floating, TaskTimeMode.fixed).startTime,
         DateTime.utc(2026, 7, 2),
       );
     });
 
     test('全天转非全天必须提供时分', () {
       final allDay = TaskTime(
-        endTime: DateTime.utc(2026, 7, 2),
+        startTime: DateTime.utc(2026, 7, 2),
         timezone: 'Europe/Berlin',
         isAllDay: true,
       );
@@ -150,6 +150,14 @@ void main() {
         () => domain.changeMode(allDay, TaskTimeMode.fixed),
         throwsA(isA<TaskTimeDomainException>()),
       );
+      final fixed = domain.changeMode(
+        allDay,
+        TaskTimeMode.fixed,
+        startWallTime: DateTime.utc(2026, 7, 2, 9),
+      );
+      expect(fixed.scheduleKind, TaskScheduleKind.point);
+      expect(fixed.startTime, DateTime.utc(2026, 7, 2, 7));
+      expect(fixed.endTime, isNull);
     });
   });
 }

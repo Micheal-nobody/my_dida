@@ -19,7 +19,7 @@ enum ChecklistSortMode {
 
   String get label => switch (this) {
     ChecklistSortMode.custom => '自定义',
-    ChecklistSortMode.dueDate => '截止时间',
+    ChecklistSortMode.dueDate => '任务时间',
     ChecklistSortMode.priority => '优先级',
     ChecklistSortMode.title => '标题',
     ChecklistSortMode.createTime => '按照时间来',

@@ -102,7 +102,7 @@ void main() {
     expect(parent.sortOrder, lessThan(child.sortOrder));
   });
 
-  test('非全天任务的开始与截止时间相同时按单时间导入', () async {
+  test('非全天任务的开始与截止时间相同时按时间点导入', () async {
     final csv =
         '${_header}'
         '提醒,下一个周期前做,洗澡!,CHECKLIST,,大约耗时20分钟,Y,2026-06-19T13:45:00+0000,2026-06-19T13:45:00+0000,-PT0S,,3,2,2026-06-19T14:20:24+0000,2026-04-17T11:58:40+0000,-1099514118144,Asia/Shanghai,false,false,,,list,66,,TASK\n';
@@ -111,8 +111,48 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, isNull);
-    expect(task.endTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.endTime, isNull);
+  });
+
+  test('仅 Start Date 按时间点导入', () async {
+    final csv =
+        '$_header'
+        '提醒,测试,仅开始,TEXT,,,N,2026-06-19T13:45:00+0000,,,-PT0S,0,0,,2026-04-17T11:58:40+0000,0,Asia/Shanghai,false,false,,,list,67,,TASK\n';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    final task = (await isar.tasks.where().findAll()).single;
+    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.endTime, isNull);
+  });
+
+  test('仅 Due Date 规范化为内部时间点', () async {
+    final csv =
+        '$_header'
+        '提醒,测试,仅截止,TEXT,,,N,,2026-06-19T13:45:00+0000,,-PT0S,0,0,,2026-04-17T11:58:40+0000,0,Asia/Shanghai,false,false,,,list,68,,TASK\n';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    final task = (await isar.tasks.where().findAll()).single;
+    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.endTime, isNull);
+  });
+
+  test('结束早于开始的时间段不导入', () async {
+    final csv =
+        '$_header'
+        '提醒,测试,非法时间段,TEXT,,,N,2026-06-19T14:45:00+0000,2026-06-19T13:45:00+0000,,-PT0S,0,0,,2026-04-17T11:58:40+0000,0,Asia/Shanghai,false,false,,,list,69,,TASK\n';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    expect(report.importedTasks, 0);
+    expect(report.warnings, hasLength(1));
+    expect(report.warnings.single.message, contains('任务时间无效'));
+    expect(await isar.tasks.where().findAll(), isEmpty);
   });
 
   test('导入包含滴答元数据行的官方 CSV', () async {

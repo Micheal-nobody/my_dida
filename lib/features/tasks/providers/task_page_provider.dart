@@ -7,8 +7,8 @@ import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_column_group.dart';
@@ -128,6 +128,7 @@ class TaskPageProvider with ChangeNotifier {
   TaskPageViewState get viewState => pageViewState;
 
   ChecklistVO get currentChecklist => _currentChecklist;
+
   List<ChecklistVO> get allChecklists => List.unmodifiable(_allChecklists);
 
   bool get canDragCurrentTasks => currentChecklist.isTrash != true;

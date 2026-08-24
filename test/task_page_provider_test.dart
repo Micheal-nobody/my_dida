@@ -84,19 +84,19 @@ void main() {
       await harness.taskRepository.addTask(
         Task(
           name: '今天',
-          initialTime: TaskTime.fromWallClock(endTime: today),
+          initialTime: TaskTime.fromWallClock(startTime: today),
         ),
       );
       await harness.taskRepository.addTask(
         Task(
           name: '明天',
-          initialTime: TaskTime.fromWallClock(endTime: tomorrow),
+          initialTime: TaskTime.fromWallClock(startTime: tomorrow),
         ),
       );
       await harness.taskRepository.addTask(
         Task(
           name: '稍后',
-          initialTime: TaskTime.fromWallClock(endTime: later),
+          initialTime: TaskTime.fromWallClock(startTime: later),
         ),
       );
       final completed = Task(name: '已完成');
@@ -156,7 +156,7 @@ void main() {
       await harness.taskRepository.addTask(
         Task(
           name: '今天晚间',
-          initialTime: TaskTime.fromWallClock(endTime: lateToday),
+          initialTime: TaskTime.fromWallClock(startTime: lateToday),
         ),
       );
 
@@ -361,7 +361,7 @@ void main() {
       final task = Task(
         name: '日期移动',
         checklistId: 41,
-        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 1, 1)),
+        initialTime: TaskTime.fromWallClock(startTime: DateTime(2026, 1, 1)),
       );
       await harness.taskRepository.addTask(task);
       provider.setGroupBy(ChecklistGroupMode.date);
@@ -369,9 +369,14 @@ void main() {
       await provider.moveTaskToGroup(task, groupTitle: '明天');
       var stored = (await harness.taskRepository.selectById(task.id))!;
       final tomorrow = DateTime.now().add(const Duration(days: 1));
-      expect(stored.endTime, isNotNull);
+      expect(stored.startTime, isNotNull);
+      expect(stored.endTime, isNull);
       expect(
-        (stored.endTime!.year, stored.endTime!.month, stored.endTime!.day),
+        (
+          stored.startTime!.year,
+          stored.startTime!.month,
+          stored.startTime!.day,
+        ),
         (tomorrow.year, tomorrow.month, tomorrow.day),
       );
 

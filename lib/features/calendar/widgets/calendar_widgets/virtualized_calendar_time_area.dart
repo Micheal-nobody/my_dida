@@ -7,8 +7,8 @@ import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:provider/provider.dart';
 
 /// Virtualized calendar_page time area that only renders visible hours for better performance
@@ -158,7 +158,7 @@ class _VirtualizedCalendarTimeAreaState
                   isFloating: task.time.isFloating,
                 )
               : TaskTime(
-                  endTime: _dragPreviewTime,
+                  startTime: _dragPreviewTime,
                   timezone: task.time.timezone,
                   isFloating: task.time.isFloating,
                 );

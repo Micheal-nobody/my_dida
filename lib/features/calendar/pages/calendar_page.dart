@@ -359,7 +359,7 @@ class _CalendarPageState extends State<CalendarPage> {
             context: context,
             initTask: Task(
               name: '',
-              initialTime: TaskTime(endTime: selectedDate, isAllDay: true),
+              initialTime: TaskTime(startTime: selectedDate, isAllDay: true),
             ),
           );
         },

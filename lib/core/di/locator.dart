@@ -12,8 +12,8 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
+import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
@@ -50,15 +50,15 @@ import 'package:my_dida/features/tasks/services/task_classification_service.dart
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
 import 'package:my_dida/features/tasks/services/task_creation_service.dart';
-import 'package:my_dida/features/tasks/services/task_grouping_service.dart';
-import 'package:my_dida/features/tasks/services/task_organization_service.dart';
-import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
-import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:my_dida/features/tasks/services/task_event_listener.dart';
+import 'package:my_dida/features/tasks/services/task_grouping_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
+import 'package:my_dida/features/tasks/services/task_organization_service.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
+import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:path_provider/path_provider.dart';
 
 final GetIt getIt = GetIt.instance;

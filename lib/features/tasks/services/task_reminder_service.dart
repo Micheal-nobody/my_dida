@@ -64,7 +64,7 @@ class TaskReminderService {
     final comparisonTime = (now ?? DateTime.now()).toUtc();
 
     if (task.isAllDay) {
-      final base = task.time.endTime;
+      final base = task.time.startTime;
       if (base == null) return plans;
       for (int i = 0; i < task.allDayReminders.length; i++) {
         final reminder = task.allDayReminders[i];
@@ -101,9 +101,7 @@ class TaskReminderService {
         validateTaskReminderConfiguration(
           notificationEnabled: task.notificationEnabled,
           reminderOffsetMinutes: offset,
-          startTime: task.time.scheduleKind == TaskScheduleKind.range
-              ? task.time.startTime
-              : task.time.endTime,
+          startTime: task.time.startTime,
           isAllDay: task.isAllDay,
         );
       } on ValidationException {

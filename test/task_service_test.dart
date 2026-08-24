@@ -77,7 +77,7 @@ void main() {
       final task = await provider.addTask(
         Task(
           name: 'Reminder',
-          initialTime: TaskTime.fromWallClock(endTime: startTime),
+          initialTime: TaskTime.fromWallClock(startTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 30,
         ),
@@ -136,7 +136,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Reminder',
-            initialTime: TaskTime.fromWallClock(endTime: startTime),
+            initialTime: TaskTime.fromWallClock(startTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 15,
           ),
@@ -163,7 +163,7 @@ void main() {
       final task = await provider.addTask(
         Task(
           name: 'Multi-Reminder Task',
-          initialTime: TaskTime.fromWallClock(endTime: startTime),
+          initialTime: TaskTime.fromWallClock(startTime: startTime),
           notificationEnabled: true,
           reminderOffsets: [0, 5, 15],
         ),
@@ -197,7 +197,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Scheduled',
-            initialTime: TaskTime.fromWallClock(endTime: startTime),
+            initialTime: TaskTime.fromWallClock(startTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 20,
           ),
@@ -226,7 +226,7 @@ void main() {
         final currentTask = await provider.addTask(
           Task(
             name: 'Recurring',
-            initialTime: TaskTime.fromWallClock(endTime: startTime),
+            initialTime: TaskTime.fromWallClock(startTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 10,
             rrule: RepeatPattern.parse('FREQ=DAILY'),
@@ -269,7 +269,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Test Picker Reminder',
-            initialTime: TaskTime.fromWallClock(endTime: startTime),
+            initialTime: TaskTime.fromWallClock(startTime: startTime),
           ),
         );
 
@@ -282,7 +282,7 @@ void main() {
           task,
           TaskSchedule(
             time: TaskTime(
-              endTime: task.time.endTime,
+              startTime: task.time.startTime,
               timezone: task.time.timezone,
             ),
             notificationEnabled: timeInfo.notificationEnabled,
@@ -306,7 +306,7 @@ void main() {
         Task(
           name: 'Original Title',
           description: 'Original Description',
-          initialTime: TaskTime.fromWallClock(endTime: startTime),
+          initialTime: TaskTime.fromWallClock(startTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 15,
         ),
@@ -333,7 +333,7 @@ void main() {
         final task = await provider.addTask(
           Task(
             name: 'Tomato Task',
-            initialTime: TaskTime.fromWallClock(endTime: startTime),
+            initialTime: TaskTime.fromWallClock(startTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 15,
           ),

@@ -478,7 +478,7 @@ class _SearchPageState extends State<SearchPage> {
                             ),
                           ],
 
-                          // 元数据（清单和截止日期）
+                          // 元数据（清单和任务时间）
                           const SizedBox(height: Dimensions.paddingS),
                           Padding(
                             padding: const EdgeInsets.only(left: 32),

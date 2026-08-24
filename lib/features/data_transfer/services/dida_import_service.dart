@@ -173,7 +173,6 @@ class DidaImportService {
       final due = _date(dueText);
       if (startText.isNotEmpty && start == null) error('Start Date 无法解析');
       if (dueText.isNotEmpty && due == null) error('Due Date 无法解析');
-      if (start != null && due == null) error('不允许只有开始时间');
       final timezone = value(source, 'Timezone').isEmpty
           ? 'Asia/Shanghai'
           : value(source, 'Timezone');
@@ -206,14 +205,14 @@ class DidaImportService {
 
         final normalizedStart = normalize(start);
         final normalizedDue = normalize(due);
-        final isSingleTime =
-            !isAllDay &&
+        final point = normalizedStart ?? normalizedDue;
+        final isRange =
             normalizedStart != null &&
             normalizedDue != null &&
-            normalizedStart.isAtSameMomentAs(normalizedDue);
+            !normalizedStart.isAtSameMomentAs(normalizedDue);
         importedTime = TaskTime(
-          startTime: isSingleTime ? null : normalizedStart,
-          endTime: normalizedDue,
+          startTime: point,
+          endTime: isRange ? normalizedDue : null,
           timezone: timezone,
           isAllDay: isAllDay,
           isFloating: isFloating,

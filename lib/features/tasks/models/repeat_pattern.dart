@@ -1,15 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:my_dida/core/utils/rrule_util.dart';
 
-enum RepeatType {
-  none,
-  daily,
-  weekly,
-  monthly,
-  yearly,
-  ebbinghaus,
-  workday,
-}
+enum RepeatType { none, daily, weekly, monthly, yearly, ebbinghaus, workday }
 
 class RepeatPattern {
   final RepeatType type;

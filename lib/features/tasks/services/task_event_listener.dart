@@ -38,29 +38,29 @@ class TaskEventListener {
 
   void _initSubscriptions() {
     // 监听清单删除事件，将该清单下的任务移至 Inbox (ID = 1)
-    _subscriptions..add(
-      _eventBus.on<ChecklistDeletedEvent>().listen((event) async {
-        final affectedTasks = await _taskRepository.getTasksByChecklistId(
-          event.checklistId,
-        );
-        for (final task in affectedTasks) {
-          task.checklistId = 1;
-        }
-        await _taskRepository.insertAll(affectedTasks);
-      }),
-    )
-
-    // 监听番茄钟自动完成任务事件
-    ..add(
-      _eventBus.on<PomodoroTaskCompletedEvent>().listen((event) async {
-        final task = await _taskRepository.selectById(event.taskId);
-        if (task != null) {
-          await _taskRepository.updateTaskIsDone(task, true);
-          task.isDone = true;
-          await _taskReminderService.syncReminder(task);
-        }
-      }),
-    );
+    _subscriptions
+      ..add(
+        _eventBus.on<ChecklistDeletedEvent>().listen((event) async {
+          final affectedTasks = await _taskRepository.getTasksByChecklistId(
+            event.checklistId,
+          );
+          for (final task in affectedTasks) {
+            task.checklistId = 1;
+          }
+          await _taskRepository.insertAll(affectedTasks);
+        }),
+      )
+      // 监听番茄钟自动完成任务事件
+      ..add(
+        _eventBus.on<PomodoroTaskCompletedEvent>().listen((event) async {
+          final task = await _taskRepository.selectById(event.taskId);
+          if (task != null) {
+            await _taskRepository.updateTaskIsDone(task, true);
+            task.isDone = true;
+            await _taskReminderService.syncReminder(task);
+          }
+        }),
+      );
   }
 
   void dispose() {

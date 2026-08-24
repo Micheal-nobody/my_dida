@@ -181,9 +181,7 @@ class Task extends RevertibleEntity {
   DateTime? get endTime => time.endTime;
 
   @ignore
-  DateTime? get scheduleAnchor => time.scheduleKind == TaskScheduleKind.range
-      ? time.startTime
-      : time.endTime;
+  DateTime? get scheduleAnchor => time.startTime;
 
   @ignore
   RepeatPattern get rrule => RepeatPattern.parse(rruleString);

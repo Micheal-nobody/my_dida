@@ -27,7 +27,7 @@ void main() {
       await harness.createTask(
         Task(
           name: 'Past Task',
-          initialTime: TaskTime.fromWallClock(endTime: startTime),
+          initialTime: TaskTime.fromWallClock(startTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 5, // reminder was 15 minutes ago
         ),
@@ -66,7 +66,7 @@ void main() {
         final task = await harness.createTask(
           Task(
             name: 'Future Task',
-            initialTime: TaskTime.fromWallClock(endTime: startTime),
+            initialTime: TaskTime.fromWallClock(startTime: startTime),
             notificationEnabled: true,
             reminderOffsetMinutes: 0,
           ),
@@ -95,7 +95,7 @@ void main() {
       final task = await harness.createTask(
         Task(
           name: 'Snooze Task',
-          initialTime: TaskTime.fromWallClock(endTime: startTime),
+          initialTime: TaskTime.fromWallClock(startTime: startTime),
           notificationEnabled: true,
           reminderOffsetMinutes: 0,
         ),

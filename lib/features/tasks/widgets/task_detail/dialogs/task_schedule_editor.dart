@@ -75,13 +75,13 @@ class TaskScheduleEditor {
     final end = wall(time.endTime);
     final isRange = time.scheduleKind == TaskScheduleKind.range;
     final isAllDay = time.mode == TaskTimeMode.allDay;
-    final selected = isRange ? start : end;
+    final selected = start;
 
     return CustomDateTimePickerValue(
       selectedDate: _dateOnly(selected),
-      startDate: _dateOnly(isRange ? start : selected),
+      startDate: _dateOnly(start),
       endDate: _dateOnly(isRange ? end : selected),
-      startTime: isAllDay ? null : _timeOfDay(isRange ? start : selected),
+      startTime: isAllDay ? null : _timeOfDay(start),
       endTime: isAllDay || !isRange ? null : _timeOfDay(end),
       isAllDay: isAllDay,
       rrule: repeat,
@@ -114,42 +114,42 @@ class TaskScheduleEditor {
     final isAllDay = value.isAllDay || (!isRange && value.startTime == null);
     final startDate = value.startDate ?? value.selectedDate;
     final endDate = value.endDate ?? value.selectedDate ?? startDate;
-    final startWall = isRange
-        ? _wall(startDate, isAllDay ? null : value.startTime)
-        : null;
-    final endWall = _wall(
-      isRange ? endDate : value.selectedDate ?? endDate,
-      isAllDay ? null : (isRange ? value.endTime : value.startTime),
+    final startWall = _wall(
+      isRange ? startDate : value.selectedDate ?? startDate,
+      isAllDay ? null : value.startTime,
     );
+    final endWall = isRange
+        ? _wall(endDate, isAllDay ? null : value.endTime)
+        : null;
 
-    if ((isRange && startWall == null) || endWall == null) {
+    if (startWall == null || (isRange && endWall == null)) {
       throw const TaskTimeDomainException('请选择完整的任务日期与时间');
     }
 
     final time = isAllDay
         ? TaskTime(
-            startTime: isRange ? startWall : null,
-            endTime: endWall,
+            startTime: startWall,
+            endTime: isRange ? endWall : null,
             timezone: timezone,
             isAllDay: true,
           )
         : TaskTime(
-            startTime: isRange
+            startTime: _resolveWall(
+              startWall,
+              timezone,
+              useFloatingTime,
+              initialTime.startTime,
+              initialTime,
+            ),
+            endTime: isRange
                 ? _resolveWall(
-                    startWall!,
+                    endWall!,
                     timezone,
                     useFloatingTime,
-                    initialTime.startTime,
+                    initialTime.endTime,
                     initialTime,
                   )
                 : null,
-            endTime: _resolveWall(
-              endWall,
-              timezone,
-              useFloatingTime,
-              initialTime.endTime,
-              initialTime,
-            ),
             timezone: timezone,
             isFloating: useFloatingTime,
           );

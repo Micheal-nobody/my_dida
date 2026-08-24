@@ -104,17 +104,8 @@ class TimeFormatter {
   }
 
   static String formatTaskDateTimeRange(DateTime? start, DateTime? end) {
-    // 仅截止时间是合法的任务排期，此时时间存在 end 中。
-    // 详情页会直接传入 start/end，因此不能把 start 为 null
-    // 误判为无排期。
-    if (start == null) {
-      if (end == null) return '日期与提醒';
-      final buffer = StringBuffer('${end.month}月${end.day}日');
-      if (end.hasTime) {
-        buffer.write(formatTimeOnly(end));
-      }
-      return buffer.toString();
-    }
+    // 仅开始时间表示时间点任务；仅结束时间不是合法的任务排期。
+    if (start == null) return '日期与提醒';
 
     final StringBuffer stringBuffer = StringBuffer(
       '${start.month}月${start.day}日',

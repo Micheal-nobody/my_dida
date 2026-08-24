@@ -68,9 +68,7 @@ class TaskScheduleManager {
       if (draft.reminderOffsets.isEmpty) {
         throw const ValidationException('定时任务启用提醒时必须设置提醒偏移');
       }
-      final anchor = time.scheduleKind == TaskScheduleKind.range
-          ? time.startTime
-          : time.endTime;
+      final anchor = time.startTime;
       for (final offset in draft.reminderOffsets) {
         TaskValidator.validateTaskReminderConfiguration(
           notificationEnabled: true,

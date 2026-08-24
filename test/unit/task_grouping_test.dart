@@ -47,12 +47,12 @@ void main() {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final done = Task(
       name: '历史完成',
-      initialTime: TaskTime.fromWallClock(endTime: yesterday),
+      initialTime: TaskTime.fromWallClock(startTime: yesterday),
       isDone: true,
     );
     final undone = Task(
       name: '历史未完成',
-      initialTime: TaskTime.fromWallClock(endTime: yesterday),
+      initialTime: TaskTime.fromWallClock(startTime: yesterday),
     );
     final grouped = TaskFilter.groupTasks(
       [done, undone],

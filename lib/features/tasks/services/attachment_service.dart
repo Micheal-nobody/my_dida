@@ -159,7 +159,6 @@ class AttachmentServiceImpl implements AttachmentService {
       final platformFile = result.files.first;
       final bytes = await platformFile.readAsBytes();
 
-
       final extension = _extensionOf(platformFile.name);
       final fileName = await saveBytes(
         taskId: taskId,

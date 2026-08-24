@@ -20,13 +20,13 @@ class _Recorder implements TaskReminderSchedulerPort {
 }
 
 void main() {
-  test('截止任务以截止时间为基准，时间段以开始时间为基准', () async {
+  test('时间点任务与时间段都以开始时间为基准', () async {
     final recorder = _Recorder();
     final service = TaskReminderService(scheduler: recorder);
-    final deadline = Task(
-      name: '截止',
+    final point = Task(
+      name: '时间点',
       initialTime: TaskTime(
-        endTime: DateTime.utc(2026, 8, 1, 12),
+        startTime: DateTime.utc(2026, 8, 1, 12),
         timezone: 'America/New_York',
       ),
       notificationEnabled: true,
@@ -43,7 +43,7 @@ void main() {
       reminderOffsets: const [15],
     )..id = 2;
 
-    await service.syncReminder(deadline, now: DateTime.utc(2026));
+    await service.syncReminder(point, now: DateTime.utc(2026));
     await service.syncReminder(range, now: DateTime.utc(2026));
     expect(recorder.plans[0].triggerAt, DateTime.utc(2026, 8, 1, 11, 30));
     expect(recorder.plans[1].triggerAt, DateTime.utc(2026, 8, 2, 8, 45));
@@ -55,7 +55,7 @@ void main() {
     final task = Task(
       name: '全天',
       initialTime: TaskTime(
-        endTime: DateTime.utc(2026, 3, 9),
+        startTime: DateTime.utc(2026, 3, 9),
         timezone: 'America/New_York',
         isAllDay: true,
       ),

@@ -59,7 +59,7 @@ void main() {
         Task(
           name: '今天',
           checklistId: 42,
-          initialTime: TaskTime.fromWallClock(endTime: now),
+          initialTime: TaskTime.fromWallClock(startTime: now),
         ),
       );
       final completed = Task(name: '已完成', checklistId: 42, isDone: true);
@@ -114,7 +114,7 @@ void main() {
         Task(
           name: '日历任务',
           initialTime: TaskTime.fromWallClock(
-            endTime: DateTime(2026, 4, 12, 9),
+            startTime: DateTime(2026, 4, 12, 9),
           ),
         ),
       );

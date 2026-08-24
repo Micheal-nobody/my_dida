@@ -56,7 +56,7 @@ void main() {
         initialCreatedAt: DateTime.utc(2025, 1, 1),
         completedAt: completedAt,
         initialTime: TaskTime(
-          endTime: DateTime.utc(2026, 8, 1, 9),
+          startTime: DateTime.utc(2026, 8, 1, 9),
           timezone: 'Europe/Berlin',
         ),
         notificationEnabled: true,
@@ -69,7 +69,7 @@ void main() {
       original.id,
       TaskSchedule(
         time: TaskTime(
-          endTime: DateTime.utc(2026, 9, 1, 9),
+          startTime: DateTime.utc(2026, 9, 1, 9),
           timezone: 'America/New_York',
         ),
         repeat: const RepeatPattern.monthly(2),
@@ -80,7 +80,7 @@ void main() {
     expect(result.hasWarnings, isTrue);
     final reloaded = (await harness.taskRepository.selectById(original.id))!;
     expect(reloaded.time.timezone, 'America/New_York');
-    expect(reloaded.time.endTime!.toUtc(), DateTime.utc(2026, 9, 1, 9));
+    expect(reloaded.time.startTime!.toUtc(), DateTime.utc(2026, 9, 1, 9));
     expect(reloaded.reminderOffsets, [5]);
     expect(reloaded.createdAt.toUtc(), createdAt.toUtc());
     expect(reloaded.completedAt!.toUtc(), completedAt);
@@ -96,12 +96,12 @@ void main() {
     final task = await harness.createTask(
       Task(
         name: 'floating',
-        initialTime: TaskTime(endTime: DateTime.utc(2026, 7, 30, 9)),
+        initialTime: TaskTime(startTime: DateTime.utc(2026, 7, 30, 9)),
       ),
     );
 
     expect(task.time.timezone, 'Asia/Shanghai');
     expect(task.time.isFloating, isTrue);
-    expect(task.time.endTime, DateTime.utc(2026, 7, 30, 9));
+    expect(task.time.startTime, DateTime.utc(2026, 7, 30, 9));
   });
 }

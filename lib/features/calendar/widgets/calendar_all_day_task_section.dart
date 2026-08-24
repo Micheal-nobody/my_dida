@@ -147,7 +147,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                     isAllDay: true,
                   )
                 : TaskTime(
-                    endTime: newTime,
+                    startTime: newTime,
                     timezone: task.time.timezone,
                     isAllDay: true,
                   );

@@ -10,9 +10,7 @@ class TaskScheduleDomain {
   final TaskTimeDomain _timeDomain;
 
   DateTime? wallAnchor(TaskSchedule schedule) {
-    final value = schedule.time.scheduleKind == TaskScheduleKind.range
-        ? schedule.time.startTime
-        : schedule.time.endTime;
+    final value = schedule.time.startTime;
     if (value == null) return null;
     return schedule.time.mode == TaskTimeMode.fixed
         ? _timeDomain.utcToWall(value, schedule.time.timezone)
@@ -38,9 +36,9 @@ class TaskScheduleDomain {
             schedule.time.timezone,
           )
         : occurrenceWall;
-    if (schedule.time.scheduleKind == TaskScheduleKind.deadline) {
+    if (schedule.time.scheduleKind == TaskScheduleKind.point) {
       return TaskTime(
-        endTime: occurrenceAnchor,
+        startTime: occurrenceAnchor,
         timezone: schedule.time.timezone,
         isAllDay: schedule.time.isAllDay,
         isFloating: schedule.time.isFloating,

@@ -200,7 +200,7 @@ void main() {
       task: Task(
         name: '晚间任务',
         initialTime: TaskTime(
-          endTime: DateTime.utc(
+          startTime: DateTime.utc(
             today.year,
             today.month,
             today.day,
@@ -224,7 +224,7 @@ void main() {
       task: Task(
         name: '早间任务',
         initialTime: TaskTime(
-          endTime: DateTime.utc(
+          startTime: DateTime.utc(
             today.year,
             today.month,
             today.day,

@@ -21,7 +21,7 @@ void main() {
         final task = Task(
           name: 'Recurring $index',
           initialTime: TaskTime.fromWallClock(
-            endTime: baseDate.add(Duration(minutes: index)),
+            startTime: baseDate.add(Duration(minutes: index)),
           ),
           rrule: RepeatPattern.parse('FREQ=DAILY'),
         )..id = index + 1;
@@ -39,15 +39,17 @@ void main() {
       expect(day.rruleHasMore, isTrue);
     });
 
-    test('只有截止时间的非全天任务不进入全天区域', () {
+    test('非全天时间点任务不进入全天区域', () {
       final date = DateTime(2026, 4, 13);
       final timedTask = Task(
         name: '定时任务',
-        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 4, 13, 9)),
+        initialTime: TaskTime.fromWallClock(
+          startTime: DateTime(2026, 4, 13, 9),
+        ),
       )..id = 1;
       final allDayTask = Task(
         name: '全天任务',
-        initialTime: TaskTime(endTime: date, isAllDay: true),
+        initialTime: TaskTime(startTime: date, isAllDay: true),
       )..id = 2;
 
       final data = projectionService.buildCalendarTaskViewData(
@@ -64,7 +66,9 @@ void main() {
       final date = DateTime(2026, 4, 13);
       final completed = Task(
         name: '已完成',
-        initialTime: TaskTime.fromWallClock(endTime: DateTime(2026, 4, 13, 9)),
+        initialTime: TaskTime.fromWallClock(
+          startTime: DateTime(2026, 4, 13, 9),
+        ),
         isDone: true,
       )..id = 1;
 

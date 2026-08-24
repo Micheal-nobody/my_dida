@@ -7,10 +7,10 @@ import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 
 void main() {
-  test('固定截止任务转换为选择器当地时间', () {
+  test('固定时间点任务转换为选择器当地时间', () {
     final value = TaskScheduleEditor.toPickerValue(
       time: TaskTime(
-        endTime: DateTime.utc(2026, 7, 30, 1, 30),
+        startTime: DateTime.utc(2026, 7, 30, 1, 30),
         timezone: 'Asia/Shanghai',
       ),
       repeat: const RepeatPattern.none(),
@@ -24,7 +24,7 @@ void main() {
     expect(value.reminderOffsets, [15]);
   });
 
-  test('固定截止任务选择后按任务时区显示当地时间', () {
+  test('固定时间点任务选择后按任务时区显示当地时间', () {
     final result = TaskScheduleEditor.fromPickerValue(
       value: CustomDateTimePickerValue(
         selectedDate: DateTime(2026, 8, 19),

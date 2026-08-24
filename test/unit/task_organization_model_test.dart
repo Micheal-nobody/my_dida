@@ -3,9 +3,9 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 
 void main() {
-  test('TaskTime 拒绝只有开始时间的非法组合', () {
+  test('TaskTime 拒绝只有结束时间的非法组合', () {
     expect(
-      () => TaskTime(startTime: DateTime.utc(2026, 7, 30)),
+      () => TaskTime(endTime: DateTime.utc(2026, 7, 30)),
       throwsArgumentError,
     );
   });

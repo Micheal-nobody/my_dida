@@ -19,8 +19,11 @@ class CalendarDayData {
   final List<Habit> allDayHabits;
 
   List<Task> get timedTasks => taskData.timedTasks;
+
   List<Task> get allDayTasks => taskData.allDayTasks;
+
   bool get rruleHasMore => taskData.rruleHasMore;
+
   List<Task> get allTasks => taskData.allTasks;
 }
 

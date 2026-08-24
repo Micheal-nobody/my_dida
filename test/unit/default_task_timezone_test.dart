@@ -72,7 +72,7 @@ void main() {
     final instant = DateTime.utc(2026, 7, 30, 1);
     final task = Task(
       name: '固定任务',
-      initialTime: TaskTime(endTime: instant, timezone: 'Asia/Shanghai'),
+      initialTime: TaskTime(startTime: instant, timezone: 'Asia/Shanghai'),
     );
     await isar.writeTxn(() => isar.tasks.put(task));
     final provider = SidebarConfigProvider(
@@ -87,14 +87,14 @@ void main() {
 
     final updated = await isar.tasks.get(task.id);
     expect(updated!.time.timezone, 'Europe/London');
-    expect(updated.time.endTime, instant);
+    expect(updated.time.startTime, instant);
   });
 
   test('开启和关闭浮动时间都保留用户看到的墙上时间', () async {
     final task = Task(
       name: '九点任务',
       initialTime: TaskTime(
-        endTime: DateTime.utc(2026, 7, 30, 1),
+        startTime: DateTime.utc(2026, 7, 30, 1),
         timezone: 'Asia/Shanghai',
       ),
     );
@@ -107,11 +107,11 @@ void main() {
     await provider.updateUseFloatingTaskTime(true);
     var updated = await isar.tasks.get(task.id);
     expect(updated!.time.isFloating, isTrue);
-    expect(updated.time.endTime, DateTime.utc(2026, 7, 30, 9));
+    expect(updated.time.startTime, DateTime.utc(2026, 7, 30, 9));
 
     await provider.updateUseFloatingTaskTime(false);
     updated = await isar.tasks.get(task.id);
     expect(updated!.time.isFloating, isFalse);
-    expect(updated.time.endTime, DateTime.utc(2026, 7, 30, 1));
+    expect(updated.time.startTime, DateTime.utc(2026, 7, 30, 1));
   });
 }
