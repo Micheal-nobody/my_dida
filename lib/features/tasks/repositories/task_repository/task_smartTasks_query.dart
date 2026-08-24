@@ -12,11 +12,11 @@ mixin TaskSmartTasksQuery {
   final TaskScheduleDomain _smartListScheduleDomain = TaskScheduleDomain();
 
   Future<int> getTasksCount1({
-    TaskVisibleRange? range = TaskVisibleRange.undone,
+    TaskVisibleRange range = TaskVisibleRange.undone,
     int? checklistId,
   }) async {
     final bool? isDone;
-    switch (range!) {
+    switch (range) {
       case TaskVisibleRange.undone:
         isDone = false;
         break;

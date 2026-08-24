@@ -175,24 +175,20 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                         task!.parentTaskId!,
                       ),
                       builder: (context, snapshot) {
-                        if (snapshot.hasData && snapshot.data != null) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              children: [
-                                TextButton.icon(
-                                  label: Text('${snapshot.data!.name} >'),
-                                  onPressed: () {
-                                    context.push(
-                                      '/tasks/${task!.parentTaskId!}',
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          );
+                        if (!snapshot.hasData || snapshot.data == null) {
+                          return const SizedBox.shrink();
                         }
-                        return const SizedBox.shrink();
+
+                        return Row(
+                          children: [
+                            TextButton(
+                              child: Text('父任务: ${snapshot.data!.name} >'),
+                              onPressed: () {
+                                context.push('/tasks/${task!.parentTaskId!}');
+                              },
+                            ),
+                          ],
+                        );
                       },
                     ),
 

@@ -1,17 +1,16 @@
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
-import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 
 class TaskTrashService extends TaskMutationSupport {
   TaskTrashService(
-    TaskRepository taskRepository, {
+    super.taskRepository, {
     required this.reminderService,
     required this.attachmentService,
     required this.checklistExists,
-  }) : super(taskRepository);
+  });
 
   final TaskReminderService reminderService;
   final AttachmentService attachmentService;

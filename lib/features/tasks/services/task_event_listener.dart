@@ -38,7 +38,7 @@ class TaskEventListener {
 
   void _initSubscriptions() {
     // 监听清单删除事件，将该清单下的任务移至 Inbox (ID = 1)
-    _subscriptions.add(
+    _subscriptions..add(
       _eventBus.on<ChecklistDeletedEvent>().listen((event) async {
         final affectedTasks = await _taskRepository.getTasksByChecklistId(
           event.checklistId,
@@ -48,10 +48,10 @@ class TaskEventListener {
         }
         await _taskRepository.insertAll(affectedTasks);
       }),
-    );
+    )
 
     // 监听番茄钟自动完成任务事件
-    _subscriptions.add(
+    ..add(
       _eventBus.on<PomodoroTaskCompletedEvent>().listen((event) async {
         final task = await _taskRepository.selectById(event.taskId);
         if (task != null) {

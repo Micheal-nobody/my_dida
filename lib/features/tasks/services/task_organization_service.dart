@@ -2,12 +2,10 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
-import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 
 class TaskOrganizationService extends TaskMutationSupport {
-  TaskOrganizationService(TaskRepository taskRepository)
-    : super(taskRepository);
+  TaskOrganizationService(super.taskRepository);
 
   static const orderGap = 65536;
 

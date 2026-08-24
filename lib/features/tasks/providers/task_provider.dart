@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
+import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
-import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 
 class TaskProvider with ChangeNotifier {
   TaskProvider({
@@ -68,7 +68,7 @@ class TaskProvider with ChangeNotifier {
       final pref = await viewPreferenceRepository.findByChecklistId(id);
 
       counts[id] = await taskRepository.getTasksCount1(
-        range: pref?.visibleRange,
+        range: pref?.visibleRange ?? TaskVisibleRange.undone,
         checklistId: id,
       );
     }

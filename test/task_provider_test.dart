@@ -81,6 +81,19 @@ void main() {
       expect(physicalCounts[42], 2);
     });
 
+    test('未保存视图偏好的普通清单默认计数未完成任务', () async {
+      await harness.taskRepository.addTask(
+        Task(name: '未完成任务', checklistId: 42),
+      );
+      await harness.taskRepository.addTask(
+        Task(name: '已完成任务', checklistId: 42, isDone: true),
+      );
+
+      final counts = await provider.getTaskCountsByChecklistIds([42]);
+
+      expect(counts[42], 1);
+    });
+
     test('按公开查询接口搜索任务', () async {
       await harness.taskRepository.addTask(Task(name: '项目复盘'));
       await harness.taskRepository.addTask(Task(name: '购买牛奶'));

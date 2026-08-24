@@ -1,14 +1,12 @@
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
-import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
 class TaskContentService extends TaskMutationSupport {
-  TaskContentService(TaskRepository taskRepository, {this.reminderService})
-    : super(taskRepository);
+  TaskContentService(super.taskRepository, {this.reminderService});
 
   final TaskReminderService? reminderService;
 

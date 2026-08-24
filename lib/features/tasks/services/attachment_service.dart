@@ -157,23 +157,13 @@ class AttachmentServiceImpl implements AttachmentService {
       final result = await FilePicker.pickFiles();
       if (result == null || result.files.isEmpty) return null;
       final platformFile = result.files.first;
-      final bytes = platformFile.bytes;
-      final path = platformFile.path;
+      final bytes = await platformFile.readAsBytes();
 
-      // 移动端可能只给 bytes，桌面端给 path
-      Uint8List data;
-      if (bytes != null) {
-        data = bytes;
-      } else if (path != null) {
-        data = await File(path).readAsBytes();
-      } else {
-        return null;
-      }
 
       final extension = _extensionOf(platformFile.name);
       final fileName = await saveBytes(
         taskId: taskId,
-        bytes: data,
+        bytes: bytes,
         extension: extension,
         preferredName: platformFile.name,
       );

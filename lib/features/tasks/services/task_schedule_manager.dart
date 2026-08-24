@@ -27,8 +27,7 @@ class TaskScheduleManager {
   TaskSchedule scheduleOf(Task task) => TaskSchedule.fromTask(task);
 
   TaskSchedule normalize(TaskSchedule draft) {
-    final time = draft.time.copyWith();
-    time.validate();
+    final time = draft.time.copyWith()..validate();
     if (!_timeDomain.isValidTimezone(time.timezone)) {
       throw ValidationException('无效的 IANA 时区：${time.timezone}');
     }
