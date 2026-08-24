@@ -17,6 +17,7 @@ import 'package:my_dida/features/habits/widgets/add_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_check_in_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/shared/widgets/numeric_stepper.dart';
 import 'package:provider/provider.dart';
 
 class _RecordingHabitCommandService extends HabitCommandService {
@@ -158,5 +159,36 @@ void main() {
 
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, '1');
+    expect(find.byType(NumericStepper), findsOneWidget);
+  });
+
+  testWidgets('Count 打卡可使用步进按钮调整数值', (tester) async {
+    useLargeSurface(tester);
+    final target = habit(CountCheckInContext(targetValue: 3, unit: '次'));
+
+    await tester.pumpWidget(app(HabitCheckInDialog(habit: target)));
+    await tester.tap(find.byIcon(Icons.add_circle_outline));
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, '2');
+  });
+
+  testWidgets('Count 打卡校验错误在继续编辑时清除', (tester) async {
+    useLargeSurface(tester);
+    final target = habit(CountCheckInContext(targetValue: 3, unit: '次'));
+
+    await tester.pumpWidget(app(HabitCheckInDialog(habit: target)));
+    final field = find.byType(TextField);
+    tester.widget<TextField>(field).controller!.text = '';
+    final slideHandle = find.byWidgetPredicate(
+      (widget) => widget is GestureDetector && widget.onPanUpdate != null,
+    );
+    await tester.drag(slideHandle, const Offset(220, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('请输入大于 0 的整数'), findsOneWidget);
+
+    await tester.enterText(field, '2');
+    await tester.pump();
+    expect(find.text('请输入大于 0 的整数'), findsNothing);
   });
 }

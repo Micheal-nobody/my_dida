@@ -4,6 +4,7 @@ import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
+import 'package:my_dida/shared/widgets/numeric_stepper.dart';
 import 'package:provider/provider.dart';
 
 /// 习惯打卡对话框
@@ -68,154 +69,127 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => Consumer2<HabitProvider, HabitCommandService>(
-    builder: (context, habitProvider, habitCommands, child) {
-      final habit = widget.habit;
-      final checkInContext = habit.checkInContext;
-      final isCompleted = habit.isTodayCompleted;
-      final progress = habit.getTodayProgress;
+  Widget build(BuildContext context) =>
+      Consumer2<HabitProvider, HabitCommandService>(
+        builder: (context, habitProvider, habitCommands, child) {
+          final habit = widget.habit;
+          final checkInContext = habit.checkInContext;
+          final isCompleted = habit.isTodayCompleted;
+          final progress = habit.getTodayProgress;
 
-      final accentColor =
-          widget.accentColor ?? Theme.of(context).colorScheme.primary;
+          final accentColor =
+              widget.accentColor ?? Theme.of(context).colorScheme.primary;
 
-      return AlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              IconConstants.getIconByName(habit.icon) ?? Icons.star,
-              color: isCompleted ? Colors.green : accentColor,
+          return AlertDialog(
+            title: Row(
+              children: [
+                Icon(
+                  IconConstants.getIconByName(habit.icon) ?? Icons.star,
+                  color: isCompleted ? Colors.green : accentColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(habit.name, style: const TextStyle(fontSize: 18)),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(habit.name, style: const TextStyle(fontSize: 18)),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 进度显示
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                children: [
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 进度显示
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '今日进度',
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                      ),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: progress,
+                        backgroundColor: Colors.grey[300],
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          isCompleted ? Colors.green : accentColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        checkInContext.toProcessString(),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // 滑动按钮
+                if (!isCompleted) ...[
+                  if (checkInContext is CountCheckInContext) ...[
+                    NumericStepper(
+                      controller: _inputController,
+                      label: checkInContext.unit,
+                      errorText: _inputError,
+                      onChanged: (_) {
+                        if (_inputError != null) {
+                          setState(() => _inputError = null);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Text(
-                    '今日进度',
+                    '向右滑动完成打卡',
                     style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                   ),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: progress,
-                    backgroundColor: Colors.grey[300],
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isCompleted ? Colors.green : accentColor,
+                  const SizedBox(height: 16),
+                  _buildSlideButton(accentColor, habitCommands),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.green[50],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.green[200]!),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    checkInContext.toProcessString(),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.check_circle,
+                          color: Colors.green,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '今日已完成！',
+                          style: TextStyle(
+                            color: Colors.green[700],
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // 滑动按钮
-            if (!isCompleted) ...[
-              if (checkInContext is CountCheckInContext) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.remove_circle_outline),
-                      onPressed: () {
-                        final value = int.tryParse(_inputController.text) ?? 1;
-                        _inputController.text = (value - 1)
-                            .clamp(1, 999999)
-                            .toString();
-                        setState(() => _inputError = null);
-                      },
-                    ),
-                    SizedBox(
-                      width: 100,
-                      child: TextField(
-                        controller: _inputController,
-                        keyboardType: const TextInputType.numberWithOptions(),
-                        textAlign: TextAlign.center,
-                        decoration: InputDecoration(
-                          suffixText: checkInContext.unit,
-                          hintText: '输入数值',
-                          errorText: _inputError,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline),
-                      onPressed: () {
-                        final value = int.tryParse(_inputController.text) ?? 0;
-                        _inputController.text = (value + 1).toString();
-                        setState(() => _inputError = null);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
               ],
-              Text(
-                '向右滑动完成打卡',
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              ),
-              const SizedBox(height: 16),
-              _buildSlideButton(accentColor, habitCommands),
-            ] else ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.green[50],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.green[200]!),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 24,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '今日已完成！',
-                      style: TextStyle(
-                        color: Colors.green[700],
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('关闭'),
               ),
             ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
+          );
+        },
       );
-    },
-  );
 
   Widget _buildSlideButton(
     Color accentColor,
