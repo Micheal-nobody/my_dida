@@ -104,4 +104,53 @@ void main() {
     expect(task.time.isFloating, isTrue);
     expect(task.time.startTime, DateTime.utc(2026, 7, 30, 9));
   });
+
+  test('复制数据库中的任务树保留每个任务的原排期', () async {
+    var timezone = 'Europe/Berlin';
+    final harness = await TaskTestHarness.create(
+      defaultTaskTimezone: () async => timezone,
+    );
+    addTearDown(harness.dispose);
+
+    final parent = await harness.createTask(
+      Task(
+        name: '父任务',
+        initialTime: TaskTime(
+          startTime: DateTime.utc(2026, 8, 1, 9),
+          endTime: DateTime.utc(2026, 8, 1, 10, 30),
+        ),
+      ),
+    );
+    final child = await harness.createTask(
+      Task(
+        name: '子任务',
+        parentTaskId: parent.id,
+        initialTime: TaskTime(startTime: DateTime.utc(2026, 8, 2, 14)),
+      ),
+    );
+    final reloadedParent = (await harness.taskRepository.selectById(
+      parent.id,
+    ))!;
+    final reloadedChild = (await harness.taskRepository.selectById(child.id))!;
+
+    timezone = 'America/New_York';
+    final result = await harness.creationService.duplicateTree(
+      reloadedParent.id,
+    );
+    final copiedParent = (await harness.taskRepository.selectById(
+      result.primaryTaskId!,
+    ))!;
+    final copiedChildren = await harness.taskRepository.selectByParentId(
+      copiedParent.id,
+    );
+
+    expect(copiedParent.time.timezone, reloadedParent.time.timezone);
+    expect(copiedParent.time.mode, reloadedParent.time.mode);
+    expect(copiedParent.time.startTime, reloadedParent.time.startTime);
+    expect(copiedParent.time.endTime, reloadedParent.time.endTime);
+    expect(copiedChildren, hasLength(1));
+    expect(copiedChildren.single.time.timezone, reloadedChild.time.timezone);
+    expect(copiedChildren.single.time.mode, reloadedChild.time.mode);
+    expect(copiedChildren.single.time.startTime, reloadedChild.time.startTime);
+  });
 }

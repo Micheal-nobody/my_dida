@@ -1,5 +1,5 @@
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:my_dida/features/tasks/models/task_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 enum LocalTimeResolutionKind { unique, nonexistent, ambiguous }
@@ -32,28 +32,15 @@ class TaskTimeDomain {
     ensureInitialized();
   }
 
-  static bool _initialized = false;
-
-  static void ensureInitialized() {
-    if (_initialized) return;
-    tz_data.initializeTimeZones();
-    _initialized = true;
-  }
+  static void ensureInitialized() => TaskTimezone.ensureInitialized();
 
   List<String> get timezoneNames {
     ensureInitialized();
-    final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
-    return names;
+    return TaskTimezone.names;
   }
 
   bool isValidTimezone(String name) {
-    ensureInitialized();
-    try {
-      tz.getLocation(name);
-      return true;
-    } catch (_) {
-      return false;
-    }
+    return TaskTimezone.isValid(name);
   }
 
   Duration timezoneOffsetAt(String name, DateTime instant) {

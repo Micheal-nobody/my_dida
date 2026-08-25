@@ -40,6 +40,28 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('所有时间模式都要求有效的 IANA 时区', () {
+      for (final time in [
+        () => TaskTime(timezone: 'Mars/Olympus'),
+        () => TaskTime(
+          startTime: DateTime.utc(2026, 8, 1, 9),
+          timezone: 'Mars/Olympus',
+        ),
+        () => TaskTime(
+          startTime: DateTime.utc(2026, 8, 1, 9),
+          timezone: 'Mars/Olympus',
+          isFloating: true,
+        ),
+        () => TaskTime(
+          startTime: DateTime.utc(2026, 8),
+          timezone: 'Mars/Olympus',
+          isAllDay: true,
+        ),
+      ]) {
+        expect(time, throwsArgumentError);
+      }
+    });
   });
 
   group('IANA 与 DST', () {

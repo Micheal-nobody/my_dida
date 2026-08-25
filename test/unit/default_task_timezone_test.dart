@@ -68,6 +68,25 @@ void main() {
     expect(await provider.resolveDefaultTaskTimezone(), 'UTC');
   });
 
+  test('设备返回无效时区时回退 UTC', () async {
+    final provider = SidebarConfigProvider(
+      deviceTimezoneProvider: () async => 'Mars/Olympus',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(await provider.resolveDefaultTaskTimezone(), 'UTC');
+    expect(provider.config.initialDeviceTimezone, 'UTC');
+    expect(provider.config.fixedTaskTimezone, 'UTC');
+  });
+
+  test('Isar 中的缺省任务时区稳定往返为 UTC', () async {
+    final task = Task(name: '缺省时区');
+    await isar.writeTxn(() => isar.tasks.put(task));
+
+    final restored = await isar.tasks.get(task.id);
+
+    expect(restored!.time.timezone, 'UTC');
+  });
+
   test('修改任务时区会更新全部任务但保留固定任务的真实时刻', () async {
     final instant = DateTime.utc(2026, 7, 30, 1);
     final task = Task(

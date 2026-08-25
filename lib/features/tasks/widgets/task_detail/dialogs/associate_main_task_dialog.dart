@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_organization_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:provider/provider.dart';
 
 class AssociateMainTaskDialog extends StatefulWidget {
@@ -187,6 +189,9 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
       itemBuilder: (context, index) {
         final task = _tasks[index];
         final isSelected = _selectedTask?.id == task.id;
+        final scheduleAnchor = TaskScheduleDomain().wallAnchor(
+          TaskSchedule.fromTask(task),
+        );
 
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -220,9 +225,9 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                     : Colors.black,
               ),
             ),
-            subtitle: task.scheduleAnchor != null
+            subtitle: scheduleAnchor != null
                 ? Text(
-                    _formatDateTime(task.scheduleAnchor!),
+                    _formatDateTime(scheduleAnchor),
                     style: TextStyle(
                       color: isSelected
                           ? Theme.of(context).colorScheme.primary

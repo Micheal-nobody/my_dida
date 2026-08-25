@@ -1,4 +1,5 @@
 import 'package:isar_community/isar.dart';
+import 'package:my_dida/features/tasks/models/task_timezone.dart';
 
 part 'task_time.g.dart';
 
@@ -87,8 +88,7 @@ class TaskTime {
     if (startTime == null && endTime != null) {
       throw ArgumentError('TaskTime 不允许只有结束时间而没有开始时间');
     }
-    if (timezone.trim().isEmpty ||
-        (!timezone.contains('/') && timezone != 'UTC' && timezone != 'GMT')) {
+    if (!TaskTimezone.isValid(timezone)) {
       throw ArgumentError.value(timezone, 'timezone', '必须是 IANA 时区名称');
     }
     if (startTime != null && endTime != null) {

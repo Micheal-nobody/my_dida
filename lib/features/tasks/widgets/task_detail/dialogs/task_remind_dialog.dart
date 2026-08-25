@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:provider/provider.dart';
 
 class TaskRemindDialog extends StatelessWidget {
@@ -24,6 +26,9 @@ class TaskRemindDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final scheduleAnchor = TaskScheduleDomain().wallAnchor(
+      TaskSchedule.fromTask(task),
+    );
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).canvasColor,
@@ -62,13 +67,13 @@ class TaskRemindDialog extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           // Time
-          if (task.scheduleAnchor != null)
+          if (scheduleAnchor != null)
             Row(
               children: [
                 const Icon(Icons.access_time, size: 16, color: Colors.grey),
                 const SizedBox(width: 4),
                 Text(
-                  '时间: ${TimeFormatter.formatTaskDate(task.scheduleAnchor, now: now)}',
+                  '时间: ${TimeFormatter.formatTaskDate(scheduleAnchor, now: now)}',
                   style: const TextStyle(color: Colors.grey, fontSize: 14),
                 ),
               ],

@@ -4,6 +4,7 @@ import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/models/task_timezone.dart';
 import 'package:my_dida/shared/models/revertible_entity.dart';
 
 part 'task.g.dart';
@@ -55,7 +56,6 @@ class Task extends RevertibleEntity {
     this.allDayReminders = const [],
     this.priority = TaskPriority.none,
     this.tags = const [],
-    this.usesDefaultTimezone = true,
     this.revision = 0,
   }) : createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
        completedAt =
@@ -92,11 +92,12 @@ class Task extends RevertibleEntity {
       initialTime: TaskTime(
         startTime: _date(timeJson?['startTime']),
         endTime: _date(timeJson?['endTime']),
-        timezone: timeJson?['timezone']?.toString() ?? 'Asia/Shanghai',
+        timezone: TaskTimezone.normalizeOrFallback(
+          timeJson?['timezone']?.toString(),
+        ),
         isAllDay: timeJson?['isAllDay'] == true,
         isFloating: timeJson?['isFloating'] == true,
       ),
-      usesDefaultTimezone: false,
       parentTaskId: json['parentTaskId'] as int?,
       columnId: json['columnId'] as int?,
       sortOrder: json['sortOrder'] as int? ?? 0,
@@ -142,8 +143,6 @@ class Task extends RevertibleEntity {
   @Index()
   DateTime? completedAt;
   TaskTime time;
-  @ignore
-  bool usesDefaultTimezone;
   @Index()
   int? parentTaskId;
 
@@ -225,7 +224,6 @@ class Task extends RevertibleEntity {
               .map((cp) => CheckPoint(name: cp.name, isDone: cp.isDone))
               .toList(),
       initialTime: time ?? this.time.copyWith(),
-      usesDefaultTimezone: usesDefaultTimezone,
       initialCreatedAt: createdAt,
       completedAt: completedAt ?? ((isDone == false) ? null : this.completedAt),
       parentTaskId: parentTaskId ?? this.parentTaskId,

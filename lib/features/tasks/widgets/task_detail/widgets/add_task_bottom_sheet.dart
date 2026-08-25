@@ -129,7 +129,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     );
 
     await context.read<TaskCreationService>().create(
-      TaskCreationIntent.fromDraft(newTask),
+      TaskCreationIntent.withDefaults(newTask),
       schedule: TaskSchedule.fromTask(newTask),
     );
 
@@ -237,7 +237,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       checklistProvider: context.read<ChecklistProvider>(),
     );
     final mutation = await context.read<TaskCreationService>().create(
-      TaskCreationIntent.fromDraft(newTask),
+      TaskCreationIntent.withDefaults(newTask),
     );
     final savedTask = await context.read<TaskProvider>().getById(
       mutation.primaryTaskId!,

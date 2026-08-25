@@ -9,10 +9,12 @@ import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/search_history_manager.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/features/tasks/widgets/search/search_filter_chips.dart';
 import 'package:my_dida/features/tasks/widgets/search/search_highlighted_text.dart';
 import 'package:my_dida/features/tasks/widgets/search/search_history_section.dart';
@@ -317,7 +319,9 @@ class _SearchPageState extends State<SearchPage> {
       itemBuilder: (context, index) {
         final task = _searchResults[index];
         final priorityColor = task.priority.color;
-        final dateStr = _getDateString(task.scheduleAnchor);
+        final dateStr = _getDateString(
+          TaskScheduleDomain().wallAnchor(TaskSchedule.fromTask(task)),
+        );
 
         // 匹配特化：备注和子任务
         final notesSnippet = _getNotesSnippet(task.description, query);

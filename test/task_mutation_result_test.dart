@@ -42,6 +42,7 @@ void main() {
 
     expect(restored.time.scheduleKind, TaskScheduleKind.unscheduled);
     expect(restored.time.isAllDay, isFalse);
+    expect(restored.time.timezone, 'UTC');
   });
 
   test('变更结果只携带任务标识、revision、警告和撤销信息', () {

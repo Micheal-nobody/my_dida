@@ -61,7 +61,7 @@ class TaskTestHarness {
 
   Future<Task> createTask(Task draft) async {
     final result = await creationService.create(
-      TaskCreationIntent.fromDraft(draft),
+      TaskCreationIntent.withDefaults(draft),
     );
     return (await taskRepository.selectById(result.primaryTaskId!))!;
   }
@@ -230,7 +230,7 @@ class TaskCapabilityTestDriver {
 
   Future<Task> addTask(Task task, {TaskSchedule? schedule}) async {
     final result = await harness.creationService.create(
-      TaskCreationIntent.fromDraft(task),
+      TaskCreationIntent.withDefaults(task),
       schedule: schedule,
     );
     return (await harness.taskRepository.selectById(result.primaryTaskId!))!;

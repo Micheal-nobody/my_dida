@@ -9,12 +9,16 @@ import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
 class TaskCreationIntent {
-  TaskCreationIntent.fromDraft(Task draft)
-    : usesDefaultTimezone = draft.usesDefaultTimezone,
+  TaskCreationIntent.withDefaults(Task draft)
+    : applyDefaultTimezone = true,
+      draft = draft.copyWith(copyId: false);
+
+  TaskCreationIntent.preservingSchedule(Task draft)
+    : applyDefaultTimezone = false,
       draft = draft.copyWith(copyId: false);
 
   final Task draft;
-  final bool usesDefaultTimezone;
+  final bool applyDefaultTimezone;
 }
 
 class TaskCreationService {
@@ -45,7 +49,7 @@ class TaskCreationService {
     TaskValidator.validateRRule(task.rrule);
 
     final requested = schedule ?? TaskSchedule.fromTask(task);
-    final initialTime = intent.usesDefaultTimezone
+    final initialTime = intent.applyDefaultTimezone
         ? _applyDefaultTimezone(
             requested.time,
             await defaultTaskTimezone(),
@@ -92,7 +96,7 @@ class TaskCreationService {
         parentTaskId: parentId,
         copyId: false,
       );
-      final result = await create(TaskCreationIntent.fromDraft(draft));
+      final result = await create(TaskCreationIntent.preservingSchedule(draft));
       final createdId = result.primaryTaskId!;
       revisions.addAll(result.revisions);
       final children = await taskRepository.selectByParentId(sourceId);

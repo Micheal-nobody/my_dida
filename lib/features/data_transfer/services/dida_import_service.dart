@@ -9,6 +9,7 @@ import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/models/task_timezone.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 enum DidaImportIssueSeverity { warning, error }
@@ -174,7 +175,7 @@ class DidaImportService {
       if (startText.isNotEmpty && start == null) error('Start Date 无法解析');
       if (dueText.isNotEmpty && due == null) error('Due Date 无法解析');
       final timezone = value(source, 'Timezone').isEmpty
-          ? 'Asia/Shanghai'
+          ? TaskTimezone.fallback
           : value(source, 'Timezone');
       if (!_timeDomain.isValidTimezone(timezone)) {
         error('无效的 IANA 时区：$timezone');

@@ -5,6 +5,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/models/task_timezone.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 class SidebarConfigProvider with ChangeNotifier {
@@ -109,9 +110,9 @@ class SidebarConfigProvider with ChangeNotifier {
   Future<String> resolveDeviceTimezone() async {
     try {
       final value = await _deviceTimezoneProvider();
-      return value.trim().isEmpty ? 'UTC' : value;
+      return TaskTimezone.normalizeOrFallback(value);
     } catch (_) {
-      return 'UTC';
+      return TaskTimezone.fallback;
     }
   }
 
