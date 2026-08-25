@@ -32,16 +32,61 @@ class TaskContentService extends TaskMutationSupport {
     return _saveAndSync(task);
   }
 
-  Future<TaskMutationResult> replaceCheckpoints(
+  Future<TaskMutationResult> updateCheckpoint(
     int taskId,
-    List<CheckPoint> checkpoints, {
+    int index,
+    CheckPoint value, {
     int? expectedRevision,
   }) async {
     final task = await load(taskId, expectedRevision: expectedRevision);
-    task.checkpoints = checkpoints
-        .map((item) => CheckPoint(name: item.name, isDone: item.isDone))
-        .toList();
+    _checkIndex(task.checkpoints, index);
+    task.checkpoints = _copyCheckpoints(task.checkpoints)
+      ..[index] = value.copyWith();
     return save(task);
+  }
+
+  Future<TaskMutationResult> removeCheckpoint(
+    int taskId,
+    int index, {
+    int? expectedRevision,
+  }) async {
+    final task = await load(taskId, expectedRevision: expectedRevision);
+    _checkIndex(task.checkpoints, index);
+    task.checkpoints = _copyCheckpoints(task.checkpoints)..removeAt(index);
+    return save(task);
+  }
+
+  Future<TaskMutationResult> appendCheckpoint(
+    int taskId,
+    CheckPoint value, {
+    int? expectedRevision,
+  }) async {
+    final task = await load(taskId, expectedRevision: expectedRevision);
+    task.checkpoints = _copyCheckpoints(task.checkpoints)
+      ..add(value.copyWith());
+    return save(task);
+  }
+
+  Future<TaskMutationResult> submitCheckpointAndAppend(
+    int taskId,
+    int index,
+    CheckPoint value, {
+    int? expectedRevision,
+  }) async {
+    final task = await load(taskId, expectedRevision: expectedRevision);
+    _checkIndex(task.checkpoints, index);
+    task.checkpoints = _copyCheckpoints(task.checkpoints)
+      ..[index] = value.copyWith()
+      ..add(CheckPoint());
+    return save(task);
+  }
+
+  List<CheckPoint> _copyCheckpoints(List<CheckPoint> checkpoints) {
+    return checkpoints.map((item) => item.copyWith()).toList();
+  }
+
+  void _checkIndex(List<CheckPoint> checkpoints, int index) {
+    RangeError.checkValidIndex(index, checkpoints, 'index');
   }
 
   Future<TaskMutationResult> _saveAndSync(Task task) async {

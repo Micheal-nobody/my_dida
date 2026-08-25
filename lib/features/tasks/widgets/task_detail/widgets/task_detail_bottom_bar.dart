@@ -79,10 +79,10 @@ class TaskDetailBottomBar extends StatelessWidget {
               // 新建检查点
               IconButton(
                 onPressed: () async {
-                  await contentService.replaceCheckpoints(updatedTask.id, [
-                    ...updatedTask.checkpoints,
+                  await contentService.appendCheckpoint(
+                    updatedTask.id,
                     CheckPoint(),
-                  ]);
+                  );
                 },
                 icon: Icon(Icons.checklist, color: colorScheme.primary),
                 tooltip: '新建检查点',

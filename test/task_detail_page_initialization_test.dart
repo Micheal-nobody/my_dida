@@ -425,11 +425,9 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
 
-    expect(contentService.checkpointReplacements, hasLength(1));
-    expect(
-      contentService.checkpointReplacements.last.map((item) => item.name),
-      ['新内容', ''],
-    );
+    expect(contentService.submittedCheckpoints, hasLength(1));
+    expect(contentService.submittedCheckpoints.single.index, 0);
+    expect(contentService.submittedCheckpoints.single.value.name, '新内容');
   });
 }
 
@@ -471,7 +469,7 @@ class _UnusedTaskContentService implements TaskContentService {
 
 class _RecordingTaskContentService implements TaskContentService {
   String? renamedTitle;
-  final List<List<CheckPoint>> checkpointReplacements = [];
+  final List<({int index, CheckPoint value})> submittedCheckpoints = [];
 
   @override
   Future<TaskMutationResult> rename(
@@ -484,16 +482,13 @@ class _RecordingTaskContentService implements TaskContentService {
   }
 
   @override
-  Future<TaskMutationResult> replaceCheckpoints(
+  Future<TaskMutationResult> submitCheckpointAndAppend(
     int taskId,
-    List<CheckPoint> checkpoints, {
+    int index,
+    CheckPoint value, {
     int? expectedRevision,
   }) async {
-    checkpointReplacements.add(
-      checkpoints
-          .map((item) => CheckPoint(name: item.name, isDone: item.isDone))
-          .toList(),
-    );
+    submittedCheckpoints.add((index: index, value: value.copyWith()));
     return TaskMutationResult(primaryTaskId: taskId);
   }
 

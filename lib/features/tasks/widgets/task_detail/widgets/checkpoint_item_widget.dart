@@ -2,27 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 
 class CheckpointItemWidget extends StatefulWidget {
   const CheckpointItemWidget({
-    required this.task,
-    required this.index,
     required this.checkpoint,
-    this.onToggle,
-    this.onRename,
-    this.onDelete,
-    this.onSubmitted,
+    required this.onChanged,
+    required this.onDelete,
+    required this.onSubmitted,
     super.key,
   });
 
-  final Task task;
-  final int index;
   final CheckPoint checkpoint;
-  final ValueChanged<bool>? onToggle;
-  final Future<void> Function(String)? onRename;
-  final VoidCallback? onDelete;
-  final Future<void> Function(String)? onSubmitted;
+  final Future<void> Function(CheckPoint) onChanged;
+  final Future<void> Function() onDelete;
+  final Future<void> Function(CheckPoint) onSubmitted;
 
   @override
   State<CheckpointItemWidget> createState() => _CheckpointItemWidgetState();
@@ -86,9 +80,7 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
       return;
     }
 
-    if (widget.onRename != null) {
-      await widget.onRename!(trimmedValue);
-    }
+    await widget.onChanged(widget.checkpoint.copyWith(name: trimmedValue));
     if (mounted) {
       setState(() {
         _isEditing = false;
@@ -105,11 +97,10 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-        leading: Checkbox(
+        leading: TaskCheckbox(
           value: checkpoint.isDone,
           onChanged: (v) {
-            if (v == null) return;
-            widget.onToggle?.call(v);
+            widget.onChanged(checkpoint.copyWith(isDone: v));
           },
         ),
         title: _isEditing
@@ -125,13 +116,14 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
-                  hintText: '步骤内容',
                 ),
                 onSubmitted: (value) async {
                   _renameDebounce?.cancel();
                   final trimmedValue = value.trim();
-                  if (trimmedValue.isNotEmpty && widget.onSubmitted != null) {
-                    await widget.onSubmitted!(trimmedValue);
+                  if (trimmedValue.isNotEmpty) {
+                    await widget.onSubmitted(
+                      widget.checkpoint.copyWith(name: trimmedValue),
+                    );
                   }
                   if (mounted) {
                     setState(() {
@@ -152,7 +144,7 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
                   _focusNode.requestFocus();
                 },
                 child: Text(
-                  checkpoint.name.isEmpty ? '步骤内容' : checkpoint.name,
+                  checkpoint.name,
                   style: TextStyle(
                     color: checkpoint.isDone
                         ? colorScheme.onSurfaceVariant
@@ -165,7 +157,7 @@ class _CheckpointItemWidgetState extends State<CheckpointItemWidget> {
         trailing: IconButton(
           icon: Icon(Icons.delete_outline, color: colorScheme.error),
           onPressed: () {
-            widget.onDelete?.call();
+            widget.onDelete();
           },
         ),
       ),

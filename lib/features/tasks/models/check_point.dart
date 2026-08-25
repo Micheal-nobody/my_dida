@@ -9,6 +9,10 @@ class CheckPoint {
 
   CheckPoint({this.name = '', this.isDone = false});
 
-  String name; // The name of the checkpoint
+  String name;
   bool isDone;
+
+  CheckPoint copyWith({String? name, bool? isDone}) {
+    return CheckPoint(name: name ?? this.name, isDone: isDone ?? this.isDone);
+  }
 }

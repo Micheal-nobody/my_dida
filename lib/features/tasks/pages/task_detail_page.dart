@@ -220,69 +220,25 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                             key: ValueKey(
                               'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
                             ),
-                            task: task!,
-                            index: entry.key,
                             checkpoint: entry.value,
-                            onToggle: (isDone) async {
-                              final items = task!.checkpoints
-                                  .map(
-                                    (item) => CheckPoint(
-                                      name: item.name,
-                                      isDone: item.isDone,
-                                    ),
-                                  )
-                                  .toList();
-                              items[entry.key].isDone = isDone;
-                              await contentService.replaceCheckpoints(
+                            onChanged: (value) async {
+                              await contentService.updateCheckpoint(
                                 task!.id,
-                                items,
-                              );
-                            },
-                            onRename: (newName) async {
-                              final items = task!.checkpoints
-                                  .map(
-                                    (item) => CheckPoint(
-                                      name: item.name,
-                                      isDone: item.isDone,
-                                    ),
-                                  )
-                                  .toList();
-                              items[entry.key].name = newName;
-                              await contentService.replaceCheckpoints(
-                                task!.id,
-                                items,
+                                entry.key,
+                                value,
                               );
                             },
                             onDelete: () async {
-                              final items =
-                                  task!.checkpoints
-                                      .map(
-                                        (item) => CheckPoint(
-                                          name: item.name,
-                                          isDone: item.isDone,
-                                        ),
-                                      )
-                                      .toList()
-                                    ..removeAt(entry.key);
-                              await contentService.replaceCheckpoints(
+                              await contentService.removeCheckpoint(
                                 task!.id,
-                                items,
+                                entry.key,
                               );
                             },
-                            onSubmitted: (newName) async {
-                              final items = task!.checkpoints
-                                  .map(
-                                    (item) => CheckPoint(
-                                      name: item.name,
-                                      isDone: item.isDone,
-                                    ),
-                                  )
-                                  .toList();
-                              items[entry.key].name = newName;
-                              items.add(CheckPoint());
-                              await contentService.replaceCheckpoints(
+                            onSubmitted: (value) async {
+                              await contentService.submitCheckpointAndAppend(
                                 task!.id,
-                                items,
+                                entry.key,
+                                value,
                               );
                             },
                           ),
