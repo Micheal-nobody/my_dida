@@ -5,6 +5,7 @@ import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 
 class _Recorder implements TaskReminderSchedulerPort {
   final plans = <TaskReminderPlan>[];
@@ -20,6 +21,27 @@ class _Recorder implements TaskReminderSchedulerPort {
 }
 
 void main() {
+  test('日历拖拽后的显示位置与提醒使用同一 UTC 瞬间', () async {
+    final recorder = _Recorder();
+    final service = TaskReminderService(scheduler: recorder);
+    final scheduleDomain = TaskScheduleDomain();
+    final moved = scheduleDomain.moveToWallTime(
+      TaskTime(startTime: DateTime.utc(2026, 7, 30), timezone: 'Asia/Tokyo'),
+      DateTime(2026, 8, 1, 9),
+    );
+    final task = Task(
+      name: '拖拽后任务',
+      initialTime: moved,
+      notificationEnabled: true,
+      reminderOffsets: const [30],
+    )..id = 5;
+
+    await service.syncReminder(task, now: DateTime.utc(2026));
+
+    expect(moved.startTime, DateTime.utc(2026, 8, 1));
+    expect(recorder.plans.single.triggerAt, DateTime.utc(2026, 7, 31, 23, 30));
+  });
+
   test('时间点任务与时间段都以开始时间为基准', () async {
     final recorder = _Recorder();
     final service = TaskReminderService(scheduler: recorder);

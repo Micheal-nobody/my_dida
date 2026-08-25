@@ -4,9 +4,9 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_state.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
+import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
-import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:provider/provider.dart';
@@ -148,20 +148,14 @@ class _VirtualizedCalendarTimeAreaState
           );
           final task = details.data;
           final old = TaskSchedule.fromTask(task);
-          final nextTime = task.time.scheduleKind == TaskScheduleKind.range
-              ? TaskTime(
-                  startTime: _dragPreviewTime,
-                  endTime: _dragPreviewTime!.add(
-                    task.time.endTime!.difference(task.time.startTime!),
-                  ),
-                  timezone: task.time.timezone,
-                  isFloating: task.time.isFloating,
-                )
-              : TaskTime(
-                  startTime: _dragPreviewTime,
-                  timezone: task.time.timezone,
-                  isFloating: task.time.isFloating,
-                );
+          final nextTime = _scheduleDomain.moveToWallTime(
+            task.time,
+            _dragPreviewTime!,
+            allDayAsFloating: context
+                .read<SidebarConfigProvider>()
+                .config
+                .useFloatingTaskTime,
+          );
           final mutation = await taskCommands.reschedule(
             task.id,
             old.copyWith(

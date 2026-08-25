@@ -87,15 +87,43 @@ void main() {
     expect(restored!.time.timezone, 'UTC');
   });
 
-  test('修改任务时区会更新全部任务但保留固定任务的真实时刻', () async {
+  test('修改默认时区只更新设置且不重建提醒', () async {
     final instant = DateTime.utc(2026, 7, 30, 1);
-    final task = Task(
-      name: '固定任务',
-      initialTime: TaskTime(startTime: instant, timezone: 'Asia/Shanghai'),
-    );
-    await isar.writeTxn(() => isar.tasks.put(task));
+    final tasks = [
+      Task(
+        name: '固定任务',
+        initialTime: TaskTime(startTime: instant, timezone: 'Asia/Shanghai'),
+        revision: 3,
+      ),
+      Task(
+        name: '浮动任务',
+        initialTime: TaskTime(
+          startTime: DateTime.utc(2026, 7, 30, 9),
+          timezone: 'Asia/Shanghai',
+          isFloating: true,
+        ),
+        revision: 4,
+      ),
+      Task(
+        name: '全天任务',
+        initialTime: TaskTime(
+          startTime: DateTime.utc(2026, 7, 30),
+          timezone: 'Asia/Shanghai',
+          isAllDay: true,
+        ),
+        revision: 5,
+      ),
+      Task(
+        name: '无排期任务',
+        initialTime: TaskTime(timezone: 'Asia/Shanghai'),
+        revision: 6,
+      ),
+    ];
+    await isar.writeTxn(() => isar.tasks.putAll(tasks));
+    var reconcileCount = 0;
     final provider = SidebarConfigProvider(
       deviceTimezoneProvider: () async => 'Asia/Shanghai',
+      reconcileReminders: () async => reconcileCount++,
     );
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
@@ -104,9 +132,15 @@ void main() {
       fixedTimezone: 'Europe/London',
     );
 
-    final updated = await isar.tasks.get(task.id);
-    expect(updated!.time.timezone, 'Europe/London');
-    expect(updated.time.startTime, instant);
+    final updated = await isar.tasks.where().findAll();
+    expect(
+      updated.map((task) => task.time.timezone),
+      everyElement('Asia/Shanghai'),
+    );
+    expect(updated.map((task) => task.revision), unorderedEquals([3, 4, 5, 6]));
+    expect(updated.first.time.startTime, instant);
+    expect(reconcileCount, 0);
+    expect(await provider.resolveDefaultTaskTimezone(), 'Europe/London');
   });
 
   test('开启和关闭浮动时间都保留用户看到的墙上时间', () async {

@@ -36,6 +36,7 @@ class TaskScheduleEditor {
     if (!context.mounted) return null;
 
     final source = initialTime ?? task?.time ?? TaskTime(timezone: timezone);
+    final scheduleTimezone = timezoneForEdit(source, timezone);
     final initialValue = toPickerValue(
       time: source,
       repeat: task?.rrule ?? const RepeatPattern.none(),
@@ -51,10 +52,16 @@ class TaskScheduleEditor {
     return fromPickerValue(
       value: picked,
       initialTime: source,
-      timezone: timezone,
+      timezone: scheduleTimezone,
       useFloatingTime: settings.config.useFloatingTaskTime,
     );
   }
+
+  @visibleForTesting
+  static String timezoneForEdit(TaskTime source, String defaultTimezone) =>
+      source.scheduleKind == TaskScheduleKind.unscheduled
+      ? defaultTimezone
+      : source.timezone;
 
   @visibleForTesting
   static CustomDateTimePickerValue toPickerValue({

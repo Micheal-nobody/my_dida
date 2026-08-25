@@ -132,11 +132,6 @@ class SidebarConfigProvider with ChangeNotifier {
     if (!domain.isValidTimezone(timezone)) {
       throw TaskTimeDomainException('无效的 IANA 时区：$timezone');
     }
-    final tasks = await _isar.tasks.where().findAll();
-    for (final task in tasks) {
-      task.time = task.time.copyWith(timezone: timezone);
-      task.time.validate();
-    }
     final oldMode = _config.defaultTaskTimezoneMode;
     final oldTimezone = _config.fixedTaskTimezone;
     try {
@@ -144,7 +139,6 @@ class SidebarConfigProvider with ChangeNotifier {
         ..defaultTaskTimezoneMode = mode
         ..fixedTaskTimezone = timezone;
       await _isar.writeTxn(() async {
-        await _isar.tasks.putAll(tasks);
         await _isar.sidebarConfigs.put(_config);
       });
     } on Object {
@@ -154,7 +148,6 @@ class SidebarConfigProvider with ChangeNotifier {
       rethrow;
     }
     notifyListeners();
-    await _reconcileReminders();
   }
 
   Future<void> updateUseFloatingTaskTime(bool enabled) async {

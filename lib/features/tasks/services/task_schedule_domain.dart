@@ -17,6 +17,42 @@ class TaskScheduleDomain {
         : value;
   }
 
+  /// 将日历上的墙上时间按任务自身时区解释为新排期。
+  TaskTime moveToWallTime(
+    TaskTime source,
+    DateTime targetWallTime, {
+    bool allDayAsFloating = false,
+  }) {
+    if (source.scheduleKind == TaskScheduleKind.unscheduled) {
+      throw const TaskTimeDomainException('无排期任务没有可移动的时间');
+    }
+    final wall = DateTime.utc(
+      targetWallTime.year,
+      targetWallTime.month,
+      targetWallTime.day,
+      targetWallTime.hour,
+      targetWallTime.minute,
+      targetWallTime.second,
+      targetWallTime.millisecond,
+      targetWallTime.microsecond,
+    );
+    final floating = source.mode == TaskTimeMode.allDay
+        ? allDayAsFloating
+        : source.mode == TaskTimeMode.floating;
+    final start = floating
+        ? wall
+        : _timeDomain.resolveAutomaticOccurrence(wall, source.timezone);
+    final end = source.scheduleKind == TaskScheduleKind.range
+        ? start.add(source.endTime!.difference(source.startTime!))
+        : null;
+    return TaskTime(
+      startTime: start,
+      endTime: end,
+      timezone: source.timezone,
+      isFloating: floating,
+    );
+  }
+
   TaskTime projectOccurrence(TaskSchedule schedule, DateTime occurrenceDate) {
     final anchor = wallAnchor(schedule);
     if (anchor == null) {

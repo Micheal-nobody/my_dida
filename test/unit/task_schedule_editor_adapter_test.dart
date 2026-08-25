@@ -7,6 +7,23 @@ import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 
 void main() {
+  test('已有排期保留任务时区，无排期使用当前默认时区', () {
+    final scheduled = TaskTime(
+      startTime: DateTime.utc(2026, 7, 30, 1),
+      timezone: 'Asia/Shanghai',
+    );
+    final unscheduled = TaskTime(timezone: 'UTC');
+
+    expect(
+      TaskScheduleEditor.timezoneForEdit(scheduled, 'America/New_York'),
+      'Asia/Shanghai',
+    );
+    expect(
+      TaskScheduleEditor.timezoneForEdit(unscheduled, 'America/New_York'),
+      'America/New_York',
+    );
+  });
+
   test('固定时间点任务转换为选择器当地时间', () {
     final value = TaskScheduleEditor.toPickerValue(
       time: TaskTime(
