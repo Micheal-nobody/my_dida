@@ -6,7 +6,6 @@ import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:provider/provider.dart';
@@ -136,7 +135,8 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
               targetDate.day,
             );
             final task = details.data;
-            final old = TaskSchedule.fromTask(task);
+            final scheduleService = context.read<TaskScheduleService>();
+            final old = await scheduleService.scheduleOf(task.id);
             final nextTime = task.time.scheduleKind == TaskScheduleKind.range
                 ? TaskTime(
                     startTime: newTime,
@@ -151,21 +151,17 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                     timezone: task.time.timezone,
                     isAllDay: true,
                   );
-            final mutation = await context
-                .read<TaskScheduleService>()
-                .reschedule(
-                  task.id,
-                  old.copyWith(
-                    time: nextTime,
-                    notificationEnabled: task.isAllDay
-                        ? old.notificationEnabled
-                        : false,
-                    reminderOffsets: const [],
-                    allDayReminders: task.isAllDay
-                        ? old.allDayReminders
-                        : const [],
-                  ),
-                );
+            final mutation = await scheduleService.reschedule(
+              task.id,
+              old.copyWith(
+                time: nextTime,
+                notificationEnabled: task.isAllDay
+                    ? old.notificationEnabled
+                    : false,
+                reminderOffsets: const [],
+                allDayReminders: task.isAllDay ? old.allDayReminders : const [],
+              ),
+            );
             for (final warning in mutation.warnings) {
               getIt<AppMessageService>().showWarning(warning.message);
             }

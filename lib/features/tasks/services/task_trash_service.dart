@@ -1,5 +1,7 @@
+import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
@@ -61,6 +63,15 @@ class TaskTrashService extends TaskMutationSupport {
   Future<List<TaskMutationWarning>> _cleanup(List<Task> tasks) async {
     final warnings = <TaskMutationWarning>[];
     for (final task in tasks) {
+      final notificationIds = await getIt<NotificationRepository>()
+          .deleteTaskConfigurations(task.id);
+      for (final notificationId in notificationIds) {
+        try {
+          await reminderService.cancelNotification(notificationId);
+        } catch (error) {
+          warnings.add(_warning(task, '提醒取消失败：$error'));
+        }
+      }
       try {
         await attachmentService.deleteAllAttachments(task.id);
       } catch (error) {

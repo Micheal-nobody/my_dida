@@ -13,15 +13,14 @@ class TaskRemindDialog extends StatelessWidget {
 
   final Task task;
 
-  static void show(BuildContext context, Task task) {
-    showModalBottomSheet(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => TaskRemindDialog(task: task),
-    );
-  }
+  static Future<TaskRemindAction?> show(BuildContext context, Task task) =>
+      showModalBottomSheet<TaskRemindAction>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => TaskRemindDialog(task: task),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +54,8 @@ class TaskRemindDialog extends StatelessWidget {
               const Spacer(),
               IconButton(
                 icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () =>
+                    Navigator.pop(context, TaskRemindAction.acknowledged),
               ),
             ],
           ),
@@ -110,12 +110,14 @@ class TaskRemindDialog extends StatelessWidget {
                     shape: const StadiumBorder(),
                     textStyle: const TextStyle(fontSize: 14),
                   ),
-                  onPressed: () {
-                    getIt<ActiveReminderManager>().snooze(
+                  onPressed: () async {
+                    await getIt<ActiveReminderManager>().snooze(
                       task.id,
                       const Duration(minutes: 15),
                     );
-                    Navigator.pop(context);
+                    if (context.mounted) {
+                      Navigator.pop(context, TaskRemindAction.snoozed);
+                    }
                   },
                   child: const Text('稍后提醒'),
                 ),
@@ -131,7 +133,8 @@ class TaskRemindDialog extends StatelessWidget {
                     shape: const StadiumBorder(),
                     textStyle: const TextStyle(fontSize: 14),
                   ),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () =>
+                      Navigator.pop(context, TaskRemindAction.acknowledged),
                   child: const Text('我知道了'),
                 ),
               ),
@@ -152,7 +155,7 @@ class TaskRemindDialog extends StatelessWidget {
                     );
                     await taskCommands.setCompleted(task.id, true);
                     if (context.mounted) {
-                      Navigator.pop(context);
+                      Navigator.pop(context, TaskRemindAction.completed);
                     }
                   },
                   child: const Text('完成'),
@@ -165,3 +168,5 @@ class TaskRemindDialog extends StatelessWidget {
     );
   }
 }
+
+enum TaskRemindAction { acknowledged, snoozed, completed }

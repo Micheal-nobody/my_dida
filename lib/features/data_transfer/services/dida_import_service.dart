@@ -6,8 +6,10 @@ import 'package:my_dida/features/checklist/models/checklist_view_preference.dart
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
+import 'package:my_dida/features/tasks/models/notification.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_timezone.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
@@ -399,10 +401,18 @@ class DidaImportService {
           priority: row.priority,
           tags: row.tags,
           rrule: RepeatPattern.parse(row.repeat),
-          notificationEnabled: row.reminder.isNotEmpty,
-          reminderOffsets: _reminderOffsets(row.reminder),
         );
         await _isar.tasks.put(task);
+        for (final offset in _reminderOffsets(row.reminder)) {
+          final notification = Notification(
+            kind: NotificationKind.timedTask,
+            offsetMinutes: offset,
+          );
+          await _isar.notifications.put(notification);
+          await _isar.taskNotifications.put(
+            TaskNotification(taskId: task.id, notificationId: notification.id),
+          );
+        }
         taskIds[row.externalId] = task.id;
       }
       for (final row in sorted.where((r) => r.parentId.isNotEmpty)) {

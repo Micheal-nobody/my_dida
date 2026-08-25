@@ -1,7 +1,9 @@
+import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
@@ -61,13 +63,9 @@ class TaskCreationService {
     );
     task
       ..time = normalized.time.copyWith()
-      ..notificationEnabled = normalized.notificationEnabled
-      ..reminderOffsetMinutes = normalized.reminderOffsets.firstOrNull
-      ..reminderOffsets = List.of(normalized.reminderOffsets)
-      ..allDayReminders = normalized.allDayReminders
-          .map((item) => item.copy())
-          .toList();
-    await taskRepository.addTask(task);
+      ..rrule = normalized.repeat
+      ..initialNotifications = await getIt<NotificationRepository>()
+          .insertTaskWithConfigurations(task, normalized.notifications);
     final warnings = <TaskMutationWarning>[];
     try {
       await reminderService.syncReminder(task);
@@ -96,7 +94,10 @@ class TaskCreationService {
         parentTaskId: parentId,
         copyId: false,
       );
-      final result = await create(TaskCreationIntent.preservingSchedule(draft));
+      final result = await create(
+        TaskCreationIntent.preservingSchedule(draft),
+        schedule: await scheduleManager.scheduleOf(source),
+      );
       final createdId = result.primaryTaskId!;
       revisions.addAll(result.revisions);
       final children = await taskRepository.selectByParentId(sourceId);

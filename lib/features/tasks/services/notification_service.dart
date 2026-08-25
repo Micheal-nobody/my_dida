@@ -45,6 +45,9 @@ class NotificationService {
       onDidReceiveNotificationResponse: _onDidReceiveNotificationResponse,
     );
 
+    // 清理旧版本番茄钟使用的固定通知 ID；新版本从 Notification 集合分配 ID。
+    await _plugin.cancel(id: 888);
+
     await _createAndroidChannel();
     await _consumeLaunchNotification();
     _initialized = true;
@@ -159,7 +162,11 @@ class NotificationService {
   }
 
   void _handleNotificationPayload(String? payload) {
-    final taskId = int.tryParse(payload ?? '');
+    final value = payload ?? '';
+    final parts = value.split(':');
+    final taskId = parts.length == 3 && parts.first == 'task'
+        ? int.tryParse(parts[1])
+        : int.tryParse(value);
     if (taskId == null) {
       return;
     }

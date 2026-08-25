@@ -18,9 +18,12 @@ class RecordingTaskReminderScheduler implements TaskReminderSchedulerPort {
   final List<TaskReminderPlan> scheduledPlans = [];
 
   @override
-  Future<void> cancelAll() async {
+  Future<void> cancelAllTaskReminders() async {
     scheduledPlans.clear();
   }
+
+  @override
+  Future<void> cancelByNotificationId(int notificationId) async {}
 
   final List<int> canceledTaskIds = [];
 
@@ -172,9 +175,11 @@ void main() {
       expect(task.notificationEnabled, isTrue);
       expect(task.reminderOffsets, [0, 5, 15]);
       expect(scheduler.scheduledPlans, hasLength(3));
-      expect(scheduler.scheduledPlans[0].notificationId, task.id * 10 + 0);
-      expect(scheduler.scheduledPlans[1].notificationId, task.id * 10 + 1);
-      expect(scheduler.scheduledPlans[2].notificationId, task.id * 10 + 2);
+      final notificationIds = scheduler.scheduledPlans
+          .map((plan) => plan.notificationId)
+          .toSet();
+      expect(notificationIds, hasLength(3));
+      expect(notificationIds, everyElement(isPositive));
 
       // Update task reminder with new list of offsets
       await provider.applyTaskSchedule(

@@ -1,7 +1,10 @@
 import 'package:isar_community/isar.dart';
+import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository/task_query_mixin.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository/task_smartTasks_query.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
@@ -10,6 +13,27 @@ import 'package:my_dida/shared/repositories/base_repository.dart';
 class TaskRepository extends BaseRepository<Task>
     with TaskQueryMixin, TaskSmartTasksQuery {
   final TaskScheduleDomain _scheduleDomain = TaskScheduleDomain();
+
+  @override
+  Future<Task?> selectById(Id id) async {
+    final task = await collection.get(id);
+    if (task != null && getIt.isRegistered<NotificationRepository>()) {
+      task.initialNotifications = await getIt<NotificationRepository>()
+          .configurationsForTask(task.id);
+    }
+    return task;
+  }
+
+  @override
+  Future<List<Task>> selectAll() async {
+    final tasks = await collection.where().findAll();
+    if (!getIt.isRegistered<NotificationRepository>()) return tasks;
+    for (final task in tasks) {
+      task.initialNotifications = await getIt<NotificationRepository>()
+          .configurationsForTask(task.id);
+    }
+    return tasks;
+  }
 
   @override
   IsarCollection<Task> get collection => isar.tasks;
@@ -31,15 +55,21 @@ class TaskRepository extends BaseRepository<Task>
       .findFirst();
 
   // 获取启用了通知提醒且未完成的任务
-  Future<List<Task>> getActiveReminderTasks() async => collection
-      .where()
-      .filter()
-      .deletedAtIsNull()
-      .and()
-      .completedAtIsNull()
-      .and()
-      .notificationEnabledEqualTo(true)
-      .findAll();
+  Future<List<Task>> getActiveReminderTasks() async {
+    final taskIds = (await isar.taskNotifications.where().findAll())
+        .map((item) => item.taskId)
+        .toSet();
+    if (taskIds.isEmpty) return const [];
+    return (await collection
+            .where()
+            .filter()
+            .deletedAtIsNull()
+            .and()
+            .completedAtIsNull()
+            .findAll())
+        .where((task) => taskIds.contains(task.id))
+        .toList();
+  }
 
   Future<List<Task>> getTodayTasks() async {
     final todayRange = DateTimeUtils.getTodayRange();

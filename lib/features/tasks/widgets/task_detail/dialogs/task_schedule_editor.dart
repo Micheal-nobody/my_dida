@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
@@ -28,20 +28,21 @@ class TaskScheduleEditResult {
 class TaskScheduleEditor {
   static Future<TaskScheduleEditResult?> show(
     BuildContext context, {
-    Task? task,
+    TaskSchedule? initialSchedule,
     TaskTime? initialTime,
   }) async {
     final settings = context.read<SidebarConfigProvider>();
     final timezone = await settings.resolveDefaultTaskTimezone();
     if (!context.mounted) return null;
 
-    final source = initialTime ?? task?.time ?? TaskTime(timezone: timezone);
+    final source =
+        initialTime ?? initialSchedule?.time ?? TaskTime(timezone: timezone);
     final scheduleTimezone = timezoneForEdit(source, timezone);
     final initialValue = toPickerValue(
       time: source,
-      repeat: task?.rrule ?? const RepeatPattern.none(),
-      notificationEnabled: task?.notificationEnabled ?? false,
-      reminderOffsets: task?.reminderOffsets ?? const [],
+      repeat: initialSchedule?.repeat ?? const RepeatPattern.none(),
+      notificationEnabled: initialSchedule?.notificationEnabled ?? false,
+      reminderOffsets: initialSchedule?.reminderOffsets ?? const [],
     );
     final picked = await CustomDateTimePickerModal.show(
       context: context,

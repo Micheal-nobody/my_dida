@@ -36,9 +36,12 @@ import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart'
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
+import 'package:my_dida/features/tasks/models/notification.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_message_service.dart';
@@ -94,6 +97,7 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerSingleton<NotificationService>(NotificationService())
     ..registerSingleton<AttachmentService>(AttachmentServiceImpl())
     ..registerSingleton<TaskRepository>(TaskRepository())
+    ..registerSingleton<NotificationRepository>(NotificationRepository())
     ..registerSingleton<ChecklistRepository>(ChecklistRepository())
     ..registerSingleton<HabitRepository>(HabitRepository())
     ..registerSingleton<PomodoroRecordRepository>(PomodoroRecordRepository())
@@ -108,10 +112,7 @@ Future<void> setupLocator(AppConfig config) async {
       TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
     )
     ..registerSingleton<TaskScheduleManager>(
-      TaskScheduleManager(
-        taskRepository: getIt<TaskRepository>(),
-        taskReminderService: getIt<TaskReminderService>(),
-      ),
+      TaskScheduleManager(taskReminderService: getIt<TaskReminderService>()),
     )
     ..registerSingleton<ActiveReminderManager>(
       ActiveReminderManager(
@@ -292,6 +293,8 @@ Future<Isar> initializeIsar(AppConfig config) async {
   return Isar.open(
     [
       TaskSchema,
+      NotificationSchema,
+      TaskNotificationSchema,
       ChecklistViewPreferenceSchema,
       ChecklistSchema,
       ChecklistFolderSchema,

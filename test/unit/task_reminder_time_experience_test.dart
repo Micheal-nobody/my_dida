@@ -11,7 +11,9 @@ class _Recorder implements TaskReminderSchedulerPort {
   final plans = <TaskReminderPlan>[];
 
   @override
-  Future<void> cancelAll() async {}
+  Future<void> cancelAllTaskReminders() async {}
+  @override
+  Future<void> cancelByNotificationId(int notificationId) async {}
 
   @override
   Future<void> cancelByTaskId(int taskId) async {}

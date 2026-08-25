@@ -3,6 +3,7 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
+import 'package:my_dida/features/tasks/models/task_notification_configuration.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_timezone.dart';
 import 'package:my_dida/shared/models/revertible_entity.dart';
@@ -50,22 +51,41 @@ class Task extends RevertibleEntity {
     this.sortOrder = 0,
     this.checklistId = 1,
     RepeatPattern? rrule,
-    this.notificationEnabled = false,
-    this.reminderOffsetMinutes,
-    this.reminderOffsets = const [],
-    this.allDayReminders = const [],
     this.priority = TaskPriority.none,
     this.tags = const [],
     this.revision = 0,
+    bool notificationEnabled = false,
+    int? reminderOffsetMinutes,
+    List<int> reminderOffsets = const [],
+    List<AllDayReminder> allDayReminders = const [],
   }) : createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
        completedAt =
            completedAt?.toUtc() ?? (isDone ? DateTime.now().toUtc() : null),
-       time = initialTime ?? TaskTime() {
+       time = initialTime ?? TaskTime(),
+       initialNotifications = notificationEnabled
+           ? [
+               ...(reminderOffsets.isNotEmpty
+                       ? reminderOffsets
+                       : reminderOffsetMinutes == null
+                       ? const <int>[]
+                       : [reminderOffsetMinutes])
+                   .map(
+                     (offset) => TaskNotificationConfiguration.timed(
+                       offsetMinutes: offset,
+                     ),
+                   ),
+               ...allDayReminders.map(
+                 (item) => TaskNotificationConfiguration.allDay(
+                   daysBefore: item.daysBefore,
+                   hour: item.hour,
+                   minute: item.minute,
+                   preferredUtcOffsetMinutes: item.preferredUtcOffsetMinutes,
+                 ),
+               ),
+             ]
+           : [] {
     time.validate();
     if (rrule != null) this.rrule = rrule;
-    if (reminderOffsetMinutes == null && reminderOffsets.isNotEmpty) {
-      reminderOffsetMinutes = reminderOffsets.first;
-    }
   }
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -103,23 +123,6 @@ class Task extends RevertibleEntity {
       sortOrder: json['sortOrder'] as int? ?? 0,
       checklistId: json['checklistId'] as int? ?? 1,
       rrule: RepeatPattern.parse(json['rrule']?.toString()),
-      notificationEnabled: json['notificationEnabled'] == true,
-      reminderOffsetMinutes: json['reminderOffsetMinutes'] as int?,
-      reminderOffsets: List<int>.from(
-        json['reminderOffsets'] as List? ?? const [],
-      ),
-      allDayReminders: (json['allDayReminders'] as List? ?? const [])
-          .whereType<Map>()
-          .map(
-            (item) => AllDayReminder(
-              daysBefore: item['daysBefore'] as int? ?? 0,
-              hour: item['hour'] as int? ?? 9,
-              minute: item['minute'] as int? ?? 0,
-              preferredUtcOffsetMinutes:
-                  item['preferredUtcOffsetMinutes'] as int?,
-            ),
-          )
-          .toList(),
       priority: TaskPriority.values[json['priority'] as int? ?? 0],
       tags: List<String>.from(json['tags'] as List? ?? const []),
       revision: json['revision'] as int? ?? 0,
@@ -154,15 +157,70 @@ class Task extends RevertibleEntity {
 
   @Name('rrule')
   String? rruleString;
-  bool notificationEnabled;
-  int? reminderOffsetMinutes;
-  List<int> reminderOffsets;
-  List<AllDayReminder> allDayReminders;
   @Index()
   @enumerated
   TaskPriority priority;
   List<String> tags;
   int revision;
+
+  @ignore
+  List<TaskNotificationConfiguration> initialNotifications;
+
+  @ignore
+  bool get notificationEnabled => initialNotifications.isNotEmpty;
+
+  set notificationEnabled(bool value) {
+    if (!value) initialNotifications = [];
+  }
+
+  @ignore
+  List<int> get reminderOffsets => initialNotifications
+      .where((item) => item.offsetMinutes != null)
+      .map((item) => item.offsetMinutes!)
+      .toList();
+
+  set reminderOffsets(List<int> values) {
+    initialNotifications = [
+      ...initialNotifications.where((item) => item.offsetMinutes == null),
+      ...values.map(
+        (value) => TaskNotificationConfiguration.timed(offsetMinutes: value),
+      ),
+    ];
+  }
+
+  @ignore
+  int? get reminderOffsetMinutes => reminderOffsets.firstOrNull;
+
+  set reminderOffsetMinutes(int? value) {
+    if (value != null && reminderOffsets.isEmpty) reminderOffsets = [value];
+  }
+
+  @ignore
+  List<AllDayReminder> get allDayReminders => initialNotifications
+      .where((item) => item.daysBefore != null)
+      .map(
+        (item) => AllDayReminder(
+          daysBefore: item.daysBefore!,
+          hour: item.hour!,
+          minute: item.minute!,
+          preferredUtcOffsetMinutes: item.preferredUtcOffsetMinutes,
+        ),
+      )
+      .toList();
+
+  set allDayReminders(List<AllDayReminder> values) {
+    initialNotifications = [
+      ...initialNotifications.where((item) => item.daysBefore == null),
+      ...values.map(
+        (item) => TaskNotificationConfiguration.allDay(
+          daysBefore: item.daysBefore,
+          hour: item.hour,
+          minute: item.minute,
+          preferredUtcOffsetMinutes: item.preferredUtcOffsetMinutes,
+        ),
+      ),
+    ];
+  }
 
   @ignore
   bool get isDone => completedAt != null;
@@ -200,10 +258,6 @@ class Task extends RevertibleEntity {
     int? checklistId,
     RepeatPattern? rrule,
     List<int>? subTaskIds,
-    bool? notificationEnabled,
-    int? reminderOffsetMinutes,
-    List<int>? reminderOffsets,
-    List<AllDayReminder>? allDayReminders,
     TaskPriority? priority,
     List<String>? tags,
     DateTime? completedAt,
@@ -211,6 +265,10 @@ class Task extends RevertibleEntity {
     int? sortOrder,
     TaskTime? time,
     bool copyId = true,
+    bool? notificationEnabled,
+    int? reminderOffsetMinutes,
+    List<int>? reminderOffsets,
+    List<AllDayReminder>? allDayReminders,
   }) {
     final copy = Task(
       name: name ?? this.name,
@@ -231,16 +289,14 @@ class Task extends RevertibleEntity {
       sortOrder: sortOrder ?? this.sortOrder,
       checklistId: checklistId ?? this.checklistId,
       rrule: rrule ?? this.rrule,
-      notificationEnabled: notificationEnabled ?? this.notificationEnabled,
-      reminderOffsetMinutes:
-          reminderOffsetMinutes ?? this.reminderOffsetMinutes,
-      reminderOffsets: reminderOffsets ?? List<int>.from(this.reminderOffsets),
-      allDayReminders:
-          allDayReminders ??
-          this.allDayReminders.map((item) => item.copy()).toList(),
       priority: priority ?? this.priority,
       tags: tags ?? List<String>.from(this.tags),
       revision: revision,
+      notificationEnabled: notificationEnabled ?? this.notificationEnabled,
+      reminderOffsetMinutes:
+          reminderOffsetMinutes ?? this.reminderOffsetMinutes,
+      reminderOffsets: reminderOffsets ?? this.reminderOffsets,
+      allDayReminders: allDayReminders ?? this.allDayReminders,
     );
     if (copyId) {
       copy.id = id;
@@ -267,19 +323,6 @@ class Task extends RevertibleEntity {
     'sortOrder': sortOrder,
     'checklistId': checklistId,
     'rrule': rruleString,
-    'notificationEnabled': notificationEnabled,
-    'reminderOffsetMinutes': reminderOffsetMinutes,
-    'reminderOffsets': reminderOffsets,
-    'allDayReminders': allDayReminders
-        .map(
-          (item) => {
-            'daysBefore': item.daysBefore,
-            'hour': item.hour,
-            'minute': item.minute,
-            'preferredUtcOffsetMinutes': item.preferredUtcOffsetMinutes,
-          },
-        )
-        .toList(),
     'priority': priority.index,
     'tags': tags,
     'revision': revision,

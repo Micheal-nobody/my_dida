@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
@@ -13,12 +14,14 @@ class DateTimeSelector extends StatelessWidget {
     required this.onChanged,
     this.initialTime,
     this.icon,
+    this.loadSchedule,
   });
 
   final Icon? icon;
   final bool isHighlight;
   final TaskTime? initialTime;
   final void Function(TaskScheduleEditResult) onChanged;
+  final Future<TaskSchedule> Function()? loadSchedule;
 
   @visibleForTesting
   static String formatInitialTime(TaskTime? time) {
@@ -41,6 +44,7 @@ class DateTimeSelector extends StatelessWidget {
     final result = await TaskScheduleEditor.show(
       context,
       initialTime: initialTime ?? TaskTime(timezone: defaultTimezone),
+      initialSchedule: await loadSchedule?.call(),
     );
 
     if (result != null) {

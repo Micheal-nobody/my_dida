@@ -147,7 +147,7 @@ class _VirtualizedCalendarTimeAreaState
             listen: false,
           );
           final task = details.data;
-          final old = TaskSchedule.fromTask(task);
+          final old = await taskCommands.scheduleOf(task.id);
           final nextTime = _scheduleDomain.moveToWallTime(
             task.time,
             _dragPreviewTime!,

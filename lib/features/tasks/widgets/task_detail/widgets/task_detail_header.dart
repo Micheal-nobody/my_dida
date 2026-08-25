@@ -207,6 +207,8 @@ class TaskDetailHeader extends StatelessWidget {
                 child: DateTimeSelector(
                   isHighlight: true,
                   initialTime: updatedTask.time,
+                  loadSchedule: () =>
+                      scheduleService.scheduleOf(updatedTask.id),
                   onChanged: (result) async {
                     final mutation = await scheduleService.reschedule(
                       task.id,

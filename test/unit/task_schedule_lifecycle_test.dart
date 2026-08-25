@@ -12,7 +12,9 @@ class _FailingScheduler implements TaskReminderSchedulerPort {
   bool fail = false;
 
   @override
-  Future<void> cancelAll() async {}
+  Future<void> cancelAllTaskReminders() async {}
+  @override
+  Future<void> cancelByNotificationId(int notificationId) async {}
 
   @override
   Future<void> cancelByTaskId(int taskId) async {

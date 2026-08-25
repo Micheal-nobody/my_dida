@@ -4,7 +4,7 @@ class TaskReminderPlan {
     required DateTime triggerAt,
     required this.title,
     this.body,
-    this.notificationId,
+    required this.notificationId,
   }) : triggerAt = triggerAt.toUtc();
 
   final int taskId;
@@ -13,5 +13,5 @@ class TaskReminderPlan {
   final DateTime triggerAt;
   final String title;
   final String? body;
-  final int? notificationId;
+  final int notificationId;
 }

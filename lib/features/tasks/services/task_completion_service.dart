@@ -1,7 +1,11 @@
+import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
+import 'package:my_dida/features/tasks/models/notification.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
+import 'package:my_dida/features/tasks/models/task_notification_configuration.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
@@ -135,12 +139,35 @@ class TaskCompletionService extends TaskMutationSupport {
       columnId: task.columnId,
       sortOrder: task.sortOrder,
       rrule: task.rrule,
-      notificationEnabled: task.notificationEnabled,
-      reminderOffsetMinutes: task.reminderOffsetMinutes,
-      reminderOffsets: List.of(task.reminderOffsets),
-      allDayReminders: task.allDayReminders.map((item) => item.copy()).toList(),
     );
     await taskRepository.addTask(next);
+    next.initialNotifications = await getIt<NotificationRepository>()
+        .replaceTaskConfigurations(
+          next.id,
+          (await getIt<NotificationRepository>().configurationsForTask(task.id))
+              .where(
+                (item) =>
+                    item.kind == NotificationKind.timedTask ||
+                    item.kind == NotificationKind.allDayTask,
+              )
+              .map(
+                (item) => switch (item.kind) {
+                  NotificationKind.timedTask =>
+                    TaskNotificationConfiguration.timed(
+                      offsetMinutes: item.offsetMinutes!,
+                    ),
+                  NotificationKind.allDayTask =>
+                    TaskNotificationConfiguration.allDay(
+                      daysBefore: item.daysBefore!,
+                      hour: item.hour!,
+                      minute: item.minute!,
+                      preferredUtcOffsetMinutes: item.preferredUtcOffsetMinutes,
+                    ),
+                  _ => throw StateError('临时通知不能复制到下一周期'),
+                },
+              )
+              .toList(),
+        );
     try {
       await reminderService.syncReminder(next);
     } catch (_) {

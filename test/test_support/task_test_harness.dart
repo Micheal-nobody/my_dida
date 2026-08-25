@@ -13,11 +13,14 @@ import 'package:my_dida/features/checklist/repositories/checklist_view_preferenc
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/notification.dart';
+import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
@@ -41,6 +44,9 @@ class TaskTestHarness {
   final Directory tempDir;
 
   TaskRepository get taskRepository => getIt<TaskRepository>();
+
+  NotificationRepository get notificationRepository =>
+      getIt<NotificationRepository>();
 
   ChecklistRepository get checklistRepository => getIt<ChecklistRepository>();
 
@@ -117,6 +123,8 @@ class TaskTestHarness {
     final isar = await Isar.open(
       [
         TaskSchema,
+        NotificationSchema,
+        TaskNotificationSchema,
         ChecklistViewPreferenceSchema,
         HabitSchema,
         ChecklistSchema,
@@ -133,6 +141,9 @@ class TaskTestHarness {
         AttachmentServiceImpl(documentsDirectoryProvider: () async => tempDir),
       )
       ..registerSingleton<TaskRepository>(TaskRepository())
+      ..registerSingleton<NotificationRepository>(
+        NotificationRepository(isar: isar),
+      )
       ..registerSingleton<ChecklistRepository>(ChecklistRepository())
       ..registerSingleton<TaskReminderSchedulerPort>(
         taskReminderScheduler ?? NoopTaskReminderScheduler(),
@@ -141,10 +152,7 @@ class TaskTestHarness {
         TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
       )
       ..registerSingleton<TaskScheduleManager>(
-        TaskScheduleManager(
-          taskRepository: getIt<TaskRepository>(),
-          taskReminderService: getIt<TaskReminderService>(),
-        ),
+        TaskScheduleManager(taskReminderService: getIt<TaskReminderService>()),
       )
       ..registerSingleton<ActiveReminderManager>(
         ActiveReminderManager(

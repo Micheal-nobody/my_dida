@@ -8,6 +8,9 @@ class TaskScheduleService extends TaskMutationSupport {
 
   final TaskScheduleManager scheduleManager;
 
+  Future<TaskSchedule> scheduleOf(int taskId) async =>
+      scheduleManager.scheduleOf(await load(taskId));
+
   Future<TaskMutationResult> reschedule(
     int taskId,
     TaskSchedule schedule, {

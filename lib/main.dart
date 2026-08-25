@@ -117,7 +117,6 @@ void mainCommon(AppConfig config) async {
 
   // 初始化本地通知
   await getIt<NotificationService>().initialize();
-  await _reconcileTaskReminders();
 
   // 异步清理孤儿附件目录，不阻塞启动
   unawaited(_runAttachmentCleanup());
@@ -179,7 +178,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       }
     });
 
-    getIt<ActiveReminderManager>().startForegroundCheck();
+    unawaited(getIt<ActiveReminderManager>().enterForeground());
   }
 
   @override
@@ -193,7 +192,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_reconcileTaskReminders());
+      unawaited(getIt<ActiveReminderManager>().enterForeground());
+    } else {
+      unawaited(getIt<ActiveReminderManager>().enterBackground());
     }
   }
 
@@ -240,13 +241,5 @@ Future<void> _runAttachmentCleanup() async {
     await getIt<AttachmentService>().cleanupOrphans(taskIds);
   } catch (e) {
     logger.e('启动扫描清理孤儿附件目录异常: $e');
-  }
-}
-
-Future<void> _reconcileTaskReminders() async {
-  try {
-    await getIt<ActiveReminderManager>().reconcileScheduledReminders();
-  } catch (e) {
-    logger.e('任务提醒对账失败: $e');
   }
 }

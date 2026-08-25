@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:isar_community/isar.dart';
+import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/pomodoro/events/pomodoro_events.dart';
@@ -14,6 +15,7 @@ import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repositor
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine_interfaces.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 
 abstract class PomodoroEngine
@@ -30,11 +32,17 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     required NotificationService notificationService,
     required ChecklistRepository checklistRepository,
     required Isar isar,
+    NotificationRepository? notificationRepository,
     PomodoroTicker? ticker,
   }) : _pomodoroRecordRepository = pomodoroRecordRepository,
        _pomodoroRepository = pomodoroRepository,
        _eventBus = eventBus,
        _notificationService = notificationService,
+       _notificationRepository =
+           notificationRepository ??
+           (getIt.isRegistered<NotificationRepository>()
+               ? getIt<NotificationRepository>()
+               : null),
        _checklistRepository = checklistRepository,
        _isar = isar {
     _ticker = ticker ?? PomodoroTicker();
@@ -57,6 +65,11 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   final PomodoroRepository _pomodoroRepository;
   final EventBus _eventBus;
   final NotificationService _notificationService;
+  final NotificationRepository? _notificationRepository;
+
+  Future<int> get _pomodoroNotificationId async =>
+      (await _notificationRepository?.getOrCreatePomodoroNotification())?.id ??
+      888;
   final ChecklistRepository _checklistRepository;
   final Isar _isar;
 
@@ -535,10 +548,11 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
         ),
       );
       await _notificationService.plugin.show(
-        id: 888,
+        id: await _pomodoroNotificationId,
         title: title,
         body: body,
         notificationDetails: details,
+        payload: 'pomodoro:${await _pomodoroNotificationId}',
       );
     } catch (e) {
       // 忽略通知发送失败
@@ -592,7 +606,7 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
 
       final scheduleMode = await _notificationService.resolveScheduleMode();
       await _notificationService.plugin.zonedSchedule(
-        id: 888,
+        id: await _pomodoroNotificationId,
         title: title,
         body: body,
         scheduledDate: _notificationService.toTzDateTime(triggerAt),
@@ -607,6 +621,7 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
           ),
         ),
         androidScheduleMode: scheduleMode,
+        payload: 'pomodoro:${await _pomodoroNotificationId}',
       );
     } catch (_) {
       // 忽略部分测试或平台不支持时的异常
@@ -615,7 +630,9 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
 
   Future<void> _cancelScheduledNotification() async {
     try {
-      await _notificationService.plugin.cancel(id: 888);
+      await _notificationService.plugin.cancel(
+        id: await _pomodoroNotificationId,
+      );
     } catch (_) {
       // 忽略异常
     }

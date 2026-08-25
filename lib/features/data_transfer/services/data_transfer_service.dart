@@ -14,7 +14,9 @@ import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/tasks/models/notification.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:path_provider/path_provider.dart';
 
 enum DataTransferFormat {
@@ -57,13 +59,31 @@ class DataTransferService {
     final pomodoroRecords = await _isar.pomodoroRecords.where().findAll();
     final pomodoros = await _isar.pomodoros.where().findAll();
 
+    final taskJson = <Map<String, dynamic>>[];
+    for (final task in tasks) {
+      final links = await _isar.taskNotifications
+          .where()
+          .taskIdEqualTo(task.id)
+          .findAll();
+      final notifications = (await _isar.notifications.getAll(
+        links.map((item) => item.notificationId).toList(),
+      )).whereType<Notification>();
+      taskJson.add({
+        ...task.toJson(),
+        'notifications': notifications
+            .where((item) => item.kind != NotificationKind.snoozedTask)
+            .map((item) => item.toConfigurationJson())
+            .toList(),
+      });
+    }
+
     final backupData = {
-      'version': 1,
+      'version': 2,
       'exportedAt': DateTime.now().toIso8601String(),
       'checklists': checklists.map((e) => e.toJson()).toList(),
       'checklistFolders': checklistFolders.map((e) => e.toJson()).toList(),
       'checklistColumns': checklistColumns.map((e) => e.toJson()).toList(),
-      'tasks': tasks.map((e) => e.toJson()).toList(),
+      'tasks': taskJson,
       'habits': habits.map((e) => e.toJson()).toList(),
       'habitCheckInRecords': habitCheckInRecords
           .map((e) => e.toJson())
@@ -148,6 +168,13 @@ class DataTransferService {
       final tasks = tasksJson
           .map((e) => Task.fromJson(e as Map<String, dynamic>))
           .toList();
+      final taskNotificationJson = tasksJson
+          .map(
+            (item) =>
+                (item as Map<String, dynamic>)['notifications'] as List? ??
+                const [],
+          )
+          .toList();
       final habits = habitsJson
           .map((e) => Habit.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -165,6 +192,8 @@ class DataTransferService {
       await _isar.writeTxn(() async {
         // 清空表
         await _isar.tasks.clear();
+        await _isar.taskNotifications.clear();
+        await _isar.notifications.clear();
         await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
         await _isar.checklistFolders.clear();
@@ -178,6 +207,20 @@ class DataTransferService {
         await _isar.checklistFolders.putAll(checklistFolders);
         await _isar.checklistColumns.putAll(checklistColumns);
         await _isar.tasks.putAll(tasks);
+        for (var index = 0; index < tasks.length; index++) {
+          for (final raw in taskNotificationJson[index]) {
+            final notification = Notification.fromConfigurationJson(
+              Map<String, dynamic>.from(raw as Map),
+            )..validate();
+            await _isar.notifications.put(notification);
+            await _isar.taskNotifications.put(
+              TaskNotification(
+                taskId: tasks[index].id,
+                notificationId: notification.id,
+              ),
+            );
+          }
+        }
         await _isar.habits.putAll(habits);
         await _isar.habitCheckInRecords.putAll(habitCheckInRecords);
         await _isar.pomodoroRecords.putAll(pomodoroRecords);
@@ -206,6 +249,8 @@ class DataTransferService {
     try {
       await _isar.writeTxn(() async {
         await _isar.tasks.clear();
+        await _isar.taskNotifications.clear();
+        await _isar.notifications.clear();
         await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
         await _isar.checklistFolders.clear();

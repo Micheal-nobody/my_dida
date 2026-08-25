@@ -8,6 +8,8 @@ import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/data_transfer/services/dida_import_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/notification.dart';
+import 'package:my_dida/features/tasks/models/task_notification.dart';
 
 const _header =
     'Folder Name,List Name,Title,Kind,Tags,Content,Is Check list,Start Date,Due Date,Reminder,Repeat,Priority,Status,Completed Time,Created Time,Order,Timezone,Is All Day,Is Floating,Column Name,Column Order,View Mode,taskId,parentId,projectKind\n';
@@ -23,6 +25,8 @@ void main() {
     isar = await Isar.open(
       [
         TaskSchema,
+        NotificationSchema,
+        TaskNotificationSchema,
         ChecklistSchema,
         ChecklistViewPreferenceSchema,
         ChecklistFolderSchema,

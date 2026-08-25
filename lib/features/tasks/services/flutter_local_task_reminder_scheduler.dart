@@ -19,25 +19,42 @@ class FlutterLocalTaskReminderScheduler implements TaskReminderSchedulerPort {
 
     final scheduleMode = await _notificationService.resolveScheduleMode();
     await _notificationService.plugin.zonedSchedule(
-      id: plan.notificationId ?? plan.taskId,
+      id: plan.notificationId,
       title: plan.title,
       body: plan.body,
       scheduledDate: _notificationService.toTzDateTime(plan.triggerAt),
       notificationDetails: _notificationService
           .buildTaskReminderNotificationDetails(),
       androidScheduleMode: scheduleMode,
-      payload: plan.taskId.toString(),
+      payload: 'task:${plan.taskId}:${plan.notificationId}',
     );
   }
 
   @override
+  Future<void> cancelByNotificationId(int notificationId) =>
+      _notificationService.plugin.cancel(id: notificationId);
+
+  @override
   Future<void> cancelByTaskId(int taskId) async {
-    await _notificationService.plugin.cancel(id: taskId);
-    for (int i = 0; i < 10; i++) {
-      await _notificationService.plugin.cancel(id: taskId * 10 + i);
+    final requests = await _notificationService.plugin
+        .pendingNotificationRequests();
+    for (final request in requests) {
+      final payload = request.payload ?? '';
+      if (payload.startsWith('task:$taskId:') || payload == '$taskId') {
+        await _notificationService.plugin.cancel(id: request.id);
+      }
     }
   }
 
   @override
-  Future<void> cancelAll() => _notificationService.plugin.cancelAll();
+  Future<void> cancelAllTaskReminders() async {
+    final requests = await _notificationService.plugin
+        .pendingNotificationRequests();
+    for (final request in requests) {
+      final payload = request.payload ?? '';
+      if (payload.startsWith('task:') || int.tryParse(payload) != null) {
+        await _notificationService.plugin.cancel(id: request.id);
+      }
+    }
+  }
 }

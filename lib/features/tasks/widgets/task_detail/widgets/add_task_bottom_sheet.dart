@@ -71,11 +71,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       scheduleResult = TaskScheduleEditResult(
         time: initTask.time.copyWith(),
         repeat: initTask.rrule,
-        notificationEnabled: initTask.notificationEnabled,
-        reminderOffsets: List<int>.from(initTask.reminderOffsets),
-        allDayReminders: initTask.allDayReminders
-            .map((item) => item.copy())
-            .toList(),
+        notificationEnabled: false,
       );
 
       if (initTask.checklistId != null) {
@@ -130,7 +126,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     await context.read<TaskCreationService>().create(
       TaskCreationIntent.withDefaults(newTask),
-      schedule: TaskSchedule.fromTask(newTask),
+      schedule: _scheduleFromResult(),
     );
 
     if (context.mounted) {
@@ -146,6 +142,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     final result = await TaskScheduleEditor.show(
       context,
       initialTime: scheduleResult?.time ?? TaskTime(timezone: defaultTimezone),
+      initialSchedule: _scheduleFromResult(),
     );
     if (result != null) {
       setState(() {
@@ -198,16 +195,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       description: descController.text.trim(),
     );
 
-    if (scheduleResult != null) {
-      newTask
-        ..rrule = scheduleResult!.repeat
-        ..notificationEnabled = scheduleResult!.notificationEnabled
-        ..reminderOffsets = List<int>.from(scheduleResult!.reminderOffsets)
-        ..reminderOffsetMinutes = scheduleResult!.reminderOffsets.firstOrNull
-        ..allDayReminders = scheduleResult!.allDayReminders
-            .map((item) => item.copy())
-            .toList();
-    }
+    if (scheduleResult != null) newTask.rrule = scheduleResult!.repeat;
 
     if (parentTask != null) {
       newTask
@@ -238,6 +226,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     );
     final mutation = await context.read<TaskCreationService>().create(
       TaskCreationIntent.withDefaults(newTask),
+      schedule: _scheduleFromResult(),
     );
     final savedTask = await context.read<TaskProvider>().getById(
       mutation.primaryTaskId!,
@@ -247,6 +236,18 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     if (savedTask != null) {
       TaskDetailPage.show(context, savedTask, initialChildSize: 1.0);
     }
+  }
+
+  TaskSchedule? _scheduleFromResult() {
+    final result = scheduleResult;
+    if (result == null) return null;
+    return TaskSchedule(
+      time: result.time,
+      repeat: result.repeat,
+      notificationEnabled: result.notificationEnabled,
+      reminderOffsets: result.reminderOffsets,
+      allDayReminders: result.allDayReminders,
+    );
   }
 
   @override

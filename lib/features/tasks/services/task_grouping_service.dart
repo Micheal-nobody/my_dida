@@ -149,9 +149,7 @@ class TaskGroupingService {
               ),
             ),
           );
-    return scheduleService.reschedule(
-      taskId,
-      TaskSchedule.fromTask(task).copyWith(time: time),
-    );
+    final schedule = await scheduleService.scheduleOf(taskId);
+    return scheduleService.reschedule(taskId, schedule.copyWith(time: time));
   }
 }
