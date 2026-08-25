@@ -5,6 +5,7 @@ import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
@@ -28,6 +29,7 @@ class TaskCreationService {
     required this.taskRepository,
     required this.reminderService,
     required this.scheduleManager,
+    this.reminderCoordinator,
     required this.defaultTaskTimezone,
     required this.useFloatingTaskTime,
     TaskTimeDomain? timeDomain,
@@ -36,6 +38,7 @@ class TaskCreationService {
   final TaskRepository taskRepository;
   final TaskReminderService reminderService;
   final TaskScheduleManager scheduleManager;
+  final TaskReminderDeliveryCoordinator? reminderCoordinator;
   final Future<String> Function() defaultTaskTimezone;
   final Future<bool> Function() useFloatingTaskTime;
   final TaskTimeDomain timeDomain;
@@ -68,7 +71,12 @@ class TaskCreationService {
           .insertTaskWithConfigurations(task, normalized.notifications);
     final warnings = <TaskMutationWarning>[];
     try {
-      await reminderService.syncReminder(task);
+      final coordinator = reminderCoordinator;
+      if (coordinator == null) {
+        await reminderService.syncReminder(task);
+      } else {
+        await coordinator.syncTask(task);
+      }
     } catch (error) {
       warnings.add(
         TaskMutationWarning(

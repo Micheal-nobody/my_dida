@@ -106,7 +106,7 @@ void main() {
       expect(emitted.length, 1);
 
       // Snooze it for 1 second
-      reminderManager.snooze(task.id, const Duration(seconds: 1));
+      await reminderManager.snooze(task.id, const Duration(seconds: 1));
 
       // Wait for snooze trigger
       await Future.delayed(const Duration(seconds: 6));

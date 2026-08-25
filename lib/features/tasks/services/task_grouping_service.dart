@@ -122,6 +122,7 @@ class TaskGroupingService {
       return scheduleService.reschedule(
         taskId,
         TaskSchedule.unscheduled(timezone: task.time.timezone),
+        expectedRevision: task.revision,
       );
     }
     final now = DateTime.now();
@@ -150,6 +151,10 @@ class TaskGroupingService {
             ),
           );
     final schedule = await scheduleService.scheduleOf(taskId);
-    return scheduleService.reschedule(taskId, schedule.copyWith(time: time));
+    return scheduleService.reschedule(
+      taskId,
+      schedule.copyWith(time: time),
+      expectedRevision: task.revision,
+    );
   }
 }

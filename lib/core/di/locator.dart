@@ -111,13 +111,16 @@ Future<void> setupLocator(AppConfig config) async {
     ..registerSingleton<TaskReminderService>(
       TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
     )
-    ..registerSingleton<TaskScheduleManager>(
-      TaskScheduleManager(taskReminderService: getIt<TaskReminderService>()),
-    )
     ..registerSingleton<ActiveReminderManager>(
       ActiveReminderManager(
         taskRepository: getIt<TaskRepository>(),
         taskReminderService: getIt<TaskReminderService>(),
+      ),
+    )
+    ..registerSingleton<TaskScheduleManager>(
+      TaskScheduleManager(
+        taskReminderService: getIt<TaskReminderService>(),
+        reminderCoordinator: getIt<ActiveReminderManager>(),
       ),
     )
     ..registerSingleton<ActiveReminderMessageService>(
@@ -138,6 +141,7 @@ Future<void> setupLocator(AppConfig config) async {
       TaskContentService(
         getIt<TaskRepository>(),
         reminderService: getIt<TaskReminderService>(),
+        reminderCoordinator: getIt<ActiveReminderManager>(),
       ),
     )
     ..registerSingleton<TaskCreationService>(
@@ -145,6 +149,7 @@ Future<void> setupLocator(AppConfig config) async {
         taskRepository: getIt<TaskRepository>(),
         reminderService: getIt<TaskReminderService>(),
         scheduleManager: getIt<TaskScheduleManager>(),
+        reminderCoordinator: getIt<ActiveReminderManager>(),
         defaultTaskTimezone:
             getIt<SidebarConfigProvider>().resolveDefaultTaskTimezone,
         useFloatingTaskTime: () async =>
@@ -164,12 +169,14 @@ Future<void> setupLocator(AppConfig config) async {
       TaskCompletionService(
         getIt<TaskRepository>(),
         reminderService: getIt<TaskReminderService>(),
+        reminderCoordinator: getIt<ActiveReminderManager>(),
       ),
     )
     ..registerSingleton<TaskTrashService>(
       TaskTrashService(
         getIt<TaskRepository>(),
         reminderService: getIt<TaskReminderService>(),
+        reminderCoordinator: getIt<ActiveReminderManager>(),
         attachmentService: getIt<AttachmentService>(),
         checklistExists: (checklistId) async =>
             await getIt<ChecklistRepository>().selectById(checklistId) != null,
@@ -245,7 +252,9 @@ Future<void> setupLocator(AppConfig config) async {
     )
     ..registerSingleton<DataTransferService>(DataTransferService())
     // 注册并立即拉起任务事件协同监听器
-    ..registerSingleton<TaskEventListener>(TaskEventListener());
+    ..registerSingleton<TaskEventListener>(
+      TaskEventListener(reminderCoordinator: getIt<ActiveReminderManager>()),
+    );
 
   await getIt<TaskEventListener>().reconcileChecklistReferences();
 

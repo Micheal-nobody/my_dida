@@ -219,6 +219,7 @@ class TaskDetailHeader extends StatelessWidget {
                         reminderOffsets: result.reminderOffsets,
                         allDayReminders: result.allDayReminders,
                       ),
+                      expectedRevision: updatedTask.revision,
                     );
                     for (final warning in mutation.warnings) {
                       getIt<AppMessageService>().showWarning(warning.message);

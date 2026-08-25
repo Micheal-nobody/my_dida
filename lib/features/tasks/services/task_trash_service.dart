@@ -4,6 +4,7 @@ import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 
 class TaskTrashService extends TaskMutationSupport {
@@ -12,9 +13,11 @@ class TaskTrashService extends TaskMutationSupport {
     required this.reminderService,
     required this.attachmentService,
     required this.checklistExists,
+    this.reminderCoordinator,
   });
 
   final TaskReminderService reminderService;
+  final TaskReminderDeliveryCoordinator? reminderCoordinator;
   final AttachmentService attachmentService;
   final Future<bool> Function(int checklistId) checklistExists;
 
@@ -26,7 +29,7 @@ class TaskTrashService extends TaskMutationSupport {
     final warnings = <TaskMutationWarning>[];
     for (final task in affected) {
       try {
-        await reminderService.cancelReminder(task.id);
+        await _cancelTask(task.id);
       } catch (error) {
         warnings.add(_warning(task, '提醒取消失败：$error'));
       }
@@ -42,7 +45,7 @@ class TaskTrashService extends TaskMutationSupport {
     final warnings = <TaskMutationWarning>[];
     for (final task in affected) {
       try {
-        await reminderService.syncReminder(task);
+        await _syncTask(task);
       } catch (error) {
         warnings.add(_warning(task, '提醒恢复失败：$error'));
       }
@@ -67,7 +70,12 @@ class TaskTrashService extends TaskMutationSupport {
           .deleteTaskConfigurations(task.id);
       for (final notificationId in notificationIds) {
         try {
-          await reminderService.cancelNotification(notificationId);
+          final coordinator = reminderCoordinator;
+          if (coordinator == null) {
+            await reminderService.cancelNotification(notificationId);
+          } else {
+            await coordinator.cancelNotification(notificationId);
+          }
         } catch (error) {
           warnings.add(_warning(task, '提醒取消失败：$error'));
         }
@@ -91,6 +99,20 @@ class TaskTrashService extends TaskMutationSupport {
         type: TaskMutationWarningType.reminderSync,
         message: '任务“${task.name}”的$message',
       );
+
+  Future<void> _syncTask(Task task) {
+    final coordinator = reminderCoordinator;
+    return coordinator == null
+        ? reminderService.syncReminder(task)
+        : coordinator.syncTask(task);
+  }
+
+  Future<void> _cancelTask(int taskId) {
+    final coordinator = reminderCoordinator;
+    return coordinator == null
+        ? reminderService.cancelReminder(taskId)
+        : coordinator.cancelTask(taskId);
+  }
 
   TaskMutationResult _result(
     int? primaryTaskId,

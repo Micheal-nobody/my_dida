@@ -3,9 +3,8 @@ import 'package:my_dida/features/tasks/models/notification.dart';
 class TaskNotificationConfiguration {
   const TaskNotificationConfiguration.timed({
     this.notificationId,
-    required int offsetMinutes,
+    required int this.offsetMinutes,
   }) : kind = NotificationKind.timedTask,
-       offsetMinutes = offsetMinutes,
        daysBefore = null,
        hour = null,
        minute = null,
@@ -14,28 +13,23 @@ class TaskNotificationConfiguration {
 
   const TaskNotificationConfiguration.allDay({
     this.notificationId,
-    required int daysBefore,
-    required int hour,
-    required int minute,
-    int? preferredUtcOffsetMinutes,
+    required int this.daysBefore,
+    required int this.hour,
+    required int this.minute,
+    this.preferredUtcOffsetMinutes,
   }) : kind = NotificationKind.allDayTask,
        offsetMinutes = null,
-       daysBefore = daysBefore,
-       hour = hour,
-       minute = minute,
-       preferredUtcOffsetMinutes = preferredUtcOffsetMinutes,
        triggerAt = null;
 
   const TaskNotificationConfiguration.snoozed({
     this.notificationId,
-    required DateTime triggerAt,
+    required DateTime this.triggerAt,
   }) : kind = NotificationKind.snoozedTask,
        offsetMinutes = null,
        daysBefore = null,
        hour = null,
        minute = null,
-       preferredUtcOffsetMinutes = null,
-       triggerAt = triggerAt;
+       preferredUtcOffsetMinutes = null;
 
   factory TaskNotificationConfiguration.fromNotification(
     Notification notification,

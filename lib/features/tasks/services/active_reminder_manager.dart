@@ -8,6 +8,7 @@ import 'package:my_dida/features/tasks/models/task_notification_configuration.da
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 
 class TaskReminderTrigger {
@@ -17,11 +18,12 @@ class TaskReminderTrigger {
   final TaskReminderPlan plan;
 }
 
-class ActiveReminderManager {
+class ActiveReminderManager implements TaskReminderDeliveryCoordinator {
   ActiveReminderManager({
     TaskRepository? taskRepository,
     NotificationRepository? notificationRepository,
     TaskReminderService? taskReminderService,
+    this.retryDelay = const Duration(seconds: 30),
   }) : _taskRepository = taskRepository ?? getIt<TaskRepository>(),
        _notificationRepository =
            notificationRepository ?? getIt<NotificationRepository>(),
@@ -31,6 +33,7 @@ class ActiveReminderManager {
   final TaskRepository _taskRepository;
   final NotificationRepository _notificationRepository;
   final TaskReminderService _taskReminderService;
+  final Duration retryDelay;
   final StreamController<TaskReminderTrigger> _activeTriggerController =
       StreamController<TaskReminderTrigger>.broadcast();
 
@@ -41,10 +44,40 @@ class ActiveReminderManager {
       _activeTriggerController.stream.map((trigger) => trigger.task);
 
   Timer? _checkTimer;
+  Timer? _retryTimer;
   final Set<String> _remindedKeys = {};
+  final Set<int> _pendingSyncTaskIds = {};
   Future<void> _transition = Future.value();
   bool _foreground = false;
   bool _checking = false;
+
+  @override
+  Future<void> syncTask(Task task) => _serialize(() async {
+    try {
+      if (_foreground) {
+        await _taskReminderService.cancelReminder(task.id);
+        await _refreshForegroundTimer();
+      } else {
+        await _taskReminderService.syncReminder(task);
+      }
+      _pendingSyncTaskIds.remove(task.id);
+    } catch (_) {
+      _pendingSyncTaskIds.add(task.id);
+      _scheduleRetry();
+      rethrow;
+    }
+  });
+
+  @override
+  Future<void> cancelTask(int taskId) => _serialize(() async {
+    _pendingSyncTaskIds.remove(taskId);
+    await _taskReminderService.cancelReminder(taskId);
+    if (_foreground) await _refreshForegroundTimer();
+  });
+
+  @override
+  Future<void> cancelNotification(int notificationId) =>
+      _taskReminderService.cancelNotification(notificationId);
 
   Future<void> reconcileScheduledReminders() async {
     if (_foreground) {
@@ -62,7 +95,7 @@ class ActiveReminderManager {
     _foreground = true;
     await _taskReminderService.reconcile(const []);
     await _markPastRemindersAsReminded(DateTime.now());
-    _startTimer(checkInterval);
+    await _refreshForegroundTimer(maxDelay: checkInterval);
   });
 
   Future<void> enterBackground() => _serialize(() async {
@@ -90,6 +123,9 @@ class ActiveReminderManager {
         triggerAt: DateTime.now().add(duration).toUtc(),
       ),
     ]);
+    final task = await _taskRepository.selectById(taskId);
+    if (task == null) throw StateError('任务不存在：$taskId');
+    await syncTask(task);
   }
 
   void startForegroundCheck({
@@ -98,30 +134,9 @@ class ActiveReminderManager {
     unawaited(enterForeground(checkInterval: checkInterval));
   }
 
-  void _startTimer(Duration checkInterval) {
+  void _startTimer(Duration delay) {
     _checkTimer?.cancel();
-    if (checkInterval == const Duration(minutes: 1)) {
-      final now = DateTime.now();
-      final nextMinute = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        now.hour,
-        now.minute + 1,
-      );
-      _checkTimer = Timer(nextMinute.difference(now), () {
-        unawaited(_checkReminders());
-        _checkTimer = Timer.periodic(
-          checkInterval,
-          (_) => unawaited(_checkReminders()),
-        );
-      });
-    } else {
-      _checkTimer = Timer.periodic(
-        checkInterval,
-        (_) => unawaited(_checkReminders()),
-      );
-    }
+    _checkTimer = Timer(delay, () => unawaited(_checkReminders()));
   }
 
   void stopForegroundCheck() {
@@ -156,6 +171,7 @@ class ActiveReminderManager {
         for (final plan in await _taskReminderService.plansForTask(
           task,
           now: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          configurations: configurations,
         )) {
           final key = _key(plan);
           if (!plan.triggerAt.isAfter(now) && _remindedKeys.add(key)) {
@@ -181,7 +197,66 @@ class ActiveReminderManager {
       logger.w('前台任务提醒检查失败: $error');
     } finally {
       _checking = false;
+      if (_foreground) await _refreshForegroundTimer();
     }
+  }
+
+  Future<void> _refreshForegroundTimer({Duration? maxDelay}) async {
+    if (!_foreground) return;
+    _checkTimer?.cancel();
+    final now = DateTime.now().toUtc();
+    DateTime? nearest;
+    final tasks = await _taskRepository.getActiveReminderTasks();
+    for (final task in tasks) {
+      final configurations = await _notificationRepository
+          .configurationsForTask(task.id);
+      for (final plan in await _taskReminderService.plansForTask(
+        task,
+        now: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        configurations: configurations,
+      )) {
+        if (_remindedKeys.contains(_key(plan))) continue;
+        if (!plan.triggerAt.isAfter(now)) {
+          nearest = now;
+          break;
+        }
+        if (nearest == null || plan.triggerAt.isBefore(nearest)) {
+          nearest = plan.triggerAt;
+        }
+      }
+      if (nearest == now) break;
+    }
+    if (nearest == null && maxDelay == null) return;
+    var delay = nearest?.difference(now) ?? maxDelay!;
+    if (maxDelay != null && delay > maxDelay) delay = maxDelay;
+    if (delay.isNegative) delay = Duration.zero;
+    _startTimer(delay);
+  }
+
+  void _scheduleRetry() {
+    if (_retryTimer?.isActive ?? false) return;
+    _retryTimer = Timer(retryDelay, () async {
+      final ids = _pendingSyncTaskIds.toList();
+      for (final id in ids) {
+        final task = await _taskRepository.selectById(id);
+        if (task == null) {
+          _pendingSyncTaskIds.remove(id);
+          continue;
+        }
+        try {
+          if (_foreground) {
+            await _taskReminderService.cancelReminder(id);
+          } else {
+            await _taskReminderService.syncReminder(task);
+          }
+          _pendingSyncTaskIds.remove(id);
+        } on Object catch (error) {
+          logger.w('任务提醒重试失败: $error');
+        }
+      }
+      if (_foreground) await _refreshForegroundTimer();
+      if (_pendingSyncTaskIds.isNotEmpty) _scheduleRetry();
+    });
   }
 
   String _key(TaskReminderPlan plan) =>
@@ -189,6 +264,7 @@ class ActiveReminderManager {
 
   void dispose() {
     stopForegroundCheck();
+    _retryTimer?.cancel();
     _activeTriggerController.close();
   }
 }

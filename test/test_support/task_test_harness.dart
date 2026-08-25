@@ -115,6 +115,7 @@ class TaskTestHarness {
     TaskReminderSchedulerPort? taskReminderScheduler,
     Future<String> Function()? defaultTaskTimezone,
     Future<bool> Function()? useFloatingTaskTime,
+    Duration reminderRetryDelay = const Duration(seconds: 30),
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await getIt.reset();
@@ -151,13 +152,17 @@ class TaskTestHarness {
       ..registerSingleton<TaskReminderService>(
         TaskReminderService(scheduler: getIt<TaskReminderSchedulerPort>()),
       )
-      ..registerSingleton<TaskScheduleManager>(
-        TaskScheduleManager(taskReminderService: getIt<TaskReminderService>()),
-      )
       ..registerSingleton<ActiveReminderManager>(
         ActiveReminderManager(
           taskRepository: getIt<TaskRepository>(),
           taskReminderService: getIt<TaskReminderService>(),
+          retryDelay: reminderRetryDelay,
+        ),
+      )
+      ..registerSingleton<TaskScheduleManager>(
+        TaskScheduleManager(
+          taskReminderService: getIt<TaskReminderService>(),
+          reminderCoordinator: getIt<ActiveReminderManager>(),
         ),
       )
       ..registerSingleton<TaskCalendarProjectionService>(
@@ -173,6 +178,7 @@ class TaskTestHarness {
         TaskContentService(
           getIt<TaskRepository>(),
           reminderService: getIt<TaskReminderService>(),
+          reminderCoordinator: getIt<ActiveReminderManager>(),
         ),
       )
       ..registerSingleton<TaskCreationService>(
@@ -180,6 +186,7 @@ class TaskTestHarness {
           taskRepository: getIt<TaskRepository>(),
           reminderService: getIt<TaskReminderService>(),
           scheduleManager: getIt<TaskScheduleManager>(),
+          reminderCoordinator: getIt<ActiveReminderManager>(),
           defaultTaskTimezone:
               defaultTaskTimezone ?? (() async => 'Asia/Shanghai'),
           useFloatingTaskTime: useFloatingTaskTime ?? (() async => false),
@@ -198,12 +205,14 @@ class TaskTestHarness {
         TaskCompletionService(
           getIt<TaskRepository>(),
           reminderService: getIt<TaskReminderService>(),
+          reminderCoordinator: getIt<ActiveReminderManager>(),
         ),
       )
       ..registerSingleton<TaskTrashService>(
         TaskTrashService(
           getIt<TaskRepository>(),
           reminderService: getIt<TaskReminderService>(),
+          reminderCoordinator: getIt<ActiveReminderManager>(),
           attachmentService: getIt<AttachmentService>(),
           checklistExists: (checklistId) async =>
               await getIt<ChecklistRepository>().selectById(checklistId) !=

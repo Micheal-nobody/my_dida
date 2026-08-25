@@ -161,6 +161,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                 reminderOffsets: const [],
                 allDayReminders: task.isAllDay ? old.allDayReminders : const [],
               ),
+              expectedRevision: task.revision,
             );
             for (final warning in mutation.warnings) {
               getIt<AppMessageService>().showWarning(warning.message);

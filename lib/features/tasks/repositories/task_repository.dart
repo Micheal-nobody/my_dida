@@ -60,14 +60,9 @@ class TaskRepository extends BaseRepository<Task>
         .map((item) => item.taskId)
         .toSet();
     if (taskIds.isEmpty) return const [];
-    return (await collection
-            .where()
-            .filter()
-            .deletedAtIsNull()
-            .and()
-            .completedAtIsNull()
-            .findAll())
-        .where((task) => taskIds.contains(task.id))
+    return (await collection.getAll(taskIds.toList()))
+        .whereType<Task>()
+        .where((task) => task.deletedAt == null && task.completedAt == null)
         .toList();
   }
 

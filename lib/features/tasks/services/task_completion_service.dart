@@ -7,6 +7,7 @@ import 'package:my_dida/features/tasks/models/task_notification_configuration.da
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
+import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
@@ -14,10 +15,12 @@ class TaskCompletionService extends TaskMutationSupport {
   TaskCompletionService(
     super.taskRepository, {
     required this.reminderService,
+    this.reminderCoordinator,
     TaskTimeDomain? timeDomain,
   }) : timeDomain = timeDomain ?? TaskTimeDomain();
 
   final TaskReminderService reminderService;
+  final TaskReminderDeliveryCoordinator? reminderCoordinator;
   final TaskTimeDomain timeDomain;
 
   Future<TaskMutationResult> setCompleted(
@@ -40,7 +43,7 @@ class TaskCompletionService extends TaskMutationSupport {
     final affected = <Task>[task];
     final warnings = <TaskMutationWarning>[];
     try {
-      await reminderService.syncReminder(task);
+      await _sync(task);
     } catch (error) {
       warnings.add(
         TaskMutationWarning(
@@ -86,7 +89,12 @@ class TaskCompletionService extends TaskMutationSupport {
     for (final generatedId in undo.taskIds.where((id) => id != originalId)) {
       await taskRepository.deleteTreePermanently(generatedId);
       try {
-        await reminderService.cancelReminder(generatedId);
+        final coordinator = reminderCoordinator;
+        if (coordinator == null) {
+          await reminderService.cancelReminder(generatedId);
+        } else {
+          await coordinator.cancelTask(generatedId);
+        }
       } catch (_) {
         // 数据撤销优先，提醒会由前台恢复时的校准流程清理。
       }
@@ -169,10 +177,17 @@ class TaskCompletionService extends TaskMutationSupport {
               .toList(),
         );
     try {
-      await reminderService.syncReminder(next);
+      await _sync(next);
     } catch (_) {
       // 下一个周期任务已经提交，提醒失败由后续协调器重试。
     }
     return next;
+  }
+
+  Future<void> _sync(Task task) {
+    final coordinator = reminderCoordinator;
+    return coordinator == null
+        ? reminderService.syncReminder(task)
+        : coordinator.syncTask(task);
   }
 }

@@ -2,6 +2,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/utils/markdown_utils.dart';
 import 'package:my_dida/features/tasks/models/notification.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_notification_configuration.dart';
 import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
@@ -26,14 +27,11 @@ class TaskReminderService {
   final TaskTimeDomain _timeDomain;
 
   Future<void> syncReminder(Task task, {DateTime? now}) async {
-    if (_notificationRepository != null) {
-      final configurations = await _notificationRepository
-          .configurationsForTask(task.id);
-      for (final configuration in configurations) {
-        await _scheduler.cancelByNotificationId(configuration.notificationId!);
-      }
-    }
     await _scheduler.cancelByTaskId(task.id);
+    await _schedulePlans(task, now: now);
+  }
+
+  Future<void> _schedulePlans(Task task, {DateTime? now}) async {
     if (task.isDone ||
         task.deletedAt != null ||
         task.time.scheduleKind == TaskScheduleKind.unscheduled) {
@@ -45,13 +43,6 @@ class TaskReminderService {
   }
 
   Future<void> cancelReminder(int taskId) async {
-    if (_notificationRepository != null) {
-      final configurations = await _notificationRepository
-          .configurationsForTask(taskId);
-      for (final configuration in configurations) {
-        await _scheduler.cancelByNotificationId(configuration.notificationId!);
-      }
-    }
     await _scheduler.cancelByTaskId(taskId);
   }
 
@@ -59,29 +50,26 @@ class TaskReminderService {
       _scheduler.cancelByNotificationId(notificationId);
 
   Future<void> reconcile(Iterable<Task> activeTasks) async {
-    if (_notificationRepository != null) {
-      for (final notificationId
-          in await _notificationRepository.allTaskNotificationIds()) {
-        await _scheduler.cancelByNotificationId(notificationId);
-      }
-    }
     await _scheduler.cancelAllTaskReminders();
     for (final task in activeTasks) {
-      await syncReminder(task);
+      await _schedulePlans(task);
     }
   }
 
   Future<List<TaskReminderPlan>> plansForTask(
     Task task, {
     DateTime? now,
+    List<TaskNotificationConfiguration>? configurations,
   }) async {
     final plans = <TaskReminderPlan>[];
     final comparisonTime = (now ?? DateTime.now()).toUtc();
-    final configurations = _notificationRepository == null
-        ? task.initialNotifications
-        : await _notificationRepository.configurationsForTask(task.id);
-    for (var index = 0; index < configurations.length; index++) {
-      final configuration = configurations[index];
+    final resolvedConfigurations =
+        configurations ??
+        (_notificationRepository == null
+            ? task.initialNotifications
+            : await _notificationRepository.configurationsForTask(task.id));
+    for (var index = 0; index < resolvedConfigurations.length; index++) {
+      final configuration = resolvedConfigurations[index];
       final notificationId = configuration.notificationId ?? index + 1;
       DateTime? triggerAt;
       switch (configuration.kind) {

@@ -53,6 +53,8 @@ class TaskScheduleEditor {
     return fromPickerValue(
       value: picked,
       initialTime: source,
+      initialAllDayReminders:
+          initialSchedule?.allDayReminders ?? const <AllDayReminder>[],
       timezone: scheduleTimezone,
       useFloatingTime: settings.config.useFloatingTaskTime,
     );
@@ -103,6 +105,7 @@ class TaskScheduleEditor {
   static TaskScheduleEditResult fromPickerValue({
     required CustomDateTimePickerValue value,
     required TaskTime initialTime,
+    List<AllDayReminder> initialAllDayReminders = const [],
     required String timezone,
     required bool useFloatingTime,
   }) {
@@ -165,14 +168,18 @@ class TaskScheduleEditor {
     final reminders = isAllDay
         ? const <int>[]
         : List<int>.from(value.reminderOffsets);
-    final notificationEnabled =
-        !isAllDay && value.notificationEnabled && reminders.isNotEmpty;
+    final allDayReminders = isAllDay && initialTime.isAllDay
+        ? List<AllDayReminder>.from(initialAllDayReminders)
+        : const <AllDayReminder>[];
+    final notificationEnabled = isAllDay
+        ? allDayReminders.isNotEmpty
+        : value.notificationEnabled && reminders.isNotEmpty;
     return TaskScheduleEditResult(
       time: time,
       repeat: value.rrule,
       notificationEnabled: notificationEnabled,
       reminderOffsets: notificationEnabled ? reminders : const [],
-      allDayReminders: const [],
+      allDayReminders: allDayReminders,
     );
   }
 

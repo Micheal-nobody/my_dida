@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
@@ -7,6 +8,32 @@ import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
 
 void main() {
+  test('编辑全天任务时保留已有全天提醒', () {
+    final initialTime = TaskTime(
+      startTime: DateTime.utc(2026, 8, 1),
+      timezone: 'Asia/Shanghai',
+      isAllDay: true,
+    );
+    final result = TaskScheduleEditor.fromPickerValue(
+      value: CustomDateTimePickerValue(
+        selectedDate: DateTime(2026, 8, 2),
+        startDate: DateTime(2026, 8, 2),
+        endDate: DateTime(2026, 8, 2),
+        isAllDay: true,
+      ),
+      initialTime: initialTime,
+      initialAllDayReminders: [
+        AllDayReminder(daysBefore: 1, hour: 9, minute: 0),
+      ],
+      timezone: 'Asia/Shanghai',
+      useFloatingTime: false,
+    );
+
+    expect(result.notificationEnabled, isTrue);
+    expect(result.allDayReminders, hasLength(1));
+    expect(result.allDayReminders.single.daysBefore, 1);
+  });
+
   test('已有排期保留任务时区，无排期使用当前默认时区', () {
     final scheduled = TaskTime(
       startTime: DateTime.utc(2026, 7, 30, 1),

@@ -166,6 +166,7 @@ class _VirtualizedCalendarTimeAreaState
               reminderOffsets: task.isAllDay ? const [] : old.reminderOffsets,
               allDayReminders: const [],
             ),
+            expectedRevision: task.revision,
           );
           for (final warning in mutation.warnings) {
             getIt<AppMessageService>().showWarning(warning.message);
