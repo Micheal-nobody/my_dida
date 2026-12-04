@@ -2,27 +2,12 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
-import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_manager.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
-
-class TaskCreationIntent {
-  TaskCreationIntent.withDefaults(Task draft)
-    : applyDefaultTimezone = true,
-      draft = draft.copyWith(copyId: false);
-
-  TaskCreationIntent.preservingSchedule(Task draft)
-    : applyDefaultTimezone = false,
-      draft = draft.copyWith(copyId: false);
-
-  final Task draft;
-  final bool applyDefaultTimezone;
-}
 
 class TaskCreationService {
   TaskCreationService({
@@ -30,37 +15,25 @@ class TaskCreationService {
     required this.reminderService,
     required this.scheduleManager,
     this.reminderCoordinator,
-    required this.defaultTaskTimezone,
-    required this.useFloatingTaskTime,
-    TaskTimeDomain? timeDomain,
-  }) : timeDomain = timeDomain ?? TaskTimeDomain();
+  });
 
   final TaskRepository taskRepository;
   final TaskReminderService reminderService;
   final TaskScheduleManager scheduleManager;
   final TaskReminderDeliveryCoordinator? reminderCoordinator;
-  final Future<String> Function() defaultTaskTimezone;
-  final Future<bool> Function() useFloatingTaskTime;
-  final TaskTimeDomain timeDomain;
 
   Future<TaskMutationResult> create(
-    TaskCreationIntent intent, {
+    Task draft, {
     TaskSchedule? schedule,
   }) async {
-    final task = intent.draft.copyWith(copyId: false);
+    final task = draft.copyWith(copyId: false);
     TaskValidator.validateTaskName(task.name);
     TaskValidator.validateTaskDescription(task.description);
     TaskValidator.validateChecklistId(task.checklistId);
     TaskValidator.validateRRule(task.rrule);
 
     final requested = schedule ?? TaskSchedule.fromTask(task);
-    final initialTime = intent.applyDefaultTimezone
-        ? _applyDefaultTimezone(
-            requested.time,
-            await defaultTaskTimezone(),
-            await useFloatingTaskTime(),
-          )
-        : requested.time.copyWith();
+    final initialTime = requested.time.copyWith();
     final normalized = scheduleManager.normalize(
       requested.copyWith(time: initialTime),
     );
@@ -103,7 +76,7 @@ class TaskCreationService {
         copyId: false,
       );
       final result = await create(
-        TaskCreationIntent.preservingSchedule(draft),
+        draft,
         schedule: await scheduleManager.scheduleOf(source),
       );
       final createdId = result.primaryTaskId!;
@@ -121,36 +94,6 @@ class TaskCreationService {
     return TaskMutationResult(
       primaryTaskId: createdRootId,
       revisions: revisions,
-    );
-  }
-
-  TaskTime _applyDefaultTimezone(
-    TaskTime source,
-    String timezone,
-    bool floating,
-  ) {
-    if (source.isAllDay || floating) {
-      return source.copyWith(timezone: timezone, isFloating: floating);
-    }
-    DateTime? resolve(DateTime? value) {
-      if (value == null) return null;
-      final wall = DateTime.utc(
-        value.year,
-        value.month,
-        value.day,
-        value.hour,
-        value.minute,
-        value.second,
-        value.millisecond,
-        value.microsecond,
-      );
-      return timeDomain.localToUtc(wall, timezone);
-    }
-
-    return TaskTime(
-      startTime: resolve(source.startTime),
-      endTime: resolve(source.endTime),
-      timezone: timezone,
     );
   }
 }

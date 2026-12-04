@@ -66,9 +66,7 @@ class TaskTestHarness {
   TaskCapabilityTestDriver get taskCommands => TaskCapabilityTestDriver(this);
 
   Future<Task> createTask(Task draft) async {
-    final result = await creationService.create(
-      TaskCreationIntent.withDefaults(draft),
-    );
+    final result = await creationService.create(draft);
     return (await taskRepository.selectById(result.primaryTaskId!))!;
   }
 
@@ -113,8 +111,6 @@ class TaskTestHarness {
 
   static Future<TaskTestHarness> create({
     TaskReminderSchedulerPort? taskReminderScheduler,
-    Future<String> Function()? defaultTaskTimezone,
-    Future<bool> Function()? useFloatingTaskTime,
     Duration reminderRetryDelay = const Duration(seconds: 30),
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -187,9 +183,6 @@ class TaskTestHarness {
           reminderService: getIt<TaskReminderService>(),
           scheduleManager: getIt<TaskScheduleManager>(),
           reminderCoordinator: getIt<ActiveReminderManager>(),
-          defaultTaskTimezone:
-              defaultTaskTimezone ?? (() async => 'Asia/Shanghai'),
-          useFloatingTaskTime: useFloatingTaskTime ?? (() async => false),
         ),
       )
       ..registerSingleton<TaskScheduleService>(
@@ -247,7 +240,7 @@ class TaskCapabilityTestDriver {
 
   Future<Task> addTask(Task task, {TaskSchedule? schedule}) async {
     final result = await harness.creationService.create(
-      TaskCreationIntent.withDefaults(task),
+      task,
       schedule: schedule,
     );
     return (await harness.taskRepository.selectById(result.primaryTaskId!))!;

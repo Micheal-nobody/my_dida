@@ -84,19 +84,19 @@ void main() {
       await harness.taskRepository.addTask(
         Task(
           name: '今天',
-          initialTime: TaskTime.fromWallClock(startTime: today),
+          initialTime: TaskTime(startTime: today),
         ),
       );
       await harness.taskRepository.addTask(
         Task(
           name: '明天',
-          initialTime: TaskTime.fromWallClock(startTime: tomorrow),
+          initialTime: TaskTime(startTime: tomorrow),
         ),
       );
       await harness.taskRepository.addTask(
         Task(
           name: '稍后',
-          initialTime: TaskTime.fromWallClock(startTime: later),
+          initialTime: TaskTime(startTime: later),
         ),
       );
       final completed = Task(name: '已完成');
@@ -156,7 +156,7 @@ void main() {
       await harness.taskRepository.addTask(
         Task(
           name: '今天晚间',
-          initialTime: TaskTime.fromWallClock(startTime: lateToday),
+          initialTime: TaskTime(startTime: lateToday),
         ),
       );
 
@@ -361,7 +361,7 @@ void main() {
       final task = Task(
         name: '日期移动',
         checklistId: 41,
-        initialTime: TaskTime.fromWallClock(startTime: DateTime(2026, 1, 1)),
+        initialTime: TaskTime(startTime: DateTime(2026, 1, 1)),
       );
       await harness.taskRepository.addTask(task);
       provider.setGroupBy(ChecklistGroupMode.date);

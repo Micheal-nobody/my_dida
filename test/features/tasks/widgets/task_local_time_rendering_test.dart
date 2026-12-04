@@ -52,13 +52,10 @@ void main() {
 
   tearDown(getIt.reset);
 
-  testWidgets('提醒弹窗按任务时区展示固定时间', (tester) async {
+  testWidgets('提醒弹窗直接展示任务本地日期与时间，不发生偏移', (tester) async {
     final task = Task(
-      name: '跨日固定任务',
-      initialTime: TaskTime(
-        startTime: DateTime.utc(2026, 8, 1, 16, 30),
-        timezone: 'Asia/Shanghai',
-      ),
+      name: '深夜任务',
+      initialTime: TaskTime(startTime: DateTime(2026, 8, 1, 23, 30)),
     );
 
     await tester.pumpWidget(
@@ -67,48 +64,29 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('8月2日,00:30'), findsOneWidget);
-    expect(find.textContaining('8月1日,16:30'), findsNothing);
+    expect(find.textContaining('8月1日,23:30'), findsOneWidget);
+    expect(find.textContaining('8月2日'), findsNothing);
   });
 
-  testWidgets('提醒弹窗保留浮动时间和全天日期', (tester) async {
-    final floating = Task(
-      name: '浮动任务',
-      initialTime: TaskTime.fromWallClock(
-        startTime: DateTime(2026, 8, 2, 9, 15),
-        timezone: 'America/New_York',
-      ).copyWith(isFloating: true),
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: TaskRemindDialog(task: floating)),
-      ),
-    );
-    expect(find.textContaining('8月2日,09:15'), findsOneWidget);
-
+  testWidgets('提醒弹窗保留全天任务的本地日期', (tester) async {
     final allDay = Task(
       name: '全天任务',
-      initialTime: TaskTime.fromWallClock(
-        startTime: DateTime(2026, 8, 3),
-        timezone: 'Pacific/Honolulu',
-        isAllDay: true,
-      ),
+      initialTime: TaskTime(startTime: DateTime(2026, 8, 3), isAllDay: true),
     );
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: TaskRemindDialog(task: allDay)),
       ),
     );
+
     expect(find.textContaining('8月3日'), findsOneWidget);
   });
 
-  testWidgets('关联主任务弹窗按任务时区展示固定时间', (tester) async {
+  testWidgets('关联主任务弹窗直接格式化任务本地时间', (tester) async {
     final candidate = Task(
       name: '候选任务',
-      initialTime: TaskTime(
-        startTime: DateTime.utc(2026, 8, 1, 16, 30),
-        timezone: 'Asia/Shanghai',
-      ),
+      initialTime: TaskTime(startTime: DateTime(2026, 8, 1, 23, 30)),
     )..id = 2;
     final provider = _FakeTaskProvider(candidate);
 
@@ -126,17 +104,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('08-02 00:30'), findsOneWidget);
-    expect(find.text('08-01 16:30'), findsNothing);
+    expect(find.text('08-01 23:30'), findsOneWidget);
+    expect(find.text('08-02 00:30'), findsNothing);
   });
 
-  testWidgets('搜索结果按任务时区展示固定日期', (tester) async {
+  testWidgets('搜索结果直接展示任务本地日期', (tester) async {
     final task = Task(
-      name: '跨日搜索任务',
-      initialTime: TaskTime(
-        startTime: DateTime.utc(2036, 8, 1, 16, 30),
-        timezone: 'Asia/Shanghai',
-      ),
+      name: '深夜搜索任务',
+      initialTime: TaskTime(startTime: DateTime(2036, 8, 1, 23, 30)),
     );
 
     await tester.pumpWidget(
@@ -152,11 +127,11 @@ void main() {
         child: const MaterialApp(home: SearchPage()),
       ),
     );
-    await tester.enterText(find.byType(TextField), '跨日');
+    await tester.enterText(find.byType(TextField), '深夜');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
-    expect(find.text('8月2日'), findsOneWidget);
-    expect(find.text('8月1日'), findsNothing);
+    expect(find.text('8月1日'), findsOneWidget);
+    expect(find.text('8月2日'), findsNothing);
   });
 }

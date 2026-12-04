@@ -1,43 +1,21 @@
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/features/tasks/models/task_timezone.dart';
 
 part 'task_time.g.dart';
 
-enum TaskTimeMode { fixed, floating, allDay }
-
 enum TaskScheduleKind { unscheduled, point, range }
 
+/// 任务时间统一按设备本地钟表时间存储，不做任何时区换算。
 @embedded
 class TaskTime {
-  TaskTime({
-    DateTime? startTime,
-    DateTime? endTime,
-    this.timezone = 'UTC',
-    this.isAllDay = false,
-    this.isFloating = false,
-  }) {
+  TaskTime({DateTime? startTime, DateTime? endTime, this.isAllDay = false}) {
     this.startTime = startTime;
     this.endTime = endTime;
     validate();
   }
 
-  factory TaskTime.fromWallClock({
-    DateTime? startTime,
-    DateTime? endTime,
-    String timezone = 'UTC',
-    bool isAllDay = false,
-  }) => TaskTime(
-    startTime: _wallValue(startTime),
-    endTime: _wallValue(endTime),
-    timezone: timezone,
-    isAllDay: isAllDay,
-  );
-
   int? startValue;
   int? endValue;
-  String timezone;
   bool isAllDay;
-  bool isFloating;
 
   @ignore
   DateTime? get startTime => startValue == null
@@ -55,41 +33,24 @@ class TaskTime {
 
   int? _encode(DateTime? value) {
     if (value == null) return null;
-    if (!isAllDay && !isFloating) return value.toUtc().microsecondsSinceEpoch;
-    return DateTime.utc(
-      value.year,
-      value.month,
-      value.day,
-      value.hour,
-      value.minute,
-      value.second,
-      value.millisecond,
-      value.microsecond,
-    ).microsecondsSinceEpoch;
+    final wall = isAllDay
+        ? DateTime.utc(value.year, value.month, value.day)
+        : DateTime.utc(
+            value.year,
+            value.month,
+            value.day,
+            value.hour,
+            value.minute,
+            value.second,
+            value.millisecond,
+            value.microsecond,
+          );
+    return wall.microsecondsSinceEpoch;
   }
 
-  static DateTime? _wallValue(DateTime? value) => value == null
-      ? null
-      : DateTime.utc(
-          value.year,
-          value.month,
-          value.day,
-          value.hour,
-          value.minute,
-          value.second,
-          value.millisecond,
-          value.microsecond,
-        );
-
   void validate() {
-    if (isAllDay && isFloating) {
-      throw ArgumentError('TaskTime 的全天与浮动模式不能同时启用');
-    }
     if (startTime == null && endTime != null) {
       throw ArgumentError('TaskTime 不允许只有结束时间而没有开始时间');
-    }
-    if (!TaskTimezone.isValid(timezone)) {
-      throw ArgumentError.value(timezone, 'timezone', '必须是 IANA 时区名称');
     }
     if (startTime != null && endTime != null) {
       if (isAllDay) {
@@ -113,13 +74,6 @@ class TaskTime {
   }
 
   @ignore
-  TaskTimeMode get mode => isAllDay
-      ? TaskTimeMode.allDay
-      : isFloating
-      ? TaskTimeMode.floating
-      : TaskTimeMode.fixed;
-
-  @ignore
   TaskScheduleKind get scheduleKind => startTime == null
       ? TaskScheduleKind.unscheduled
       : endTime == null
@@ -131,14 +85,10 @@ class TaskTime {
     DateTime? endTime,
     bool clearStartTime = false,
     bool clearEndTime = false,
-    String? timezone,
     bool? isAllDay,
-    bool? isFloating,
   }) => TaskTime(
     startTime: clearStartTime ? null : startTime ?? this.startTime,
     endTime: clearEndTime ? null : endTime ?? this.endTime,
-    timezone: timezone ?? this.timezone,
     isAllDay: isAllDay ?? this.isAllDay,
-    isFloating: isFloating ?? this.isFloating,
   );
 }

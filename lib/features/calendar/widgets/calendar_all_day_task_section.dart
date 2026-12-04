@@ -143,14 +143,9 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                     endTime: newTime.add(
                       task.time.endTime!.difference(task.time.startTime!),
                     ),
-                    timezone: task.time.timezone,
                     isAllDay: true,
                   )
-                : TaskTime(
-                    startTime: newTime,
-                    timezone: task.time.timezone,
-                    isAllDay: true,
-                  );
+                : TaskTime(startTime: newTime, isAllDay: true);
             final mutation = await scheduleService.reschedule(
               task.id,
               old.copyWith(

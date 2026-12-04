@@ -13,8 +13,6 @@ enum AppTheme { system, light, dark }
 
 enum AppLanguage { zh, en }
 
-enum DefaultTaskTimezoneMode { followDevice, fixed }
-
 @Collection()
 class SidebarConfig extends BaseEntity {
   SidebarConfig({
@@ -39,10 +37,6 @@ class SidebarConfig extends BaseEntity {
 
     // 默认清单ID
     this.defaultChecklistId = 1,
-    this.defaultTaskTimezoneMode = DefaultTaskTimezoneMode.followDevice,
-    this.fixedTaskTimezone = 'UTC',
-    this.initialDeviceTimezone = 'UTC',
-    this.useFloatingTaskTime = false,
 
     this.showFourQuadrants = true,
     this.quadrantHideCompleted = true,
@@ -76,12 +70,6 @@ class SidebarConfig extends BaseEntity {
   SmartListShowOption trashShowOption;
 
   int defaultChecklistId;
-
-  @Enumerated(EnumType.name)
-  DefaultTaskTimezoneMode defaultTaskTimezoneMode;
-  String fixedTaskTimezone;
-  String initialDeviceTimezone;
-  bool useFloatingTaskTime;
 
   bool showFourQuadrants;
   bool quadrantHideCompleted;

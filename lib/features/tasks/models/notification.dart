@@ -13,7 +13,6 @@ class Notification extends BaseEntity {
     this.daysBefore,
     this.hour,
     this.minute,
-    this.preferredUtcOffsetMinutes,
     this.triggerAt,
   });
 
@@ -26,7 +25,6 @@ class Notification extends BaseEntity {
   int? daysBefore;
   int? hour;
   int? minute;
-  int? preferredUtcOffsetMinutes;
   DateTime? triggerAt;
 
   void validate() {
@@ -62,7 +60,6 @@ class Notification extends BaseEntity {
     'daysBefore': daysBefore,
     'hour': hour,
     'minute': minute,
-    'preferredUtcOffsetMinutes': preferredUtcOffsetMinutes,
   };
 
   factory Notification.fromConfigurationJson(Map<String, dynamic> json) =>
@@ -74,6 +71,5 @@ class Notification extends BaseEntity {
         daysBefore: json['daysBefore'] as int?,
         hour: json['hour'] as int?,
         minute: json['minute'] as int?,
-        preferredUtcOffsetMinutes: json['preferredUtcOffsetMinutes'] as int?,
       );
 }

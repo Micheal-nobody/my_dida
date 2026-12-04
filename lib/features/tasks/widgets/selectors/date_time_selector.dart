@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
-import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_schedule_editor.dart';
-import 'package:provider/provider.dart';
 
 class DateTimeSelector extends StatelessWidget {
   const DateTimeSelector({
@@ -26,25 +23,16 @@ class DateTimeSelector extends StatelessWidget {
   @visibleForTesting
   static String formatInitialTime(TaskTime? time) {
     if (time == null) return '日期与提醒';
-    final domain = TaskTimeDomain();
-    final start = time.mode == TaskTimeMode.fixed && time.startTime != null
-        ? domain.utcToWall(time.startTime!, time.timezone)
-        : time.startTime;
-    final end = time.mode == TaskTimeMode.fixed && time.endTime != null
-        ? domain.utcToWall(time.endTime!, time.timezone)
-        : time.endTime;
-    return TimeFormatter.formatTaskDateTimeRange(start, end);
+    return TimeFormatter.formatTaskDateTimeRange(time.startTime, time.endTime);
   }
 
   Future<void> showDateTimePicker(BuildContext context) async {
-    final defaultTimezone = await context
-        .read<SidebarConfigProvider>()
-        .resolveDefaultTaskTimezone();
+    final schedule = await loadSchedule?.call();
     if (!context.mounted) return;
     final result = await TaskScheduleEditor.show(
       context,
-      initialTime: initialTime ?? TaskTime(timezone: defaultTimezone),
-      initialSchedule: await loadSchedule?.call(),
+      initialTime: initialTime ?? TaskTime(),
+      initialSchedule: schedule,
     );
 
     if (result != null) {

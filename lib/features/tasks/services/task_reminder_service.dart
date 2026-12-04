@@ -7,24 +7,20 @@ import 'package:my_dida/features/tasks/models/task_reminder_plan.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_scheduler_port.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 class TaskReminderService {
   TaskReminderService({
     TaskReminderSchedulerPort? scheduler,
     NotificationRepository? notificationRepository,
-    TaskTimeDomain? timeDomain,
   }) : _scheduler = scheduler ?? getIt<TaskReminderSchedulerPort>(),
        _notificationRepository =
            notificationRepository ??
            (getIt.isRegistered<NotificationRepository>()
                ? getIt<NotificationRepository>()
-               : null),
-       _timeDomain = timeDomain ?? TaskTimeDomain();
+               : null);
 
   final TaskReminderSchedulerPort _scheduler;
   final NotificationRepository? _notificationRepository;
-  final TaskTimeDomain _timeDomain;
 
   Future<void> syncReminder(Task task, {DateTime? now}) async {
     await _scheduler.cancelByTaskId(task.id);
@@ -74,30 +70,33 @@ class TaskReminderService {
       DateTime? triggerAt;
       switch (configuration.kind) {
         case NotificationKind.timedTask:
-          final base = _timeDomain.reminderBaseUtc(task.time);
+          final base = task.time.startTime;
           if (base != null) {
-            triggerAt = base.subtract(
+            final localBase = DateTime(
+              base.year,
+              base.month,
+              base.day,
+              base.hour,
+              base.minute,
+              base.second,
+              base.millisecond,
+              base.microsecond,
+            );
+            triggerAt = localBase.subtract(
               Duration(minutes: configuration.offsetMinutes!),
             );
           }
         case NotificationKind.allDayTask:
           final base = task.time.startTime;
           if (base != null) {
-            final localTrigger = DateTime.utc(
+            final localTrigger = DateTime(
               base.year,
               base.month,
               base.day,
               configuration.hour!,
               configuration.minute!,
             ).subtract(Duration(days: configuration.daysBefore!));
-            triggerAt = _timeDomain.localToUtc(
-              localTrigger,
-              task.time.timezone,
-              preferredUtcOffsetMinutes:
-                  configuration.preferredUtcOffsetMinutes,
-              chooseFirstWhenAmbiguous: true,
-              shiftForwardThroughGap: true,
-            );
+            triggerAt = localTrigger.toUtc();
           }
         case NotificationKind.snoozedTask:
           triggerAt = configuration.triggerAt!.toUtc();

@@ -121,7 +121,7 @@ class TaskGroupingService {
     if (dateTarget.dayOffset == null) {
       return scheduleService.reschedule(
         taskId,
-        TaskSchedule.unscheduled(timezone: task.time.timezone),
+        TaskSchedule.unscheduled(),
         expectedRevision: task.revision,
       );
     }
@@ -133,11 +133,7 @@ class TaskGroupingService {
     ).add(Duration(days: dateTarget.dayOffset!));
     final anchor = task.scheduleAnchor;
     final time = anchor == null
-        ? TaskTime(
-            startTime: targetDay,
-            timezone: task.time.timezone,
-            isAllDay: true,
-          )
+        ? TaskTime(startTime: targetDay, isAllDay: true)
         : task.time.copyWith(
             startTime: task.startTime?.add(
               targetDay.difference(

@@ -125,9 +125,7 @@ void main() {
       final date = DateTime(2026, 4, 13);
       final completed = Task(
         name: '已完成',
-        initialTime: TaskTime.fromWallClock(
-          startTime: DateTime(2026, 4, 13, 9),
-        ),
+        initialTime: TaskTime(startTime: DateTime(2026, 4, 13, 9)),
         isDone: true,
       );
       final provider = CalendarPageProvider();

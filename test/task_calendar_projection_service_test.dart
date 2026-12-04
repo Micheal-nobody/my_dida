@@ -20,7 +20,7 @@ void main() {
       final recurringTasks = List.generate(6, (index) {
         final task = Task(
           name: 'Recurring $index',
-          initialTime: TaskTime.fromWallClock(
+          initialTime: TaskTime(
             startTime: baseDate.add(Duration(minutes: index)),
           ),
           rrule: RepeatPattern.parse('FREQ=DAILY'),
@@ -43,9 +43,7 @@ void main() {
       final date = DateTime(2026, 4, 13);
       final timedTask = Task(
         name: '定时任务',
-        initialTime: TaskTime.fromWallClock(
-          startTime: DateTime(2026, 4, 13, 9),
-        ),
+        initialTime: TaskTime(startTime: DateTime(2026, 4, 13, 9)),
       )..id = 1;
       final allDayTask = Task(
         name: '全天任务',
@@ -66,9 +64,7 @@ void main() {
       final date = DateTime(2026, 4, 13);
       final completed = Task(
         name: '已完成',
-        initialTime: TaskTime.fromWallClock(
-          startTime: DateTime(2026, 4, 13, 9),
-        ),
+        initialTime: TaskTime(startTime: DateTime(2026, 4, 13, 9)),
         isDone: true,
       )..id = 1;
 

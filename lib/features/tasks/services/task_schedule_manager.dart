@@ -8,7 +8,6 @@ import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 import 'package:my_dida/features/tasks/validators/task_validator.dart';
 
 /// 任务排期的外部 seam：完整校验、保存并同步提醒。
@@ -17,18 +16,15 @@ class TaskScheduleManager {
     NotificationRepository? notificationRepository,
     TaskReminderService? taskReminderService,
     TaskReminderDeliveryCoordinator? reminderCoordinator,
-    TaskTimeDomain? timeDomain,
   }) : _notificationRepository =
            notificationRepository ?? getIt<NotificationRepository>(),
        _taskReminderService =
            taskReminderService ?? getIt<TaskReminderService>(),
-       _reminderCoordinator = reminderCoordinator,
-       _timeDomain = timeDomain ?? TaskTimeDomain();
+       _reminderCoordinator = reminderCoordinator;
 
   final NotificationRepository _notificationRepository;
   final TaskReminderService _taskReminderService;
   final TaskReminderDeliveryCoordinator? _reminderCoordinator;
-  final TaskTimeDomain _timeDomain;
 
   Future<TaskSchedule> scheduleOf(Task task) async => TaskSchedule.fromTask(
     task,
@@ -37,24 +33,20 @@ class TaskScheduleManager {
 
   TaskSchedule normalize(TaskSchedule draft) {
     final time = draft.time.copyWith()..validate();
-    if (!_timeDomain.isValidTimezone(time.timezone)) {
-      throw ValidationException('无效的 IANA 时区：${time.timezone}');
-    }
     TaskValidator.validateRRule(draft.repeat);
     if (time.scheduleKind == TaskScheduleKind.unscheduled) {
       if (!draft.repeat.isNone || draft.notifications.isNotEmpty) {
         throw const ValidationException('无排期任务不能设置重复规则或提醒计划');
       }
-      return TaskSchedule.unscheduled(timezone: time.timezone);
+      return TaskSchedule.unscheduled();
     }
     for (final notification in draft.notifications) {
-      if (time.mode == TaskTimeMode.allDay &&
+      if (time.isAllDay &&
           notification.kind != NotificationKind.allDayTask &&
           notification.kind != NotificationKind.snoozedTask) {
         throw const ValidationException('全天任务只能设置全天提醒');
       }
-      if (time.mode != TaskTimeMode.allDay &&
-          notification.kind == NotificationKind.allDayTask) {
+      if (!time.isAllDay && notification.kind == NotificationKind.allDayTask) {
         throw const ValidationException('定时任务不能设置全天提醒');
       }
       notification.toNotification().validate();

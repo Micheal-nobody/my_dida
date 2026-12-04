@@ -9,19 +9,16 @@ import 'package:my_dida/features/tasks/repositories/notification_repository.dart
 import 'package:my_dida/features/tasks/services/task_mutation_support.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_delivery_coordinator.dart';
 import 'package:my_dida/features/tasks/services/task_reminder_service.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 class TaskCompletionService extends TaskMutationSupport {
   TaskCompletionService(
     super.taskRepository, {
     required this.reminderService,
     this.reminderCoordinator,
-    TaskTimeDomain? timeDomain,
-  }) : timeDomain = timeDomain ?? TaskTimeDomain();
+  });
 
   final TaskReminderService reminderService;
   final TaskReminderDeliveryCoordinator? reminderCoordinator;
-  final TaskTimeDomain timeDomain;
 
   Future<TaskMutationResult> setCompleted(
     int taskId,
@@ -107,33 +104,21 @@ class TaskCompletionService extends TaskMutationSupport {
   }
 
   Future<Task?> _createNextOccurrence(Task task) async {
-    final anchor = task.scheduleAnchor;
-    if (anchor == null) return null;
-    final wallAnchor = task.time.mode == TaskTimeMode.fixed
-        ? timeDomain.utcToWall(anchor, task.time.timezone)
-        : anchor;
+    final wallAnchor = task.scheduleAnchor;
+    if (wallAnchor == null) return null;
     final nextValue = task.rrule.nextOccurrenceAfter(wallAnchor, wallAnchor);
 
     if (nextValue == null) return null;
-    final nextAnchor = task.time.mode == TaskTimeMode.fixed
-        ? timeDomain.resolveAutomaticOccurrence(nextValue, task.time.timezone)
-        : nextValue;
+    final nextAnchor = nextValue;
     final duration = task.startTime != null && task.endTime != null
         ? task.endTime!.difference(task.startTime!)
         : Duration.zero;
     final nextTime = task.time.scheduleKind == TaskScheduleKind.point
-        ? TaskTime(
-            startTime: nextAnchor,
-            timezone: task.time.timezone,
-            isAllDay: task.isAllDay,
-            isFloating: task.time.isFloating,
-          )
+        ? TaskTime(startTime: nextAnchor, isAllDay: task.isAllDay)
         : TaskTime(
             startTime: nextAnchor,
             endTime: nextAnchor.add(duration),
-            timezone: task.time.timezone,
             isAllDay: task.isAllDay,
-            isFloating: task.time.isFloating,
           );
     final next = Task(
       name: task.name,
@@ -169,7 +154,6 @@ class TaskCompletionService extends TaskMutationSupport {
                       daysBefore: item.daysBefore!,
                       hour: item.hour!,
                       minute: item.minute!,
-                      preferredUtcOffsetMinutes: item.preferredUtcOffsetMinutes,
                     ),
                   _ => throw StateError('临时通知不能复制到下一周期'),
                 },

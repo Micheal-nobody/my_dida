@@ -59,7 +59,7 @@ void main() {
         Task(
           name: '今天',
           checklistId: 42,
-          initialTime: TaskTime.fromWallClock(startTime: now),
+          initialTime: TaskTime(startTime: now),
         ),
       );
       final completed = Task(name: '已完成', checklistId: 42, isDone: true);
@@ -113,9 +113,7 @@ void main() {
       await harness.taskRepository.addTask(
         Task(
           name: '日历任务',
-          initialTime: TaskTime.fromWallClock(
-            startTime: DateTime(2026, 4, 12, 9),
-          ),
+          initialTime: TaskTime(startTime: DateTime(2026, 4, 12, 9)),
         ),
       );
 

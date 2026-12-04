@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/all_day_reminder.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
-import 'package:provider/provider.dart';
 
 class TaskScheduleEditResult {
   const TaskScheduleEditResult({
@@ -31,13 +29,7 @@ class TaskScheduleEditor {
     TaskSchedule? initialSchedule,
     TaskTime? initialTime,
   }) async {
-    final settings = context.read<SidebarConfigProvider>();
-    final timezone = await settings.resolveDefaultTaskTimezone();
-    if (!context.mounted) return null;
-
-    final source =
-        initialTime ?? initialSchedule?.time ?? TaskTime(timezone: timezone);
-    final scheduleTimezone = timezoneForEdit(source, timezone);
+    final source = initialTime ?? initialSchedule?.time ?? TaskTime();
     final initialValue = toPickerValue(
       time: source,
       repeat: initialSchedule?.repeat ?? const RepeatPattern.none(),
@@ -55,16 +47,8 @@ class TaskScheduleEditor {
       initialTime: source,
       initialAllDayReminders:
           initialSchedule?.allDayReminders ?? const <AllDayReminder>[],
-      timezone: scheduleTimezone,
-      useFloatingTime: settings.config.useFloatingTaskTime,
     );
   }
-
-  @visibleForTesting
-  static String timezoneForEdit(TaskTime source, String defaultTimezone) =>
-      source.scheduleKind == TaskScheduleKind.unscheduled
-      ? defaultTimezone
-      : source.timezone;
 
   @visibleForTesting
   static CustomDateTimePickerValue toPickerValue({
@@ -73,18 +57,10 @@ class TaskScheduleEditor {
     required bool notificationEnabled,
     required List<int> reminderOffsets,
   }) {
-    final domain = TaskTimeDomain();
-    DateTime? wall(DateTime? value) {
-      if (value == null) return null;
-      return time.mode == TaskTimeMode.fixed
-          ? domain.utcToWall(value, time.timezone)
-          : value;
-    }
-
-    final start = wall(time.startTime);
-    final end = wall(time.endTime);
+    final start = time.startTime;
+    final end = time.endTime;
     final isRange = time.scheduleKind == TaskScheduleKind.range;
-    final isAllDay = time.mode == TaskTimeMode.allDay;
+    final isAllDay = time.isAllDay;
     final selected = start;
 
     return CustomDateTimePickerValue(
@@ -106,8 +82,6 @@ class TaskScheduleEditor {
     required CustomDateTimePickerValue value,
     required TaskTime initialTime,
     List<AllDayReminder> initialAllDayReminders = const [],
-    required String timezone,
-    required bool useFloatingTime,
   }) {
     final cleared =
         value.selectedDate == null &&
@@ -115,7 +89,7 @@ class TaskScheduleEditor {
         value.endDate == null;
     if (cleared) {
       return TaskScheduleEditResult(
-        time: TaskTime(timezone: timezone),
+        time: TaskTime(),
         repeat: const RepeatPattern.none(),
         notificationEnabled: false,
       );
@@ -134,36 +108,16 @@ class TaskScheduleEditor {
         : null;
 
     if (startWall == null || (isRange && endWall == null)) {
-      throw const TaskTimeDomainException('请选择完整的任务日期与时间');
+      throw const TaskScheduleDomainException('请选择完整的任务日期与时间');
     }
 
     final time = isAllDay
         ? TaskTime(
             startTime: startWall,
             endTime: isRange ? endWall : null,
-            timezone: timezone,
             isAllDay: true,
           )
-        : TaskTime(
-            startTime: _resolveWall(
-              startWall,
-              timezone,
-              useFloatingTime,
-              initialTime.startTime,
-              initialTime,
-            ),
-            endTime: isRange
-                ? _resolveWall(
-                    endWall!,
-                    timezone,
-                    useFloatingTime,
-                    initialTime.endTime,
-                    initialTime,
-                  )
-                : null,
-            timezone: timezone,
-            isFloating: useFloatingTime,
-          );
+        : TaskTime(startTime: startWall, endTime: isRange ? endWall : null);
 
     final reminders = isAllDay
         ? const <int>[]
@@ -183,27 +137,6 @@ class TaskScheduleEditor {
     );
   }
 
-  static DateTime _resolveWall(
-    DateTime wall,
-    String timezone,
-    bool floating,
-    DateTime? initialInstant,
-    TaskTime initialTime,
-  ) {
-    if (floating) return wall;
-    final domain = TaskTimeDomain();
-    if (initialInstant != null && initialTime.mode == TaskTimeMode.fixed) {
-      final initialWall = domain.utcToWall(
-        initialInstant,
-        initialTime.timezone,
-      );
-      if (_sameWall(initialWall, wall) && initialTime.timezone == timezone) {
-        return initialInstant.toUtc();
-      }
-    }
-    return domain.resolveAutomaticOccurrence(wall, timezone);
-  }
-
   static DateTime? _wall(DateTime? date, TimeOfDay? time) {
     if (date == null) return null;
     return DateTime.utc(
@@ -220,11 +153,4 @@ class TaskScheduleEditor {
 
   static TimeOfDay? _timeOfDay(DateTime? value) =>
       value == null ? null : TimeOfDay.fromDateTime(value);
-
-  static bool _sameWall(DateTime left, DateTime right) =>
-      left.year == right.year &&
-      left.month == right.month &&
-      left.day == right.day &&
-      left.hour == right.hour &&
-      left.minute == right.minute;
 }

@@ -8,7 +8,6 @@ class TaskNotificationConfiguration {
        daysBefore = null,
        hour = null,
        minute = null,
-       preferredUtcOffsetMinutes = null,
        triggerAt = null;
 
   const TaskNotificationConfiguration.allDay({
@@ -16,7 +15,6 @@ class TaskNotificationConfiguration {
     required int this.daysBefore,
     required int this.hour,
     required int this.minute,
-    this.preferredUtcOffsetMinutes,
   }) : kind = NotificationKind.allDayTask,
        offsetMinutes = null,
        triggerAt = null;
@@ -28,8 +26,7 @@ class TaskNotificationConfiguration {
        offsetMinutes = null,
        daysBefore = null,
        hour = null,
-       minute = null,
-       preferredUtcOffsetMinutes = null;
+       minute = null;
 
   factory TaskNotificationConfiguration.fromNotification(
     Notification notification,
@@ -43,7 +40,6 @@ class TaskNotificationConfiguration {
       daysBefore: notification.daysBefore!,
       hour: notification.hour!,
       minute: notification.minute!,
-      preferredUtcOffsetMinutes: notification.preferredUtcOffsetMinutes,
     ),
     NotificationKind.snoozedTask => TaskNotificationConfiguration.snoozed(
       notificationId: notification.id,
@@ -58,7 +54,6 @@ class TaskNotificationConfiguration {
   final int? daysBefore;
   final int? hour;
   final int? minute;
-  final int? preferredUtcOffsetMinutes;
   final DateTime? triggerAt;
 
   bool sameSemantics(TaskNotificationConfiguration other) =>
@@ -67,7 +62,6 @@ class TaskNotificationConfiguration {
       daysBefore == other.daysBefore &&
       hour == other.hour &&
       minute == other.minute &&
-      preferredUtcOffsetMinutes == other.preferredUtcOffsetMinutes &&
       triggerAt == other.triggerAt;
 
   Notification toNotification() => Notification(
@@ -76,7 +70,6 @@ class TaskNotificationConfiguration {
     daysBefore: daysBefore,
     hour: hour,
     minute: minute,
-    preferredUtcOffsetMinutes: preferredUtcOffsetMinutes,
     triggerAt: triggerAt,
   );
 }

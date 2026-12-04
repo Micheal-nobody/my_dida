@@ -48,9 +48,7 @@ void main() {
     await harness.taskCommands.addTask(
       Task(name: '任务'),
       schedule: TaskSchedule(
-        time: TaskTime.fromWallClock(
-          startTime: DateTime.now().add(const Duration(hours: 1)),
-        ),
+        time: TaskTime(startTime: DateTime.now().add(const Duration(hours: 1))),
         notificationEnabled: true,
         reminderOffsets: const [0],
       ),
@@ -67,9 +65,7 @@ void main() {
     await harness.scheduleService.reschedule(
       task.id,
       schedule.copyWith(
-        time: TaskTime.fromWallClock(
-          startTime: DateTime.now().add(const Duration(hours: 2)),
-        ),
+        time: TaskTime(startTime: DateTime.now().add(const Duration(hours: 2))),
       ),
       expectedRevision: task.revision,
     );
@@ -90,9 +86,7 @@ void main() {
     await harness.taskCommands.addTask(
       Task(name: '重试任务'),
       schedule: TaskSchedule(
-        time: TaskTime.fromWallClock(
-          startTime: DateTime.now().add(const Duration(hours: 1)),
-        ),
+        time: TaskTime(startTime: DateTime.now().add(const Duration(hours: 1))),
         notificationEnabled: true,
         reminderOffsets: const [0],
       ),

@@ -16,6 +16,20 @@ const _header =
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// 导入后的任务时间按设备本地墙上时间存储。
+  DateTime deviceWallOf(String source) {
+    final local = DateTime.parse(source).toLocal();
+    return DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+    );
+  }
+
   late Directory directory;
   late Isar isar;
   late DidaImportService service;
@@ -115,7 +129,7 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.startTime, deviceWallOf('2026-06-19T13:45:00+0000'));
     expect(task.endTime, isNull);
   });
 
@@ -128,7 +142,7 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.startTime, deviceWallOf('2026-06-19T13:45:00+0000'));
     expect(task.endTime, isNull);
   });
 
@@ -141,7 +155,7 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, DateTime.utc(2026, 6, 19, 13, 45));
+    expect(task.startTime, deviceWallOf('2026-06-19T13:45:00+0000'));
     expect(task.endTime, isNull);
   });
 

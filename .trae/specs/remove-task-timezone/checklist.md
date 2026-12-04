@@ -1,0 +1,24 @@
+# Checklist
+
+- [x] 本次任务已纳入 `docs/version_goal/new_version/goal.md`，不再保留与移除时区冲突的未调整目标
+- [x] `TaskTime` 不再包含 `timezone`、`isFloating` 或 `TaskTimeMode`，生成后的 Isar Schema 与模型一致
+- [x] `TaskTimezone` 与 `TaskTimeDomain` 文件已删除，`lib` 中不存在任务时区的 IANA 校验或 UTC/墙上时间换算
+- [x] 任务开始/结束时间在创建、编辑、卡片、详情、搜索、提醒弹窗和日历中均按设备本地钟表时间保存与展示
+- [x] 重复任务按本地钟表锚点投影下一次发生，时间段保持本地持续时长
+- [x] 定时提醒与全天提醒按设备本地时间计算触发时刻，应用启动或回到前台时会重新校准
+- [x] 设置页不存在「日期与时间」入口，`SidebarConfig` 不再保存默认时区、设备时区或浮动时间配置
+- [x] `TaskTime` 的校验只保留无排期、时间点、时间段组合及开始/结束时间合法性规则
+- [x] 任务 JSON 与滴答 CSV 导入导出不再读写任务时区/浮动字段；旧 JSON 中的额外字段不会导致失败
+- [x] 滴答 CSV 的 `Timezone` 与 `Is Floating` 列被忽略，且不会因无效 IANA 时区报错
+- [x] `preferredUtcOffsetMinutes` 已从通知、全天提醒、任务与排期模型中移除
+- [x] `NotificationService` 仍保留本地通知调度所需的 `tz.local` 与 `flutter_timezone` 初始化
+- [x] 时区相关测试已删除或重写，所有测试不再构造 `timezone`、`isFloating` 或 `TaskTimeMode`
+- [x] 新增或更新测试覆盖本地时间创建、展示、重复投影、定时提醒与全天提醒
+- [x] `CONTEXT.md` 的任务时间、任务排期与重复任务术语已移除时区、浮动/固定时间和夏令时描述
+- [x] `docs/database_schema.md` 已记录本次不兼容字段移除且不提供迁移
+- [x] `docs/version_goal/new_version/summary.md` 已写入用户可感知的变化
+- [x] `dart run build_runner build --delete-conflicting-outputs` 执行成功
+- [x] `dart format .` 执行成功
+- [x] `flutter analyze` 无错误
+- [x] `flutter test` 全部通过
+- [x] 全局搜索确认除本地通知调度的 `tz.local` 外，不存在 `TaskTimezone`、`TaskTimeDomain`、任务 `timezone`、`isFloating`、`TaskTimeMode`、`preferredUtcOffsetMinutes`、`浮动时间`、`任务时区` 残留

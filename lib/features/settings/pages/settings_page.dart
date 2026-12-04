@@ -227,23 +227,6 @@ class SettingsPage extends StatelessWidget {
                     checklistProvider,
                   ),
                 ),
-                Divider(
-                  height: 1,
-                  indent: 50,
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.access_time),
-                  title: const Text('日期与时间'),
-                  subtitle: Text(
-                    config.defaultTaskTimezoneMode ==
-                            DefaultTaskTimezoneMode.followDevice
-                        ? '任务时区：跟随设备 · ${config.useFloatingTaskTime ? '浮动时间' : '固定时间'}'
-                        : '任务时区：${config.fixedTaskTimezone} · ${config.useFloatingTaskTime ? '浮动时间' : '固定时间'}',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showTaskTimezoneDialog(context, configProvider),
-                ),
               ],
             ),
           ),

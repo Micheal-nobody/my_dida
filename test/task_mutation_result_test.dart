@@ -16,20 +16,41 @@ void main() {
     final task = Task(
       name: '时间段任务',
       initialTime: TaskTime(
-        startTime: DateTime.utc(2026, 8, 20, 8),
-        endTime: DateTime.utc(2026, 8, 20, 9),
-        timezone: 'Asia/Shanghai',
+        startTime: DateTime(2026, 8, 20, 8),
+        endTime: DateTime(2026, 8, 20, 9),
       ),
     );
 
     final json = task.toJson();
+    final timeJson = json['time'] as Map<String, dynamic>;
     final restored = Task.fromJson(json);
 
     expect(json, isNot(contains('startTime')));
     expect(json, isNot(contains('endTime')));
+    expect(timeJson.keys, containsAll(['startTime', 'endTime', 'isAllDay']));
+    expect(timeJson, isNot(contains('timezone')));
+    expect(timeJson, isNot(contains('isFloating')));
     expect(restored.time.startTime, task.time.startTime);
     expect(restored.time.endTime, task.time.endTime);
-    expect(restored.time.timezone, 'Asia/Shanghai');
+    expect(restored.time.isAllDay, isFalse);
+  });
+
+  test('旧 JSON 带 timezone 与 isFloating 字段仍可读取本地时间', () {
+    final restored = Task.fromJson({
+      'name': '旧格式',
+      'time': {
+        'startTime': DateTime(2026, 8, 20, 8).toIso8601String(),
+        'endTime': DateTime(2026, 8, 20, 9).toIso8601String(),
+        'isAllDay': false,
+        'timezone': 'Asia/Shanghai',
+        'isFloating': true,
+      },
+    });
+
+    expect(restored.time.scheduleKind, TaskScheduleKind.range);
+    expect(restored.time.startTime, DateTime.utc(2026, 8, 20, 8));
+    expect(restored.time.endTime, DateTime.utc(2026, 8, 20, 9));
+    expect(restored.time.isAllDay, isFalse);
   });
 
   test('任务 JSON 不再读取顶层旧时间字段', () {
@@ -42,7 +63,6 @@ void main() {
 
     expect(restored.time.scheduleKind, TaskScheduleKind.unscheduled);
     expect(restored.time.isAllDay, isFalse);
-    expect(restored.time.timezone, 'UTC');
   });
 
   test('变更结果只携带任务标识、revision、警告和撤销信息', () {

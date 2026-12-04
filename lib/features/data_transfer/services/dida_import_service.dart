@@ -11,8 +11,6 @@ import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/models/task_timezone.dart';
-import 'package:my_dida/features/tasks/services/task_time_domain.dart';
 
 enum DidaImportIssueSeverity { warning, error }
 
@@ -53,10 +51,8 @@ class DidaImportException implements Exception {
 }
 
 class DidaImportService {
-  DidaImportService(this._isar, {TaskTimeDomain? timeDomain})
-    : _timeDomain = timeDomain ?? TaskTimeDomain();
+  DidaImportService(this._isar);
   final Isar _isar;
-  final TaskTimeDomain _timeDomain;
   static const int spacing = 65536;
 
   Future<DidaImportReport> importCsv(String csvText) async {
@@ -176,49 +172,20 @@ class DidaImportService {
       final due = _date(dueText);
       if (startText.isNotEmpty && start == null) error('Start Date 无法解析');
       if (dueText.isNotEmpty && due == null) error('Due Date 无法解析');
-      final timezone = value(source, 'Timezone').isEmpty
-          ? TaskTimezone.fallback
-          : value(source, 'Timezone');
-      if (!_timeDomain.isValidTimezone(timezone)) {
-        error('无效的 IANA 时区：$timezone');
-      }
       final isAllDay = _bool(value(source, 'Is All Day'));
-      var isFloating = _bool(value(source, 'Is Floating'));
-      if (isAllDay && isFloating) {
-        isFloating = false;
-        warning('全天与浮动标志同时启用，已按全天任务导入');
-      }
       TaskTime importedTime;
       try {
-        DateTime? normalize(DateTime? value) {
-          if (value == null) return null;
-          final wall = DateTime.utc(
-            value.year,
-            value.month,
-            value.day,
-            value.hour,
-            value.minute,
-            value.second,
-          );
-          if (isAllDay || isFloating) return wall;
-          return value.isUtc
-              ? value.toUtc()
-              : _timeDomain.localToUtc(wall, timezone);
-        }
-
-        final normalizedStart = normalize(start);
-        final normalizedDue = normalize(due);
-        final point = normalizedStart ?? normalizedDue;
+        final wallStart = _localWall(start);
+        final wallDue = _localWall(due);
+        final point = wallStart ?? wallDue;
         final isRange =
-            normalizedStart != null &&
-            normalizedDue != null &&
-            !normalizedStart.isAtSameMomentAs(normalizedDue);
+            wallStart != null &&
+            wallDue != null &&
+            !wallStart.isAtSameMomentAs(wallDue);
         importedTime = TaskTime(
           startTime: point,
-          endTime: isRange ? normalizedDue : null,
-          timezone: timezone,
+          endTime: isRange ? wallDue : null,
           isAllDay: isAllDay,
-          isFloating: isFloating,
         );
       } catch (exception) {
         error('任务时间无效：$exception');
@@ -454,6 +421,22 @@ class DidaImportService {
       (m) => '${m[1]}${m[2]}:${m[3]}',
     );
     return DateTime.tryParse(normalized)?.toUtc();
+  }
+
+  /// 将导入的时间转换为设备本地钟表时间，并以墙钟时刻存储。
+  static DateTime? _localWall(DateTime? value) {
+    if (value == null) return null;
+    final local = value.toLocal();
+    return DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+      local.millisecond,
+      local.microsecond,
+    );
   }
 
   static (String, List<CheckPoint>) _content(String kind, String content) {

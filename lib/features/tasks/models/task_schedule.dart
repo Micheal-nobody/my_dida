@@ -27,15 +27,12 @@ class TaskSchedule {
                    daysBefore: reminder.daysBefore,
                    hour: reminder.hour,
                    minute: reminder.minute,
-                   preferredUtcOffsetMinutes:
-                       reminder.preferredUtcOffsetMinutes,
                  ),
                ),
              ]
            : const [];
 
-  factory TaskSchedule.unscheduled({String timezone = 'UTC'}) =>
-      TaskSchedule(time: TaskTime(timezone: timezone));
+  factory TaskSchedule.unscheduled() => TaskSchedule(time: TaskTime());
 
   factory TaskSchedule.fromTask(
     Task task, {
@@ -66,7 +63,6 @@ class TaskSchedule {
           daysBefore: item.daysBefore!,
           hour: item.hour!,
           minute: item.minute!,
-          preferredUtcOffsetMinutes: item.preferredUtcOffsetMinutes,
         ),
       )
       .toList();

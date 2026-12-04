@@ -191,7 +191,7 @@ void main() {
     expect(find.byIcon(Icons.repeat_rounded), findsOneWidget);
   });
 
-  testWidgets('固定时间任务按任务时区显示当天晚间时间', (tester) async {
+  testWidgets('固定时间任务直接显示本地晚间时间', (tester) async {
     final today = DateTime.now();
     await pumpCard(
       tester,
@@ -200,14 +200,7 @@ void main() {
       task: Task(
         name: '晚间任务',
         initialTime: TaskTime(
-          startTime: DateTime.utc(
-            today.year,
-            today.month,
-            today.day,
-            19,
-            11,
-          ).subtract(const Duration(hours: 8)),
-          timezone: 'Asia/Shanghai',
+          startTime: DateTime(today.year, today.month, today.day, 19, 11),
         ),
       ),
     );
@@ -215,27 +208,20 @@ void main() {
     expect(find.text('今天,19:11'), findsOneWidget);
   });
 
-  testWidgets('跨 UTC 日期的固定时间任务仍显示当地当天早间时间', (tester) async {
+  testWidgets('接近午夜的任务仍显示本地当天时间', (tester) async {
     final today = DateTime.now();
     await pumpCard(
       tester,
       isFirst: true,
       isLast: true,
       task: Task(
-        name: '早间任务',
+        name: '深夜任务',
         initialTime: TaskTime(
-          startTime: DateTime.utc(
-            today.year,
-            today.month,
-            today.day,
-            7,
-            11,
-          ).subtract(const Duration(hours: 8)),
-          timezone: 'Asia/Shanghai',
+          startTime: DateTime(today.year, today.month, today.day, 23, 11),
         ),
       ),
     );
 
-    expect(find.text('今天,07:11'), findsOneWidget);
+    expect(find.text('今天,23:11'), findsOneWidget);
   });
 }

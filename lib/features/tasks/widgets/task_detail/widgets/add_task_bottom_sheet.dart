@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
-import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
@@ -100,15 +99,6 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     super.dispose();
   }
 
-  String getDateDisplayText() {
-    if (scheduleResult == null) return '设置日期';
-
-    final time = scheduleResult!.time;
-    if (time.scheduleKind == TaskScheduleKind.unscheduled) return '设置日期';
-
-    return time.timezone;
-  }
-
   Future<void> addTask(BuildContext context) async {
     final String taskName = textController.text.trim();
 
@@ -125,7 +115,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     );
 
     await context.read<TaskCreationService>().create(
-      TaskCreationIntent.withDefaults(newTask),
+      newTask,
       schedule: _scheduleFromResult(),
     );
 
@@ -135,13 +125,9 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   }
 
   Future<void> showDateTimePicker(BuildContext context) async {
-    final defaultTimezone = await context
-        .read<SidebarConfigProvider>()
-        .resolveDefaultTaskTimezone();
-    if (!context.mounted) return;
     final result = await TaskScheduleEditor.show(
       context,
-      initialTime: scheduleResult?.time ?? TaskTime(timezone: defaultTimezone),
+      initialTime: scheduleResult?.time,
       initialSchedule: _scheduleFromResult(),
     );
     if (result != null) {
@@ -225,7 +211,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       checklistProvider: context.read<ChecklistProvider>(),
     );
     final mutation = await context.read<TaskCreationService>().create(
-      TaskCreationIntent.withDefaults(newTask),
+      newTask,
       schedule: _scheduleFromResult(),
     );
     final savedTask = await context.read<TaskProvider>().getById(
