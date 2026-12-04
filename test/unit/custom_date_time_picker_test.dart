@@ -11,10 +11,6 @@ void main() {
 
         expect(cleared.selectedDate, isNull);
         expect(cleared.startTime, isNull);
-        expect(cleared.endTime, isNull);
-        expect(cleared.startDate, isNull);
-        expect(cleared.endDate, isNull);
-        expect(cleared.isAllDay, isFalse);
         expect(cleared.rrule, const RepeatPattern.none());
         expect(cleared.isTimeOnlyDate, isFalse);
         expect(cleared.reminderOffsets, isEmpty);
@@ -26,13 +22,12 @@ void main() {
       final value = CustomDateTimePickerValue.cleared();
       final now = DateTime.now();
 
-      final updated = value.copyWith(selectedDate: now, isAllDay: true);
+      final updated = value.copyWith(selectedDate: now, isTimeOnlyDate: true);
 
       expect(updated.selectedDate, now);
-      expect(updated.isAllDay, isTrue);
+      expect(updated.isTimeOnlyDate, isTrue);
       // Other fields should remain null/default
       expect(updated.startTime, isNull);
-      expect(updated.startDate, isNull);
     });
   });
 }

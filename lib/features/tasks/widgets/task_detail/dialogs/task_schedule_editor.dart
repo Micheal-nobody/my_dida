@@ -58,22 +58,14 @@ class TaskScheduleEditor {
     required List<int> reminderOffsets,
   }) {
     final start = time.startTime;
-    final end = time.endTime;
-    final isRange = time.scheduleKind == TaskScheduleKind.range;
     final isAllDay = time.isAllDay;
-    final selected = start;
 
     return CustomDateTimePickerValue(
-      selectedDate: _dateOnly(selected),
-      startDate: _dateOnly(start),
-      endDate: _dateOnly(isRange ? end : selected),
+      selectedDate: _dateOnly(start),
       startTime: isAllDay ? null : _timeOfDay(start),
-      endTime: isAllDay || !isRange ? null : _timeOfDay(end),
-      isAllDay: isAllDay,
       rrule: repeat,
       reminderOffsets: isAllDay ? const [] : List<int>.from(reminderOffsets),
       notificationEnabled: !isAllDay && notificationEnabled,
-      isRange: isRange,
     );
   }
 
@@ -83,10 +75,7 @@ class TaskScheduleEditor {
     required TaskTime initialTime,
     List<AllDayReminder> initialAllDayReminders = const [],
   }) {
-    final cleared =
-        value.selectedDate == null &&
-        value.startDate == null &&
-        value.endDate == null;
+    final cleared = value.selectedDate == null;
     if (cleared) {
       return TaskScheduleEditResult(
         time: TaskTime(),
@@ -95,29 +84,16 @@ class TaskScheduleEditor {
       );
     }
 
-    final isRange = value.isRange;
-    final isAllDay = value.isAllDay || (!isRange && value.startTime == null);
-    final startDate = value.startDate ?? value.selectedDate;
-    final endDate = value.endDate ?? value.selectedDate ?? startDate;
-    final startWall = _wall(
-      isRange ? startDate : value.selectedDate ?? startDate,
-      isAllDay ? null : value.startTime,
-    );
-    final endWall = isRange
-        ? _wall(endDate, isAllDay ? null : value.endTime)
-        : null;
+    final isAllDay = value.startTime == null;
+    final startWall = _wall(value.selectedDate, value.startTime);
 
-    if (startWall == null || (isRange && endWall == null)) {
+    if (startWall == null) {
       throw const TaskScheduleDomainException('请选择完整的任务日期与时间');
     }
 
     final time = isAllDay
-        ? TaskTime(
-            startTime: startWall,
-            endTime: isRange ? endWall : null,
-            isAllDay: true,
-          )
-        : TaskTime(startTime: startWall, endTime: isRange ? endWall : null);
+        ? TaskTime(startTime: startWall, isAllDay: true)
+        : TaskTime(startTime: startWall);
 
     final reminders = isAllDay
         ? const <int>[]

@@ -14,12 +14,7 @@ void main() {
       isAllDay: true,
     );
     final result = TaskScheduleEditor.fromPickerValue(
-      value: CustomDateTimePickerValue(
-        selectedDate: DateTime(2026, 8, 2),
-        startDate: DateTime(2026, 8, 2),
-        endDate: DateTime(2026, 8, 2),
-        isAllDay: true,
-      ),
+      value: CustomDateTimePickerValue(selectedDate: DateTime(2026, 8, 2)),
       initialTime: initialTime,
       initialAllDayReminders: [
         AllDayReminder(daysBefore: 1, hour: 9, minute: 0),
@@ -39,8 +34,6 @@ void main() {
       reminderOffsets: const [15],
     );
 
-    expect(value.isRange, isFalse);
-    expect(value.isAllDay, isFalse);
     expect(value.selectedDate, DateTime(2026, 7, 30));
     expect(value.startTime, const TimeOfDay(hour: 9, minute: 30));
     expect(value.reminderOffsets, [15]);
@@ -54,10 +47,8 @@ void main() {
       reminderOffsets: const [30],
     );
 
-    expect(value.isAllDay, isTrue);
     expect(value.selectedDate, DateTime(2026, 8, 1));
     expect(value.startTime, isNull);
-    expect(value.endTime, isNull);
     expect(value.reminderOffsets, isEmpty);
   });
 
@@ -76,27 +67,27 @@ void main() {
     expect(DateTimeSelector.formatInitialTime(result.time), contains('23:41'));
   });
 
-  test('选择时间段后直接写入本地墙上时间', () {
-    final value = CustomDateTimePickerValue(
-      selectedDate: DateTime(2026, 7, 30),
-      startDate: DateTime(2026, 7, 30),
-      endDate: DateTime(2026, 7, 30),
-      startTime: const TimeOfDay(hour: 9, minute: 0),
-      endTime: const TimeOfDay(hour: 10, minute: 30),
-      isRange: true,
+  test('既有时间段任务经选择器确认后保存为单点', () {
+    final initialTime = TaskTime(
+      startTime: DateTime(2026, 7, 30, 9),
+      endTime: DateTime(2026, 7, 30, 10, 30),
+    );
+    final value = TaskScheduleEditor.toPickerValue(
+      time: initialTime,
+      repeat: const RepeatPattern.none(),
       notificationEnabled: true,
       reminderOffsets: const [15],
     );
 
     final result = TaskScheduleEditor.fromPickerValue(
       value: value,
-      initialTime: TaskTime(),
+      initialTime: initialTime,
     );
 
-    expect(result.time.scheduleKind, TaskScheduleKind.range);
+    expect(result.time.scheduleKind, TaskScheduleKind.point);
     expect(result.time.isAllDay, isFalse);
     expect(result.time.startTime, DateTime(2026, 7, 30, 9));
-    expect(result.time.endTime, DateTime(2026, 7, 30, 10, 30));
+    expect(result.time.endTime, isNull);
     expect(result.notificationEnabled, isTrue);
     expect(result.reminderOffsets, [15]);
   });
@@ -105,9 +96,6 @@ void main() {
     final result = TaskScheduleEditor.fromPickerValue(
       value: CustomDateTimePickerValue(
         selectedDate: DateTime(2026, 7, 30),
-        startDate: DateTime(2026, 7, 30),
-        endDate: DateTime(2026, 7, 30),
-        isAllDay: true,
         notificationEnabled: true,
         reminderOffsets: const [60],
       ),

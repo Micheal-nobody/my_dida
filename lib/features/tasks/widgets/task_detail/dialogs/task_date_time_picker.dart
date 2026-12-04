@@ -2,91 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/shared/widgets/datetime/custom_date_time_picker.dart';
-
-/// 专门用于处理 Task 对象的日期时间选择器包装器
-///
-/// 这个组件封装了 CustomDateTimePicker 的复杂逻辑，
-/// 基于 TaskDetailPage 的正确实现，直接处理任务的持久化更新
-class TaskDateTimePicker {
-  static Future<TaskTimeInfo?> showForNewTask({
-    required BuildContext context,
-    Task? initialTask,
-    TaskTimeInfo? initialTimeInfo,
-  }) async {
-    final timeInfo = initialTimeInfo ?? TaskTimeInfo.fromTask(initialTask);
-
-    final result = await CustomDateTimePickerModal.show(
-      context: context,
-      initialValue: _toPickerValue(timeInfo),
-    );
-    if (result == null) return null;
-
-    return _toTaskTimeInfo(result, fallback: timeInfo);
-  }
-
-  static CustomDateTimePickerValue _toPickerValue(TaskTimeInfo timeInfo) =>
-      CustomDateTimePickerValue(
-        selectedDate: timeInfo.selectedDate,
-        startTime: timeInfo.startTime,
-        endTime: timeInfo.endTime,
-        startDate: timeInfo.startDate ?? timeInfo.selectedDate,
-        endDate: timeInfo.endDate ?? timeInfo.selectedDate,
-        isAllDay: timeInfo.isAllDay,
-        rrule: timeInfo.rrule,
-        isTimeOnlyDate: timeInfo.isTimeOnlyDate,
-        notificationEnabled: timeInfo.notificationEnabled,
-        reminderOffsets: timeInfo.reminderOffsets,
-      );
-
-  static TaskTimeInfo _toTaskTimeInfo(
-    CustomDateTimePickerValue value, {
-    required TaskTimeInfo fallback,
-  }) {
-    if (value.selectedDate == null &&
-        value.startDate == null &&
-        value.endDate == null) {
-      return TaskTimeInfo(rrule: const RepeatPattern.none());
-    }
-
-    DateTime? startDateTime;
-    DateTime? endDateTime;
-
-    if (value.startDate != null && value.startTime != null) {
-      startDateTime = DateTime(
-        value.startDate!.year,
-        value.startDate!.month,
-        value.startDate!.day,
-        value.startTime!.hour,
-        value.startTime!.minute,
-      );
-    }
-
-    if (value.endDate != null && value.endTime != null) {
-      endDateTime = DateTime(
-        value.endDate!.year,
-        value.endDate!.month,
-        value.endDate!.day,
-        value.endTime!.hour,
-        value.endTime!.minute,
-      );
-    }
-
-    return TaskTimeInfo(
-      selectedDate: value.selectedDate,
-      startTime: value.startTime,
-      endTime: value.endTime,
-      startDateTime: startDateTime,
-      endDateTime: endDateTime,
-      isAllDay: value.isAllDay,
-      rrule: value.rrule,
-      startDate: value.startDate ?? fallback.startDate,
-      endDate: value.endDate ?? fallback.endDate,
-      notificationEnabled: value.notificationEnabled,
-      reminderOffsets: value.reminderOffsets,
-    );
-  }
-}
 
 /// 任务时间信息封装类
 ///
@@ -213,38 +128,6 @@ class TaskTimeInfo {
 
     // 如果只有日期，返回日期（时间为00:00）
     return selectedDate;
-  }
-
-  /// 获取最终的结束时间
-  DateTime? getFinalEndTime() {
-    // 优先使用完整的DateTime信息
-    if (endDateTime != null) {
-      return endDateTime;
-    }
-
-    // 使用独立的结束日期和时间
-    if (endDate != null && endTime != null) {
-      return DateTime(
-        endDate!.year,
-        endDate!.month,
-        endDate!.day,
-        endTime!.hour,
-        endTime!.minute,
-      );
-    }
-
-    // 回退到使用统一的日期和时间信息
-    if (selectedDate != null && endTime != null) {
-      return DateTime(
-        selectedDate!.year,
-        selectedDate!.month,
-        selectedDate!.day,
-        endTime!.hour,
-        endTime!.minute,
-      );
-    }
-
-    return null;
   }
 
   @override
