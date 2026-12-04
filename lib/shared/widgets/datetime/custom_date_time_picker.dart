@@ -52,7 +52,6 @@ class CustomDateTimePickerModal {
   }) => showModalBottomSheet<CustomDateTimePickerValue>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     builder: (context) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,

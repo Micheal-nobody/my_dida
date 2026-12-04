@@ -313,8 +313,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: _timeAxisWidth),
-                    SizedBox(width: _timeAxisGap),
+                    SizedBox(width: _timeAxisWidth+_timeAxisGap),
                     Expanded(child: CalendarAllDayTaskSection()),
                   ],
                 ),

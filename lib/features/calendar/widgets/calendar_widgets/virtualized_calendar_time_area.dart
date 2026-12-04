@@ -31,7 +31,6 @@ class _VirtualizedCalendarTimeAreaState
   final GlobalKey _containerKey = GlobalKey();
 
   static const int _snapGranularityMinutes = 15;
-  static const double _timedEntryHeight = 18.0;
   DateTime? _dragPreviewTime;
   final TaskScheduleDomain _scheduleDomain = TaskScheduleDomain();
 
@@ -173,6 +172,10 @@ class _VirtualizedCalendarTimeAreaState
       builder: (context, candidateData, rejectedData) => LayoutBuilder(
         builder: (context, constraints) {
           final availableWidth = constraints.maxWidth;
+          final dateColumnWidth = _getDateColumnWidth(
+            availableWidth,
+            visibleDates.length,
+          );
           return Container(
             key: _containerKey,
             height: widget.timeAreaHeight,
@@ -184,14 +187,30 @@ class _VirtualizedCalendarTimeAreaState
             child: Stack(
               children: [
                 Column(
-                  children: List.generate(24, (hour) {
-                    return _buildHourRow(
-                      hour,
-                      availableWidth,
-                      visibleDates,
-                      state.days,
-                    );
-                  }),
+                  children: List.generate(
+                    24,
+                    (_) => _buildHourGridRow(dateColumnWidth, visibleDates),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Row(
+                    children: visibleDates.map((date) {
+                      final normalizedDate = DateTime(
+                        date.year,
+                        date.month,
+                        date.day,
+                      );
+                      return SizedBox(
+                        width: dateColumnWidth,
+                        height: widget.timeAreaHeight,
+                        child: _buildEntryColumn(
+                          normalizedDate,
+                          dateColumnWidth,
+                          state.days,
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
                 if (candidateData.isNotEmpty && previewLineTop != null)
                   Positioned(
@@ -213,100 +232,101 @@ class _VirtualizedCalendarTimeAreaState
     );
   }
 
-  Widget _buildHourRow(
-    int hourIndex,
-    double availableWidth,
+  Widget _buildHourGridRow(
+    double dateColumnWidth,
     List<DateTime> visibleDates,
-    Map<DateTime, CalendarDayData> days,
   ) {
-    final dateColumnWidth = _getDateColumnWidth(
-      availableWidth,
-      visibleDates.length,
-    );
-
     return SizedBox(
       height: _hourHeight,
       child: Row(
-        children: visibleDates.map((date) {
-          final normalizedDate = DateTime(date.year, date.month, date.day);
-
-          return SizedBox(
-            width: dateColumnWidth,
-            child: _buildDateColumn(
-              normalizedDate,
-              hourIndex,
-              dateColumnWidth,
-              days,
-            ),
-          );
-        }).toList(),
+        children: visibleDates
+            .map(
+              (_) => SizedBox(width: dateColumnWidth, child: _buildGridCell()),
+            )
+            .toList(),
       ),
     );
   }
 
-  Widget _buildDateColumn(
+  Widget _buildGridCell() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          right: BorderSide(
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+          bottom: BorderSide(
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  int _snapMinutes(int minutes) {
+    final snapped =
+        (minutes / _snapGranularityMinutes).round() * _snapGranularityMinutes;
+    return snapped.clamp(0, 24 * 60 - _snapGranularityMinutes);
+  }
+
+  Widget _buildEntryColumn(
     DateTime date,
-    int hourIndex,
     double columnWidth,
     Map<DateTime, CalendarDayData> days,
   ) {
     final day = days[date] ?? CalendarDayData();
-    final tasksForHour = day.timedTasks.where((task) {
+    final entries = <({int minutes, Widget Function(double width) builder})>[];
+
+    for (final task in day.timedTasks) {
       final anchor = _scheduleDomain.wallAnchor(TaskSchedule.fromTask(task));
-      return anchor != null && anchor.hour == hourIndex;
-    }).toList();
-    final habitsForHour = day.timedHabits
-        .where((habit) => habit.remindTime.hour == hourIndex)
-        .toList();
+      if (anchor == null) continue;
+      entries.add((
+        minutes: anchor.hour * 60 + anchor.minute,
+        builder: (width) =>
+            CalendarTimedTaskEntry(task: task, columnWidth: width),
+      ));
+    }
 
-    return Stack(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-              bottom: BorderSide(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
+    for (final habit in day.timedHabits) {
+      entries.add((
+        minutes: habit.remindTime.hour * 60 + habit.remindTime.minute,
+        builder: (width) =>
+            CalendarTimedHabitEntry(habit: habit, columnWidth: width),
+      ));
+    }
+
+    entries.sort((a, b) => a.minutes.compareTo(b.minutes));
+
+    const totalMinutes = 24 * 60;
+    final entryWidth = columnWidth - 4;
+    final slotCounts = <int, int>{};
+    final children = <Widget>[];
+
+    for (final entry in entries) {
+      final snapped = _snapMinutes(entry.minutes);
+      final stackIndex = slotCounts[snapped] ?? 0;
+      slotCounts[snapped] = stackIndex + 1;
+
+      final baseTop = snapped / totalMinutes * widget.timeAreaHeight;
+      final top = (baseTop + stackIndex * (kCalendarEntryHeight + 2.0)).clamp(
+        0.0,
+        widget.timeAreaHeight - kCalendarEntryHeight,
+      );
+
+      children.add(
+        Positioned(
+          top: top,
+          left: 2,
+          right: 2,
+          child: entry.builder(entryWidth),
         ),
-        ...tasksForHour.asMap().entries.map((entry) {
-          final taskIndex = entry.key;
-          final task = entry.value;
+      );
+    }
 
-          return Positioned(
-            top: taskIndex * 20.0,
-            left: 2,
-            right: 2,
-            child: CalendarTimedTaskEntry(
-              task: task,
-              columnWidth: columnWidth - 4,
-              entryHeight: _timedEntryHeight,
-            ),
-          );
-        }),
-        ...habitsForHour.asMap().entries.map((entry) {
-          final habitIndex = entry.key;
-          final habit = entry.value;
-
-          return Positioned(
-            top: (tasksForHour.length + habitIndex) * 20.0,
-            left: 2,
-            right: 2,
-            child: CalendarTimedHabitEntry(
-              habit: habit,
-              columnWidth: columnWidth - 4,
-            ),
-          );
-        }),
-      ],
-    );
+    return Stack(children: children);
   }
 }

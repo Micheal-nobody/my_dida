@@ -20,7 +20,7 @@ class CalendarAllDayTaskSection extends StatefulWidget {
 class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
   Offset? _lastDragPosition;
   final GlobalKey _containerKey = GlobalKey();
-  static const double _allDayEntryHeight = 28.0;
+  static const double _allDaySlotHeight = 28.0;
 
   double _calculateDynamicHeight(
     List<DateTime> visibleDates,
@@ -40,9 +40,8 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
     }
 
     final displayedCount = maxDayItems.clamp(0, 6);
-    const itemHeight = 28.0;
     const padding = 16.0;
-    return displayedCount * itemHeight + padding;
+    return displayedCount * _allDaySlotHeight + padding;
   }
 
   double _getDateColumnWidth(double availableWidth, int visibleDatesCount) =>
@@ -193,7 +192,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                                           task: entry.value,
                                           columnWidth: dateColumnWidth - 8,
                                           stackIndex: entry.key,
-                                          entryHeight: _allDayEntryHeight,
+                                          slotHeight: _allDaySlotHeight,
                                         ),
                                       ),
                                       ...displayedHabits.asMap().entries.map(
@@ -203,7 +202,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                                           stackIndex:
                                               displayedTasks.length + entry.key,
                                           availableHeight: availableHeight,
-                                          entryHeight: _allDayEntryHeight,
+                                          slotHeight: _allDaySlotHeight,
                                         ),
                                       ),
                                     ],

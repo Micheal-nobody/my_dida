@@ -9,6 +9,9 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:provider/provider.dart';
 
+/// 日历中所有 Entry 卡片的统一高度。
+const double kCalendarEntryHeight = 18.0;
+
 Color getTaskColor(BuildContext context, Task task) {
   final checklistProvider = Provider.of<ChecklistProvider>(
     context,
@@ -25,13 +28,11 @@ class CalendarTimedTaskEntry extends StatelessWidget {
   const CalendarTimedTaskEntry({
     required this.task,
     required this.columnWidth,
-    required this.entryHeight,
     super.key,
   });
 
   final Task task;
   final double columnWidth;
-  final double entryHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,7 @@ class CalendarTimedTaskEntry extends StatelessWidget {
       Color? borderColor,
     }) => SizedBox(
       width: columnWidth,
-      height: entryHeight,
+      height: kCalendarEntryHeight,
       child: CalendarEntryCard(
         text: task.name,
         backgroundColor: backgroundColor,
@@ -98,6 +99,7 @@ class CalendarTimedHabitEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: columnWidth,
+    height: kCalendarEntryHeight,
     child: CalendarEntryCard(
       text: habit.name,
       backgroundColor: Theme.of(
@@ -106,8 +108,10 @@ class CalendarTimedHabitEntry extends StatelessWidget {
       onPressed: () {
         HabitCheckInDialog.show(context: context, habit: habit);
       },
-      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 0.5),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+      alignment: Alignment.centerLeft,
+      useFittedBox: true,
     ),
   );
 }
@@ -117,21 +121,21 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
     required this.task,
     required this.columnWidth,
     required this.stackIndex,
-    required this.entryHeight,
+    required this.slotHeight,
     super.key,
   });
 
   final Task task;
   final double columnWidth;
   final int stackIndex;
-  final double entryHeight;
+  final double slotHeight;
 
   @override
   Widget build(BuildContext context) {
     final taskColor = getTaskColor(context, task);
 
-    final taskHeight = entryHeight;
-    final topPosition = stackIndex * entryHeight;
+    final topPosition =
+        stackIndex * slotHeight + (slotHeight - kCalendarEntryHeight) / 2;
 
     Widget buildCard({
       required Color backgroundColor,
@@ -139,7 +143,7 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
       Color? borderColor,
     }) => SizedBox(
       width: columnWidth,
-      height: taskHeight,
+      height: kCalendarEntryHeight,
       child: CalendarEntryCard(
         text: task.name,
         backgroundColor: backgroundColor,
@@ -156,7 +160,7 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
       top: topPosition,
       left: 0,
       width: columnWidth,
-      height: taskHeight,
+      height: kCalendarEntryHeight,
       child: Draggable<Task>(
         data: task,
         feedback: Material(
@@ -188,7 +192,7 @@ class CalendarAllDayHabitEntry extends StatelessWidget {
     required this.columnWidth,
     required this.stackIndex,
     required this.availableHeight,
-    required this.entryHeight,
+    required this.slotHeight,
     super.key,
   });
 
@@ -196,20 +200,22 @@ class CalendarAllDayHabitEntry extends StatelessWidget {
   final double columnWidth;
   final int stackIndex;
   final double availableHeight;
-  final double entryHeight;
+  final double slotHeight;
 
   @override
   Widget build(BuildContext context) {
-    final topPosition = stackIndex * entryHeight;
-    if (topPosition + entryHeight > availableHeight) {
+    final slotTop = stackIndex * slotHeight;
+    if (slotTop + slotHeight > availableHeight) {
       return const SizedBox.shrink();
     }
+
+    final topPosition = slotTop + (slotHeight - kCalendarEntryHeight) / 2;
 
     return Positioned(
       left: 0,
       top: topPosition,
       width: columnWidth,
-      height: entryHeight,
+      height: kCalendarEntryHeight,
       child: CalendarEntryCard(
         text: habit.name,
         backgroundColor: Theme.of(
@@ -218,12 +224,13 @@ class CalendarAllDayHabitEntry extends StatelessWidget {
         onPressed: () {
           HabitCheckInDialog.show(context: context, habit: habit);
         },
-        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 0.5),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0.5),
         borderRadius: 6,
         alignment: Alignment.centerLeft,
+        useFittedBox: true,
         textStyle: const TextStyle(
-          fontSize: 12,
+          fontSize: 10,
           color: Colors.white,
           fontWeight: FontWeight.w500,
         ),
