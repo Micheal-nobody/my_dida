@@ -23,6 +23,7 @@ dependencies:
   get_it: ^9.2.1 # 依赖注入，用于实现 服务定位器（Service Locator）模式
   intl: ^0.20.2 # 国际化和日期格式化
   flutter_local_notifications: ^22.0.1
+  timezone: ^0.11.0 # 本地通知调度所需的时区时间
   wakelock_plus: ^1.5.2
   flutter_markdown_plus: ^1.0.12 # Markdown 渲染（任务备注只读态，flutter_markdown 社区维护版）
   markdown_editor_plus: ^0.2.14 # 带 Markdown 工具栏的编辑器（任务备注编辑态）

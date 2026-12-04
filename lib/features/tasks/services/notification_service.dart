@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   NotificationService({
@@ -130,13 +131,20 @@ class NotificationService {
     required AndroidScheduleMode androidScheduleMode,
     String? payload,
   }) async {
-    await _androidPlugin?.schedule(
-      id,
-      title,
-      body,
-      scheduledDate,
-      notificationDetails,
-      androidScheduleMode: androidScheduleMode,
+    final androidPlugin = _androidPlugin;
+    final androidDetails = notificationDetails.android;
+    if (androidPlugin == null || androidDetails == null) {
+      return;
+    }
+
+    await androidPlugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      // 以 UTC 时区传递绝对时刻，原生侧按同一时区还原触发时间。
+      scheduledDate: tz.TZDateTime.from(scheduledDate, tz.UTC),
+      notificationDetails: androidDetails,
+      scheduleMode: androidScheduleMode,
       payload: payload,
     );
   }
