@@ -20,22 +20,22 @@ class TaskTime {
   @ignore
   DateTime? get startTime => startValue == null
       ? null
-      : DateTime.fromMicrosecondsSinceEpoch(startValue!, isUtc: true);
+      : DateTime.fromMicrosecondsSinceEpoch(startValue!, isUtc: false);
 
   set startTime(DateTime? value) => startValue = _encode(value);
 
   @ignore
   DateTime? get endTime => endValue == null
       ? null
-      : DateTime.fromMicrosecondsSinceEpoch(endValue!, isUtc: true);
+      : DateTime.fromMicrosecondsSinceEpoch(endValue!, isUtc: false);
 
   set endTime(DateTime? value) => endValue = _encode(value);
 
   int? _encode(DateTime? value) {
     if (value == null) return null;
     final wall = isAllDay
-        ? DateTime.utc(value.year, value.month, value.day)
-        : DateTime.utc(
+        ? DateTime(value.year, value.month, value.day)
+        : DateTime(
             value.year,
             value.month,
             value.day,
@@ -54,16 +54,12 @@ class TaskTime {
     }
     if (startTime != null && endTime != null) {
       if (isAllDay) {
-        final startDate = DateTime.utc(
+        final startDate = DateTime(
           startTime!.year,
           startTime!.month,
           startTime!.day,
         );
-        final endDate = DateTime.utc(
-          endTime!.year,
-          endTime!.month,
-          endTime!.day,
-        );
+        final endDate = DateTime(endTime!.year, endTime!.month, endTime!.day);
         if (endDate.isBefore(startDate)) {
           throw ArgumentError('全天任务的结束日期不能早于开始日期');
         }

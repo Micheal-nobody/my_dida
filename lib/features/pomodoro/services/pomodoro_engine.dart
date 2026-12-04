@@ -605,11 +605,11 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
       }
 
       final scheduleMode = await _notificationService.resolveScheduleMode();
-      await _notificationService.plugin.zonedSchedule(
+      await _notificationService.scheduleNotification(
         id: await _pomodoroNotificationId,
         title: title,
         body: body,
-        scheduledDate: _notificationService.toTzDateTime(triggerAt),
+        scheduledDate: triggerAt,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'pomodoro_reminders',

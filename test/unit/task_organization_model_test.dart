@@ -4,10 +4,7 @@ import 'package:my_dida/features/tasks/models/task_time.dart';
 
 void main() {
   test('TaskTime 拒绝只有结束时间的非法组合', () {
-    expect(
-      () => TaskTime(endTime: DateTime.utc(2026, 7, 30)),
-      throwsArgumentError,
-    );
+    expect(() => TaskTime(endTime: DateTime(2026, 7, 30)), throwsArgumentError);
   });
 
   test('Task 完成状态由 completedAt 派生', () {
@@ -15,13 +12,13 @@ void main() {
     expect(task.isDone, isFalse);
     task.isDone = true;
     expect(task.completedAt, isNotNull);
-    expect(task.completedAt!.isUtc, isTrue);
+    expect(task.completedAt!.isUtc, isFalse);
     task.isDone = false;
     expect(task.completedAt, isNull);
   });
 
   test('copyWith 保留任务身份与创建时间', () {
-    final createdAt = DateTime.utc(2025, 1, 2, 3, 4);
+    final createdAt = DateTime(2025, 1, 2, 3, 4);
     final task = Task(name: '原任务', initialCreatedAt: createdAt)..id = 42;
     final copy = task.copyWith(name: '新名称');
     expect(copy.id, 42);

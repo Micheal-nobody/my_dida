@@ -420,14 +420,26 @@ class DidaImportService {
       RegExp(r'([+-])(\d{2})(\d{2})$'),
       (m) => '${m[1]}${m[2]}:${m[3]}',
     );
-    return DateTime.tryParse(normalized)?.toUtc();
+    final parsed = DateTime.tryParse(normalized);
+    if (parsed == null) return null;
+    // 忽略时区标记，直接用年月日时分秒构造成本地时间
+    return DateTime(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+      parsed.millisecond,
+      parsed.microsecond,
+    );
   }
 
-  /// 将导入的时间转换为设备本地钟表时间，并以墙钟时刻存储。
+  /// 将导入的时间转换为设备本地钟表时间。
   static DateTime? _localWall(DateTime? value) {
     if (value == null) return null;
     final local = value.toLocal();
-    return DateTime.utc(
+    return DateTime(
       local.year,
       local.month,
       local.day,

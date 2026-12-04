@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/utils/time_utils.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/shared/widgets/datetime/calendar_grid.dart';
 import 'package:my_dida/shared/widgets/datetime/custom_repeat_picker.dart';
@@ -188,7 +187,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
               );
             },
             dayBuilder: (context, dayDate, isSelected) {
-              final now = DateTime.now().toBeijingTime;
+              final now = DateTime.now();
               final isToday =
                   dayDate.year == now.year &&
                   dayDate.month == now.month &&
@@ -237,7 +236,7 @@ class _CalendarWidgetState extends State<CalendarWidget> {
                 context: context,
                 initialTime:
                     _value.selectedTime ??
-                    TimeOfDay.fromDateTime(DateTime.now().toBeijingTime),
+                    TimeOfDay.fromDateTime(DateTime.now()),
               );
               if (pickedTime == null) {
                 return;

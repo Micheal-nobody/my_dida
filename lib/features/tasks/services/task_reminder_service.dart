@@ -58,7 +58,7 @@ class TaskReminderService {
     List<TaskNotificationConfiguration>? configurations,
   }) async {
     final plans = <TaskReminderPlan>[];
-    final comparisonTime = (now ?? DateTime.now()).toUtc();
+    final comparisonTime = now ?? DateTime.now();
     final resolvedConfigurations =
         configurations ??
         (_notificationRepository == null
@@ -96,10 +96,10 @@ class TaskReminderService {
               configuration.hour!,
               configuration.minute!,
             ).subtract(Duration(days: configuration.daysBefore!));
-            triggerAt = localTrigger.toUtc();
+            triggerAt = localTrigger;
           }
         case NotificationKind.snoozedTask:
-          triggerAt = configuration.triggerAt!.toUtc();
+          triggerAt = configuration.triggerAt!;
         case NotificationKind.pomodoro:
           continue;
       }

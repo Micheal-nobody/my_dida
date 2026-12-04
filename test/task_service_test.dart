@@ -92,7 +92,7 @@ void main() {
       expect(scheduler.scheduledPlans.single.taskId, task.id);
       expect(
         scheduler.scheduledPlans.single.triggerAt,
-        startTime.subtract(const Duration(minutes: 30)).toUtc(),
+        startTime.subtract(const Duration(minutes: 30)),
       );
     });
 

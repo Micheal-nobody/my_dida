@@ -33,12 +33,9 @@ void main() {
       reminderOffsets: const [30],
     )..id = 5;
 
-    await service.syncReminder(task, now: DateTime.utc(2026));
+    await service.syncReminder(task, now: DateTime(2026));
 
-    expect(
-      recorder.plans.single.triggerAt,
-      DateTime(2026, 8, 1, 11, 30).toUtc(),
-    );
+    expect(recorder.plans.single.triggerAt, DateTime(2026, 8, 1, 11, 30));
   });
 
   test('时间点与时间段提醒都以本地开始时间为基准', () async {
@@ -60,10 +57,10 @@ void main() {
       reminderOffsets: const [15],
     )..id = 2;
 
-    await service.syncReminder(point, now: DateTime.utc(2026));
-    await service.syncReminder(range, now: DateTime.utc(2026));
-    expect(recorder.plans[0].triggerAt, DateTime(2026, 8, 1, 11, 30).toUtc());
-    expect(recorder.plans[1].triggerAt, DateTime(2026, 8, 2, 8, 45).toUtc());
+    await service.syncReminder(point, now: DateTime(2026));
+    await service.syncReminder(range, now: DateTime(2026));
+    expect(recorder.plans[0].triggerAt, DateTime(2026, 8, 1, 11, 30));
+    expect(recorder.plans[1].triggerAt, DateTime(2026, 8, 2, 8, 45));
   });
 
   test('全天提醒按本地日期与时分解析', () async {
@@ -76,11 +73,8 @@ void main() {
       allDayReminders: [AllDayReminder(daysBefore: 1, hour: 3, minute: 30)],
     )..id = 3;
 
-    await service.syncReminder(task, now: DateTime.utc(2026));
-    expect(
-      recorder.plans.single.triggerAt,
-      DateTime(2026, 3, 8, 3, 30).toUtc(),
-    );
+    await service.syncReminder(task, now: DateTime(2026));
+    expect(recorder.plans.single.triggerAt, DateTime(2026, 3, 8, 3, 30));
   });
 
   test('拖拽后的本地时间与提醒使用同一墙上时刻', () async {
@@ -97,13 +91,10 @@ void main() {
       reminderOffsets: const [30],
     )..id = 6;
 
-    await service.syncReminder(task, now: DateTime.utc(2026));
+    await service.syncReminder(task, now: DateTime(2026));
 
-    expect(moved.startTime, DateTime.utc(2026, 8, 1, 9));
-    expect(
-      recorder.plans.single.triggerAt,
-      DateTime(2026, 8, 1, 8, 30).toUtc(),
-    );
+    expect(moved.startTime, DateTime(2026, 8, 1, 9));
+    expect(recorder.plans.single.triggerAt, DateTime(2026, 8, 1, 8, 30));
   });
 
   test('已完成任务不产生提醒', () async {
@@ -114,10 +105,10 @@ void main() {
       initialTime: TaskTime(startTime: DateTime(2026, 8, 1, 12)),
       notificationEnabled: true,
       reminderOffsets: const [0],
-      completedAt: DateTime.utc(2026, 7, 1),
+      completedAt: DateTime(2026, 7, 1),
     )..id = 7;
 
-    await service.syncReminder(task, now: DateTime.utc(2026));
+    await service.syncReminder(task, now: DateTime(2026));
     expect(recorder.plans, isEmpty);
   });
 
@@ -130,7 +121,7 @@ void main() {
       notificationEnabled: true,
       reminderOffsets: const [0],
     )..id = 4;
-    await service.syncReminder(task, now: DateTime.utc(2026));
+    await service.syncReminder(task, now: DateTime(2026));
     expect(recorder.plans, isEmpty);
   });
 }

@@ -110,14 +110,14 @@ class TaskTimeInfo {
   factory TaskTimeInfo.fromTask(Task? task) {
     if (task == null) {
       // 为新任务不设置默认时间，让用户主动选择
-      final now = DateTime.now().toBeijingTime;
+      final now = DateTime.now();
       return TaskTimeInfo(selectedDate: now.dateOnly);
     }
 
     final taskStart = task.time.startTime;
     final taskEnd = task.time.endTime;
     final DateTime selectedDate =
-        taskStart ?? taskEnd ?? DateTime.now().toBeijingTime.dateOnly;
+        taskStart ?? taskEnd ?? DateTime.now().dateOnly;
     TimeOfDay? startTime;
     TimeOfDay? endTime;
 

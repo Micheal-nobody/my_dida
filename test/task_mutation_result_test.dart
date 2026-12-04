@@ -48,16 +48,16 @@ void main() {
     });
 
     expect(restored.time.scheduleKind, TaskScheduleKind.range);
-    expect(restored.time.startTime, DateTime.utc(2026, 8, 20, 8));
-    expect(restored.time.endTime, DateTime.utc(2026, 8, 20, 9));
+    expect(restored.time.startTime, DateTime(2026, 8, 20, 8));
+    expect(restored.time.endTime, DateTime(2026, 8, 20, 9));
     expect(restored.time.isAllDay, isFalse);
   });
 
   test('任务 JSON 不再读取顶层旧时间字段', () {
     final restored = Task.fromJson({
       'name': '旧格式',
-      'startTime': DateTime.utc(2026, 8, 20, 8).toIso8601String(),
-      'endTime': DateTime.utc(2026, 8, 20, 9).toIso8601String(),
+      'startTime': DateTime(2026, 8, 20, 8).toIso8601String(),
+      'endTime': DateTime(2026, 8, 20, 9).toIso8601String(),
       'isAllDay': true,
     });
 

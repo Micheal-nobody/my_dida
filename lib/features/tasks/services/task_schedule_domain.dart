@@ -20,7 +20,7 @@ class TaskScheduleDomain {
     if (source.scheduleKind == TaskScheduleKind.unscheduled) {
       throw const TaskScheduleDomainException('无排期任务没有可移动的时间');
     }
-    final wall = DateTime.utc(
+    final wall = DateTime(
       targetWallTime.year,
       targetWallTime.month,
       targetWallTime.day,
@@ -42,7 +42,7 @@ class TaskScheduleDomain {
     if (anchor == null) {
       throw const TaskScheduleDomainException('无排期任务没有重复发生时间');
     }
-    final occurrenceWall = DateTime.utc(
+    final occurrenceWall = DateTime(
       occurrenceDate.year,
       occurrenceDate.month,
       occurrenceDate.day,

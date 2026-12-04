@@ -57,9 +57,8 @@ class Task extends RevertibleEntity {
     int? reminderOffsetMinutes,
     List<int> reminderOffsets = const [],
     List<AllDayReminder> allDayReminders = const [],
-  }) : createdAt = (initialCreatedAt ?? DateTime.now()).toUtc(),
-       completedAt =
-           completedAt?.toUtc() ?? (isDone ? DateTime.now().toUtc() : null),
+  }) : createdAt = (initialCreatedAt ?? DateTime.now()),
+       completedAt = completedAt ?? (isDone ? DateTime.now() : null),
        time = initialTime ?? TaskTime(),
        initialNotifications = notificationEnabled
            ? [
@@ -218,7 +217,7 @@ class Task extends RevertibleEntity {
   bool get isDone => completedAt != null;
 
   set isDone(bool value) =>
-      completedAt = value ? (completedAt ?? DateTime.now().toUtc()) : null;
+      completedAt = value ? (completedAt ?? DateTime.now()) : null;
 
   @ignore
   bool get isAllDay => time.isAllDay;

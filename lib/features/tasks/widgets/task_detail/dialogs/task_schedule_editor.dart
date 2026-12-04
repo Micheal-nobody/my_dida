@@ -139,7 +139,7 @@ class TaskScheduleEditor {
 
   static DateTime? _wall(DateTime? date, TimeOfDay? time) {
     if (date == null) return null;
-    return DateTime.utc(
+    return DateTime(
       date.year,
       date.month,
       date.day,

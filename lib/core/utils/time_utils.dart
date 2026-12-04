@@ -6,8 +6,6 @@ extension DateOnly on DateTime {
 
   DateTime get dateAndTime => DateTime(year, month, day, hour, minute);
 
-  DateTime get toBeijingTime => toUtc().add(const Duration(hours: 8));
-
   bool isToday({DateTime? now}) {
     final currentTime = now ?? DateTime.now();
     return year == currentTime.year &&

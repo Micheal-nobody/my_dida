@@ -1,10 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/services/task_notification_navigation_service.dart';
-import 'package:timezone/data/latest_all.dart' as tz_data;
-import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   NotificationService({
@@ -32,9 +29,6 @@ class NotificationService {
     if (_initialized) {
       return;
     }
-
-    tz_data.initializeTimeZones();
-    await _configureLocalTimeZone();
 
     const initializationSettings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -126,8 +120,26 @@ class NotificationService {
         ),
       );
 
-  tz.TZDateTime toTzDateTime(DateTime dateTime) =>
-      tz.TZDateTime.from(dateTime, tz.local);
+  /// 在 Android 上调度一个使用本地时间的通知。
+  Future<void> scheduleNotification({
+    required int id,
+    required String title,
+    String? body,
+    required DateTime scheduledDate,
+    required NotificationDetails notificationDetails,
+    required AndroidScheduleMode androidScheduleMode,
+    String? payload,
+  }) async {
+    await _androidPlugin?.schedule(
+      id,
+      title,
+      body,
+      scheduledDate,
+      notificationDetails,
+      androidScheduleMode: androidScheduleMode,
+      payload: payload,
+    );
+  }
 
   Future<void> _createAndroidChannel() async {
     await _androidPlugin?.createNotificationChannel(
@@ -145,15 +157,6 @@ class NotificationService {
     final response = launchDetails?.notificationResponse;
     if (launchDetails?.didNotificationLaunchApp ?? false) {
       _handleNotificationPayload(response?.payload);
-    }
-  }
-
-  Future<void> _configureLocalTimeZone() async {
-    try {
-      final localTimeZone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(localTimeZone.identifier));
-    } catch (_) {
-      tz.setLocalLocation(tz.UTC);
     }
   }
 

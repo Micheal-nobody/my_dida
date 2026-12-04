@@ -18,8 +18,8 @@ void main() {
 
     final occurrence = domain.projectOccurrence(schedule, DateTime(2026, 3, 9));
 
-    expect(occurrence.startTime, DateTime.utc(2026, 3, 9, 14));
-    expect(occurrence.endTime, DateTime.utc(2026, 3, 9, 15, 30));
+    expect(occurrence.startTime, DateTime(2026, 3, 9, 14));
+    expect(occurrence.endTime, DateTime(2026, 3, 9, 15, 30));
     expect(
       occurrence.endTime!.difference(occurrence.startTime!),
       const Duration(minutes: 90),
@@ -34,7 +34,7 @@ void main() {
 
     final occurrence = domain.projectOccurrence(schedule, DateTime(2026, 3, 9));
 
-    expect(occurrence.startTime, DateTime.utc(2026, 3, 9, 23, 15));
+    expect(occurrence.startTime, DateTime(2026, 3, 9, 23, 15));
     expect(occurrence.endTime, isNull);
   });
 
@@ -89,11 +89,11 @@ void main() {
 
     final moved = domain.moveToWallTime(source, DateTime(2026, 8, 1, 9));
 
-    expect(moved.startTime, DateTime.utc(2026, 8, 1, 9));
+    expect(moved.startTime, DateTime(2026, 8, 1, 9));
     expect(moved.endTime, isNull);
     expect(
       domain.wallAnchor(TaskSchedule(time: moved)),
-      DateTime.utc(2026, 8, 1, 9),
+      DateTime(2026, 8, 1, 9),
     );
   });
 
@@ -105,8 +105,8 @@ void main() {
 
     final moved = domain.moveToWallTime(source, DateTime(2026, 3, 8, 3, 30));
 
-    expect(moved.startTime, DateTime.utc(2026, 3, 8, 3, 30));
-    expect(moved.endTime, DateTime.utc(2026, 3, 8, 5));
+    expect(moved.startTime, DateTime(2026, 3, 8, 3, 30));
+    expect(moved.endTime, DateTime(2026, 3, 8, 5));
     expect(
       moved.endTime!.difference(moved.startTime!),
       const Duration(minutes: 90),

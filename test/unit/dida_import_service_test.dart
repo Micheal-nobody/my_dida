@@ -17,16 +17,20 @@ const _header =
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// 导入后的任务时间按设备本地墙上时间存储。
+  /// 导入后的任务时间忽略时区标记，直接按字符串中的年月日时分秒存为本地墙上时间。
   DateTime deviceWallOf(String source) {
-    final local = DateTime.parse(source).toLocal();
-    return DateTime.utc(
-      local.year,
-      local.month,
-      local.day,
-      local.hour,
-      local.minute,
-      local.second,
+    final normalized = source.replaceFirstMapped(
+      RegExp(r'([+-])(\d{2})(\d{2})$'),
+      (m) => '${m[1]}${m[2]}:${m[3]}',
+    );
+    final parsed = DateTime.parse(normalized);
+    return DateTime(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
     );
   }
 
@@ -191,7 +195,7 @@ void main() {
     final task = (await isar.tasks.where().findAll()).single;
     expect(task.name, '17周的英语 presentation 作业');
     expect(task.description, '有点麻烦，但是得做');
-    expect(task.completedAt, DateTime.utc(2026, 6, 7, 12, 12, 48));
+    expect(task.completedAt, DateTime(2026, 6, 7, 12, 12, 48));
   });
 
   test('真实滴答备份中的已完成项目符号解析为检查点', () async {

@@ -42,8 +42,8 @@ class _AddHabitDialogState extends BaseFormDialogState<AddHabitDialog> {
   @override
   void initState() {
     super.initState();
-    // 初始化为当前北京时间
-    final now = DateTime.now().toBeijingTime;
+    // 初始化为当前时间
+    final now = DateTime.now();
     _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
   }
 

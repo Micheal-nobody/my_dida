@@ -120,7 +120,7 @@ class ActiveReminderManager implements TaskReminderDeliveryCoordinator {
     await _notificationRepository.replaceTaskConfigurations(taskId, [
       ...existing.where((item) => item.kind != NotificationKind.snoozedTask),
       TaskNotificationConfiguration.snoozed(
-        triggerAt: DateTime.now().add(duration).toUtc(),
+        triggerAt: DateTime.now().add(duration),
       ),
     ]);
     final task = await _taskRepository.selectById(taskId);
@@ -150,9 +150,9 @@ class ActiveReminderManager implements TaskReminderDeliveryCoordinator {
     for (final task in tasks) {
       for (final plan in await _taskReminderService.plansForTask(
         task,
-        now: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        now: DateTime(1970),
       )) {
-        if (plan.triggerAt.isBefore(now.toUtc())) {
+        if (plan.triggerAt.isBefore(now)) {
           _remindedKeys.add(_key(plan));
         }
       }
@@ -164,13 +164,13 @@ class ActiveReminderManager implements TaskReminderDeliveryCoordinator {
     _checking = true;
     try {
       final tasks = await _taskRepository.getActiveReminderTasks();
-      final now = DateTime.now().toUtc();
+      final now = DateTime.now();
       for (final task in tasks) {
         final configurations = await _notificationRepository
             .configurationsForTask(task.id);
         for (final plan in await _taskReminderService.plansForTask(
           task,
-          now: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          now: DateTime(1970),
           configurations: configurations,
         )) {
           final key = _key(plan);
@@ -204,7 +204,7 @@ class ActiveReminderManager implements TaskReminderDeliveryCoordinator {
   Future<void> _refreshForegroundTimer({Duration? maxDelay}) async {
     if (!_foreground) return;
     _checkTimer?.cancel();
-    final now = DateTime.now().toUtc();
+    final now = DateTime.now();
     DateTime? nearest;
     final tasks = await _taskRepository.getActiveReminderTasks();
     for (final task in tasks) {
@@ -212,7 +212,7 @@ class ActiveReminderManager implements TaskReminderDeliveryCoordinator {
           .configurationsForTask(task.id);
       for (final plan in await _taskReminderService.plansForTask(
         task,
-        now: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        now: DateTime(1970),
         configurations: configurations,
       )) {
         if (_remindedKeys.contains(_key(plan))) continue;

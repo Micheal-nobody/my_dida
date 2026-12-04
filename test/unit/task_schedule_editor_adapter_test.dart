@@ -72,7 +72,7 @@ void main() {
 
     expect(result.time.scheduleKind, TaskScheduleKind.point);
     expect(result.time.isAllDay, isFalse);
-    expect(result.time.startTime, DateTime.utc(2026, 8, 19, 23, 41));
+    expect(result.time.startTime, DateTime(2026, 8, 19, 23, 41));
     expect(DateTimeSelector.formatInitialTime(result.time), contains('23:41'));
   });
 
@@ -95,8 +95,8 @@ void main() {
 
     expect(result.time.scheduleKind, TaskScheduleKind.range);
     expect(result.time.isAllDay, isFalse);
-    expect(result.time.startTime, DateTime.utc(2026, 7, 30, 9));
-    expect(result.time.endTime, DateTime.utc(2026, 7, 30, 10, 30));
+    expect(result.time.startTime, DateTime(2026, 7, 30, 9));
+    expect(result.time.endTime, DateTime(2026, 7, 30, 10, 30));
     expect(result.notificationEnabled, isTrue);
     expect(result.reminderOffsets, [15]);
   });
@@ -115,7 +115,7 @@ void main() {
     );
 
     expect(result.time.isAllDay, isTrue);
-    expect(result.time.startTime, DateTime.utc(2026, 7, 30));
+    expect(result.time.startTime, DateTime(2026, 7, 30));
     expect(result.notificationEnabled, isFalse);
     expect(result.reminderOffsets, isEmpty);
     expect(result.allDayReminders, isEmpty);

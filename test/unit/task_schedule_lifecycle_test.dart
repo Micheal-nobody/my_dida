@@ -42,8 +42,8 @@ void main() {
       ),
     );
 
-    expect(task.time.startTime, DateTime.utc(2026, 8, 1, 9));
-    expect(task.time.endTime, DateTime.utc(2026, 8, 1, 10, 30));
+    expect(task.time.startTime, DateTime(2026, 8, 1, 9));
+    expect(task.time.endTime, DateTime(2026, 8, 1, 10, 30));
     expect(task.time.isAllDay, isFalse);
 
     final allDay = await harness.createTask(
@@ -53,7 +53,7 @@ void main() {
       ),
     );
     expect(allDay.time.isAllDay, isTrue);
-    expect(allDay.time.startTime, DateTime.utc(2026, 8, 2));
+    expect(allDay.time.startTime, DateTime(2026, 8, 2));
   });
 
   test('时间编辑保留真实事件字段，提醒失败时保存排期并返回警告', () async {
@@ -62,11 +62,11 @@ void main() {
       taskReminderScheduler: scheduler,
     );
     addTearDown(harness.dispose);
-    final completedAt = DateTime.utc(2026, 1, 1);
+    final completedAt = DateTime(2026, 1, 1);
     final original = await harness.createTask(
       Task(
         name: 'atomic',
-        initialCreatedAt: DateTime.utc(2025, 1, 1),
+        initialCreatedAt: DateTime(2025, 1, 1),
         completedAt: completedAt,
         initialTime: TaskTime(startTime: DateTime(2026, 8, 1, 9)),
         notificationEnabled: true,
@@ -86,12 +86,12 @@ void main() {
     );
     expect(result.hasWarnings, isTrue);
     final reloaded = (await harness.taskRepository.selectById(original.id))!;
-    expect(reloaded.time.startTime, DateTime.utc(2026, 9, 1, 9));
+    expect(reloaded.time.startTime, DateTime(2026, 9, 1, 9));
     expect(reloaded.time.isAllDay, isFalse);
     expect(reloaded.reminderOffsets, [5]);
     expect(reloaded.rrule.toRRuleString(), contains('MONTHLY'));
-    expect(reloaded.createdAt.toUtc(), createdAt.toUtc());
-    expect(reloaded.completedAt!.toUtc(), completedAt);
+    expect(reloaded.createdAt, createdAt);
+    expect(reloaded.completedAt!, completedAt);
   });
 
   test('复制任务树保留每个任务的本地时间与重复排期', () async {
