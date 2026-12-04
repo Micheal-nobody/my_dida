@@ -117,49 +117,18 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
     required this.task,
     required this.columnWidth,
     required this.stackIndex,
-    required this.isCrossDay,
     required this.entryHeight,
-    this.left = 0,
-    this.width,
     super.key,
   });
 
   final Task task;
   final double columnWidth;
   final int stackIndex;
-  final bool isCrossDay;
-  final double left;
-  final double? width;
   final double entryHeight;
 
   @override
   Widget build(BuildContext context) {
     final taskColor = getTaskColor(context, task);
-
-    if (isCrossDay) {
-      return Positioned(
-        left: left,
-        top: stackIndex * entryHeight,
-        width: width ?? columnWidth,
-        height: entryHeight,
-        child: CalendarEntryCard(
-          text: task.name,
-          backgroundColor: taskColor.withValues(alpha: 0.9),
-          onPressed: () {
-            TaskDetailPage.show(context, task);
-          },
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          borderRadius: 6,
-          alignment: Alignment.centerLeft,
-          textStyle: const TextStyle(
-            fontSize: 12,
-            color: Colors.white,
-            fontWeight: FontWeight.w500,
-          ),
-          opacity: task.isDone ? 0.4 : 1,
-        ),
-      );
-    }
 
     final taskHeight = entryHeight;
     final topPosition = stackIndex * entryHeight;
@@ -169,7 +138,7 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
       required VoidCallback onPressed,
       Color? borderColor,
     }) => SizedBox(
-      width: width ?? columnWidth,
+      width: columnWidth,
       height: taskHeight,
       child: CalendarEntryCard(
         text: task.name,
@@ -185,8 +154,8 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
 
     return Positioned(
       top: topPosition,
-      left: left,
-      width: width ?? columnWidth,
+      left: 0,
+      width: columnWidth,
       height: taskHeight,
       child: Draggable<Task>(
         data: task,

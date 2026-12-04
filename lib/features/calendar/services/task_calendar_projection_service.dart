@@ -43,8 +43,6 @@ class TaskCalendarProjectionService {
     int futureHorizonDays = 30,
   }) {
     final days = <DateTime, CalendarTaskDayData>{};
-    final crossDayTasks = _buildCrossDayTasks(tasks, visibleDates);
-    final crossDayLayout = _layoutCrossDayTasks(crossDayTasks, visibleDates);
 
     final projectionDates = <DateTime>{
       ...visibleDates.map((date) => DateTime(date.year, date.month, date.day)),
@@ -80,24 +78,14 @@ class TaskCalendarProjectionService {
         limit: rruleBatchLimit[normalizedDate] ?? 5,
       );
 
-      final singleDayTasks = tasksForDate.tasks.where(
-        (task) => !_scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)),
-      );
       days[normalizedDate] = CalendarTaskDayData(
-        timedTasks: singleDayTasks.where((task) => !task.isAllDay),
-        allDayTasks: singleDayTasks.where((task) => task.isAllDay),
+        timedTasks: tasksForDate.tasks.where((task) => !task.isAllDay),
+        allDayTasks: tasksForDate.tasks.where((task) => task.isAllDay),
         rruleHasMore: tasksForDate.hasMoreRRule,
       );
     }
 
-    return TaskCalendarViewData(
-      days: days,
-      crossDayLayout: crossDayLayout,
-      crossDayLaneCount: crossDayLayout.fold(
-        0,
-        (count, item) => count > item.lane + 1 ? count : item.lane + 1,
-      ),
-    );
+    return TaskCalendarViewData(days: days);
   }
 
   _TasksForDateResult _buildTasksForDate({
@@ -144,7 +132,9 @@ class TaskCalendarProjectionService {
       rruleTasksForDate.add(instance);
     }
 
-    final combined = [...baseTasksForDate, ...rruleTasksForDate];
+    final combined = [...baseTasksForDate, ...rruleTasksForDate]
+        .where((task) => !(task.startTime != null && task.endTime != null))
+        .toList();
 
     final allDayTasks = combined.where((task) => task.isAllDay).toList();
     final timedNonRRuleTasks =
@@ -171,80 +161,6 @@ class TaskCalendarProjectionService {
       ],
       hasMoreRRule: timedRRuleTasks.length > limit,
     );
-  }
-
-  List<Task> _buildCrossDayTasks(
-    List<Task> tasks,
-    List<DateTime> visibleDates,
-  ) {
-    if (visibleDates.isEmpty) {
-      return const [];
-    }
-
-    final normalizedVisibleDates = visibleDates
-        .map((date) => DateTime(date.year, date.month, date.day))
-        .toList();
-    final firstVisibleDate = normalizedVisibleDates.first;
-    final lastVisibleDate = normalizedVisibleDates.last;
-
-    return tasks
-        .where(
-          (task) =>
-              _scheduleDomain.isCrossDay(TaskSchedule.fromTask(task)) &&
-              _scheduleDomain.overlapsDateRange(
-                TaskSchedule.fromTask(task),
-                firstVisibleDate,
-                lastVisibleDate,
-              ),
-        )
-        .toList()
-      ..sort((a, b) {
-        final startComparison = (a.scheduleAnchor ?? DateTime(0)).compareTo(
-          b.scheduleAnchor ?? DateTime(0),
-        );
-        if (startComparison != 0) {
-          return startComparison;
-        }
-        return a.id.compareTo(b.id);
-      });
-  }
-
-  List<CalendarCrossDayTaskLayout> _layoutCrossDayTasks(
-    List<Task> tasks,
-    List<DateTime> visibleDates,
-  ) {
-    final dates = visibleDates
-        .map((date) => DateTime(date.year, date.month, date.day))
-        .toList();
-    final laneEndColumns = <int>[];
-    final result = <CalendarCrossDayTaskLayout>[];
-
-    for (final task in tasks) {
-      final schedule = TaskSchedule.fromTask(task);
-      final (start, end) = _scheduleDomain.wallRange(schedule)!;
-      final startDate = DateTime(start.year, start.month, start.day);
-      final endDate = DateTime(end.year, end.month, end.day);
-      final startColumn = dates.indexWhere((date) => !date.isBefore(startDate));
-      final endColumn = dates.lastIndexWhere((date) => !date.isAfter(endDate));
-      if (startColumn < 0 || endColumn < startColumn) continue;
-
-      var lane = laneEndColumns.indexWhere((lastEnd) => lastEnd < startColumn);
-      if (lane < 0) {
-        lane = laneEndColumns.length;
-        laneEndColumns.add(endColumn);
-      } else {
-        laneEndColumns[lane] = endColumn;
-      }
-      result.add(
-        CalendarCrossDayTaskLayout(
-          task: task,
-          startColumn: startColumn,
-          endColumn: endColumn,
-          lane: lane,
-        ),
-      );
-    }
-    return result;
   }
 }
 

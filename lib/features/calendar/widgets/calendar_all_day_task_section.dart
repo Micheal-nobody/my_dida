@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_state.dart';
-import 'package:my_dida/features/calendar/models/task_calendar_view_data.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -26,7 +25,6 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
   double _calculateDynamicHeight(
     List<DateTime> visibleDates,
     Map<DateTime, CalendarDayData> days,
-    int crossDayLaneCount,
   ) {
     var maxDayItems = 0;
 
@@ -37,12 +35,11 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
       if (count > maxDayItems) maxDayItems = count;
     }
 
-    final maxItems = crossDayLaneCount + maxDayItems;
-    if (maxItems == 0) {
+    if (maxDayItems == 0) {
       return 0;
     }
 
-    final displayedCount = maxItems.clamp(0, 6);
+    final displayedCount = maxDayItems.clamp(0, 6);
     const itemHeight = 28.0;
     const padding = 16.0;
     return displayedCount * itemHeight + padding;
@@ -50,37 +47,6 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
 
   double _getDateColumnWidth(double availableWidth, int visibleDatesCount) =>
       availableWidth / visibleDatesCount;
-
-  List<Widget> _renderCrossDayTasks(
-    double availableWidth,
-    List<DateTime> visibleDates,
-    List<CalendarCrossDayTaskLayout> crossDayLayout,
-  ) => crossDayLayout.map((item) {
-    return _buildCrossDayTask(item, availableWidth, visibleDates);
-  }).toList();
-
-  Widget _buildCrossDayTask(
-    CalendarCrossDayTaskLayout item,
-    double availableWidth,
-    List<DateTime> visibleDates,
-  ) {
-    final dateColumnWidth = _getDateColumnWidth(
-      availableWidth,
-      visibleDates.length,
-    );
-    final leftPosition = item.startColumn * dateColumnWidth;
-    final taskWidth = (item.endColumn - item.startColumn + 1) * dateColumnWidth;
-
-    return CalendarAllDayTaskEntry(
-      task: item.task,
-      columnWidth: taskWidth,
-      width: taskWidth,
-      left: leftPosition,
-      stackIndex: item.lane,
-      isCrossDay: true,
-      entryHeight: _allDayEntryHeight,
-    );
-  }
 
   DateTime _calculateTargetDate(
     Offset globalPosition,
@@ -137,15 +103,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
             final task = details.data;
             final scheduleService = context.read<TaskScheduleService>();
             final old = await scheduleService.scheduleOf(task.id);
-            final nextTime = task.time.scheduleKind == TaskScheduleKind.range
-                ? TaskTime(
-                    startTime: newTime,
-                    endTime: newTime.add(
-                      task.time.endTime!.difference(task.time.startTime!),
-                    ),
-                    isAllDay: true,
-                  )
-                : TaskTime(startTime: newTime, isAllDay: true);
+            final nextTime = TaskTime(startTime: newTime, isAllDay: true);
             final mutation = await scheduleService.reschedule(
               task.id,
               old.copyWith(
@@ -167,7 +125,6 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
             final dynamicHeight = _calculateDynamicHeight(
               visibleDates,
               state.days,
-              state.crossDayLaneCount,
             );
             if (dynamicHeight == 0 && candidateData.isEmpty) {
               return const SizedBox.shrink();
@@ -199,11 +156,6 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                 ),
                 child: Stack(
                   children: [
-                    ..._renderCrossDayTasks(
-                      availableWidth,
-                      visibleDates,
-                      state.crossDayLayout,
-                    ),
                     Row(
                       children: visibleDates.map((date) {
                         final normalizedDate = DateTime(
@@ -215,11 +167,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                             state.days[normalizedDate] ?? CalendarDayData();
                         final noTimeTasks = day.allDayTasks;
                         final noTimeHabits = day.allDayHabits;
-                        final crossDayTaskCount = state.crossDayLaneCount;
-                        final availableSlots = (6 - crossDayTaskCount).clamp(
-                          0,
-                          6,
-                        );
+                        const availableSlots = 6;
                         final displayedTasks = noTimeTasks
                             .take(availableSlots)
                             .toList();
@@ -244,9 +192,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                                         (entry) => CalendarAllDayTaskEntry(
                                           task: entry.value,
                                           columnWidth: dateColumnWidth - 8,
-                                          stackIndex:
-                                              crossDayTaskCount + entry.key,
-                                          isCrossDay: false,
+                                          stackIndex: entry.key,
                                           entryHeight: _allDayEntryHeight,
                                         ),
                                       ),
@@ -255,9 +201,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                                           habit: entry.value,
                                           columnWidth: dateColumnWidth - 8,
                                           stackIndex:
-                                              crossDayTaskCount +
-                                              displayedTasks.length +
-                                              entry.key,
+                                              displayedTasks.length + entry.key,
                                           availableHeight: availableHeight,
                                           entryHeight: _allDayEntryHeight,
                                         ),

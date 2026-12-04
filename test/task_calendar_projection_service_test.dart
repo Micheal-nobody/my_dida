@@ -77,45 +77,79 @@ void main() {
       expect(data.days[date]!.timedTasks, [completed]);
     });
 
-    test('跨日任务使用可复用 lane 并输出稳定布局', () {
-      final dates = List.generate(4, (index) => DateTime(2026, 4, 13 + index));
-      final first = Task(
-        name: '前两天',
+    test('同日时间段任务不进入时间轴分组', () {
+      final date = DateTime(2026, 4, 13);
+      final rangeTask = Task(
+        name: '时间段任务',
         initialTime: TaskTime(
-          startTime: dates[0],
-          endTime: dates[1],
-          isAllDay: true,
+          startTime: DateTime(2026, 4, 13, 9),
+          endTime: DateTime(2026, 4, 13, 11),
         ),
       )..id = 1;
-      final overlap = Task(
-        name: '重叠',
+
+      final data = projectionService.buildCalendarTaskViewData(
+        tasks: [rangeTask],
+        visibleDates: [date],
+        rruleBatchLimit: const {},
+      );
+
+      expect(data.days[date]!.timedTasks, isEmpty);
+      expect(data.days[date]!.allDayTasks, isEmpty);
+    });
+
+    test('跨日全天时间段任务不出现在任何日期', () {
+      final dates = List.generate(3, (index) => DateTime(2026, 4, 13 + index));
+      final rangeTask = Task(
+        name: '跨日任务',
         initialTime: TaskTime(
-          startTime: dates[1],
+          startTime: dates[0],
           endTime: dates[2],
           isAllDay: true,
         ),
-      )..id = 2;
-      final reusable = Task(
-        name: '后两天',
-        initialTime: TaskTime(
-          startTime: dates[2],
-          endTime: dates[3],
-          isAllDay: true,
-        ),
-      )..id = 3;
+      )..id = 1;
 
       final data = projectionService.buildCalendarTaskViewData(
-        tasks: [first, overlap, reusable],
+        tasks: [rangeTask],
         visibleDates: dates,
         rruleBatchLimit: const {},
       );
 
-      expect(data.crossDayLaneCount, 2);
-      expect(data.crossDayLayout.map((item) => item.lane), [0, 1, 0]);
-      expect(
-        data.crossDayLayout.map((item) => (item.startColumn, item.endColumn)),
-        [(0, 1), (1, 2), (2, 3)],
+      for (final date in dates) {
+        expect(data.days[date]!.allDayTasks, isEmpty);
+        expect(data.days[date]!.timedTasks, isEmpty);
+      }
+    });
+
+    test('重复时间段任务在发生日期不生成条目且不占用分页额度', () {
+      final date = DateTime(2026, 4, 14);
+      final rangeRecurring = List.generate(
+        6,
+        (index) => Task(
+          name: '重复时间段 $index',
+          initialTime: TaskTime(
+            startTime: DateTime(2026, 4, 13, 9),
+            endTime: DateTime(2026, 4, 13, 11),
+          ),
+          rrule: RepeatPattern.parse('FREQ=DAILY'),
+        )..id = index + 1,
       );
+      final pointRecurring = Task(
+        name: '重复时间点',
+        initialTime: TaskTime(startTime: DateTime(2026, 4, 13, 21)),
+        rrule: RepeatPattern.parse('FREQ=DAILY'),
+      )..id = 100;
+
+      final data = projectionService.buildCalendarTaskViewData(
+        tasks: [...rangeRecurring, pointRecurring],
+        visibleDates: [date],
+        rruleBatchLimit: {date: 5},
+      );
+
+      final day = data.days[date]!;
+      expect(day.timedTasks, hasLength(1));
+      expect(day.timedTasks.single.name, '重复时间点');
+      expect(day.timedTasks.single.endTime, isNull);
+      expect(day.rruleHasMore, isFalse);
     });
   });
 }

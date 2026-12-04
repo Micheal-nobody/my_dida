@@ -69,15 +69,6 @@ class TaskScheduleDomain {
     );
   }
 
-  bool isCrossDay(TaskSchedule schedule) {
-    final range = wallRange(schedule);
-    if (range == null) return false;
-    final (start, end) = range;
-    return start.year != end.year ||
-        start.month != end.month ||
-        start.day != end.day;
-  }
-
   bool overlapsDateRange(
     TaskSchedule schedule,
     DateTime firstDate,

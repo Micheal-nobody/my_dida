@@ -47,20 +47,15 @@ class CalendarPageState {
     required this.selectedDate,
     required Iterable<DateTime> visibleDates,
     Map<DateTime, CalendarDayData> days = const {},
-    Iterable<CalendarCrossDayTaskLayout> crossDayLayout = const [],
-    this.crossDayLaneCount = 0,
     this.isLoading = false,
     this.error,
   }) : visibleDates = List.unmodifiable(visibleDates),
-       days = UnmodifiableMapView(days),
-       crossDayLayout = List.unmodifiable(crossDayLayout);
+       days = UnmodifiableMapView(days);
 
   final CalendarPagePreferences config;
   final DateTime selectedDate;
   final List<DateTime> visibleDates;
   final Map<DateTime, CalendarDayData> days;
-  final List<CalendarCrossDayTaskLayout> crossDayLayout;
-  final int crossDayLaneCount;
   final bool isLoading;
   final Object? error;
 

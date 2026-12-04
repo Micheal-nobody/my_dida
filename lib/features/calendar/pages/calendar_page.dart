@@ -87,6 +87,14 @@ class _CalendarPageState extends State<CalendarPage> {
     final state = calendarPageProvider.state;
     final config = state.config;
     final selectedDate = state.selectedDate;
+
+      const viewMode_icon_map = {
+        CalendarViewMode.month: Icons.view_module,
+        CalendarViewMode.week: Icons.view_week,
+        CalendarViewMode.threeDay: Icons.view_day,
+      };
+
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
@@ -138,11 +146,7 @@ class _CalendarPageState extends State<CalendarPage> {
           IconButton(
             tooltip: '视图模式',
             icon: Icon(
-              config.viewMode == CalendarViewMode.month
-                  ? Icons.view_module
-                  : (config.viewMode == CalendarViewMode.week
-                        ? Icons.view_week
-                        : Icons.view_day),
+              viewMode_icon_map[config.viewMode]!,
               color: Theme.of(context).colorScheme.onSurface,
             ),
             onPressed: () {

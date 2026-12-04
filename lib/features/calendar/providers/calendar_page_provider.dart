@@ -96,46 +96,14 @@ class CalendarPageProvider extends ChangeNotifier {
       );
     }
 
-    final filteredCrossDay = _taskViewData.crossDayLayout
-        .where((item) => _filterTasks([item.task]).isNotEmpty)
-        .toList();
-    final visibleCrossDay = _compactCrossDayLayout(filteredCrossDay);
     return CalendarPageState(
       config: _preferencesSnapshot(),
       selectedDate: _selectedDate,
       visibleDates: _visibleDates(),
       days: days,
-      crossDayLayout: visibleCrossDay,
-      crossDayLaneCount: visibleCrossDay.fold(
-        0,
-        (count, item) => count > item.lane + 1 ? count : item.lane + 1,
-      ),
       isLoading: isLoading ?? _state.isLoading,
       error: error,
     );
-  }
-
-  List<CalendarCrossDayTaskLayout> _compactCrossDayLayout(
-    List<CalendarCrossDayTaskLayout> items,
-  ) {
-    final laneEndColumns = <int>[];
-    return items.map((item) {
-      var lane = laneEndColumns.indexWhere(
-        (lastEnd) => lastEnd < item.startColumn,
-      );
-      if (lane < 0) {
-        lane = laneEndColumns.length;
-        laneEndColumns.add(item.endColumn);
-      } else {
-        laneEndColumns[lane] = item.endColumn;
-      }
-      return CalendarCrossDayTaskLayout(
-        task: item.task,
-        startColumn: item.startColumn,
-        endColumn: item.endColumn,
-        lane: lane,
-      );
-    }).toList();
   }
 
   void _publish({bool? isLoading, Object? error}) {

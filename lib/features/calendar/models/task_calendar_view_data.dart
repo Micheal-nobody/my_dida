@@ -17,29 +17,9 @@ class CalendarTaskDayData {
   List<Task> get allTasks => List.unmodifiable([...allDayTasks, ...timedTasks]);
 }
 
-class CalendarCrossDayTaskLayout {
-  const CalendarCrossDayTaskLayout({
-    required this.task,
-    required this.startColumn,
-    required this.endColumn,
-    required this.lane,
-  });
-
-  final Task task;
-  final int startColumn;
-  final int endColumn;
-  final int lane;
-}
-
 class TaskCalendarViewData {
-  TaskCalendarViewData({
-    Map<DateTime, CalendarTaskDayData> days = const {},
-    Iterable<CalendarCrossDayTaskLayout> crossDayLayout = const [],
-    this.crossDayLaneCount = 0,
-  }) : days = UnmodifiableMapView(days),
-       crossDayLayout = List.unmodifiable(crossDayLayout);
+  TaskCalendarViewData({Map<DateTime, CalendarTaskDayData> days = const {}})
+    : days = UnmodifiableMapView(days);
 
   final Map<DateTime, CalendarTaskDayData> days;
-  final List<CalendarCrossDayTaskLayout> crossDayLayout;
-  final int crossDayLaneCount;
 }

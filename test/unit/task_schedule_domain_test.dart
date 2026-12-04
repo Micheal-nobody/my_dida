@@ -46,7 +46,6 @@ void main() {
       ),
     );
 
-    expect(domain.isCrossDay(schedule), isTrue);
     expect(
       domain.overlapsDateRange(
         schedule,
@@ -71,17 +70,6 @@ void main() {
       ),
       isFalse,
     );
-  });
-
-  test('非跨日本地范围不判定为跨日', () {
-    final schedule = TaskSchedule(
-      time: TaskTime(
-        startTime: DateTime(2026, 3, 8, 4, 30),
-        endTime: DateTime(2026, 3, 8, 7, 30),
-      ),
-    );
-
-    expect(domain.isCrossDay(schedule), isFalse);
   });
 
   test('日历拖拽按目标本地墙上时间平移时间点任务', () {
