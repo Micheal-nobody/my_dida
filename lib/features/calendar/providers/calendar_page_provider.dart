@@ -90,9 +90,6 @@ class CalendarPageProvider extends ChangeNotifier {
         timedHabits: habits.where(
           (habit) => habit.remindTime.hour != 0 || habit.remindTime.minute != 0,
         ),
-        allDayHabits: habits.where(
-          (habit) => habit.remindTime.hour == 0 && habit.remindTime.minute == 0,
-        ),
       );
     }
 

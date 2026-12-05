@@ -173,7 +173,6 @@ void main() {
       await _waitUntilLoaded(provider);
 
       expect(provider.state.day(date).timedHabits, [habit]);
-      expect(provider.state.day(date).allDayHabits, isEmpty);
     });
   });
 }

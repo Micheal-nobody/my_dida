@@ -149,7 +149,7 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
         backgroundColor: backgroundColor,
         borderColor: borderColor,
         onPressed: onPressed,
-        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 0.5),
+        margin: const EdgeInsets.symmetric(horizontal: 2),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         useFittedBox: true,
         opacity: task.isDone ? 0.4 : 1,
@@ -180,59 +180,6 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
           onPressed: () {
             TaskDetailPage.show(context, task);
           },
-        ),
-      ),
-    );
-  }
-}
-
-class CalendarAllDayHabitEntry extends StatelessWidget {
-  const CalendarAllDayHabitEntry({
-    required this.habit,
-    required this.columnWidth,
-    required this.stackIndex,
-    required this.availableHeight,
-    required this.slotHeight,
-    super.key,
-  });
-
-  final Habit habit;
-  final double columnWidth;
-  final int stackIndex;
-  final double availableHeight;
-  final double slotHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final slotTop = stackIndex * slotHeight;
-    if (slotTop + slotHeight > availableHeight) {
-      return const SizedBox.shrink();
-    }
-
-    final topPosition = slotTop + (slotHeight - kCalendarEntryHeight) / 2;
-
-    return Positioned(
-      left: 0,
-      top: topPosition,
-      width: columnWidth,
-      height: kCalendarEntryHeight,
-      child: CalendarEntryCard(
-        text: habit.name,
-        backgroundColor: Theme.of(
-          context,
-        ).colorScheme.primary.withValues(alpha: 0.8),
-        onPressed: () {
-          HabitCheckInDialog.show(context: context, habit: habit);
-        },
-        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 0.5),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0.5),
-        borderRadius: 6,
-        alignment: Alignment.centerLeft,
-        useFittedBox: true,
-        textStyle: const TextStyle(
-          fontSize: 10,
-          color: Colors.white,
-          fontWeight: FontWeight.w500,
         ),
       ),
     );

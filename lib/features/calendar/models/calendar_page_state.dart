@@ -9,14 +9,11 @@ class CalendarDayData {
   CalendarDayData({
     CalendarTaskDayData? taskData,
     Iterable<Habit> timedHabits = const [],
-    Iterable<Habit> allDayHabits = const [],
   }) : taskData = taskData ?? CalendarTaskDayData(),
-       timedHabits = List.unmodifiable(timedHabits),
-       allDayHabits = List.unmodifiable(allDayHabits);
+       timedHabits = List.unmodifiable(timedHabits);
 
   final CalendarTaskDayData taskData;
   final List<Habit> timedHabits;
-  final List<Habit> allDayHabits;
 
   List<Task> get timedTasks => taskData.timedTasks;
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_state.dart';
@@ -20,7 +21,8 @@ class CalendarAllDayTaskSection extends StatefulWidget {
 class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
   Offset? _lastDragPosition;
   final GlobalKey _containerKey = GlobalKey();
-  static const double _allDaySlotHeight = 28.0;
+  static const int _maxAllDayEntries = 4;
+  static const double _allDaySlotHeight = kCalendarEntryHeight;
 
   double _calculateDynamicHeight(
     List<DateTime> visibleDates,
@@ -31,7 +33,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
     for (final date in visibleDates) {
       final normalizedDate = DateTime(date.year, date.month, date.day);
       final day = days[normalizedDate] ?? CalendarDayData();
-      final count = day.allDayTasks.length + day.allDayHabits.length;
+      final count = day.allDayTasks.length;
       if (count > maxDayItems) maxDayItems = count;
     }
 
@@ -39,7 +41,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
       return 0;
     }
 
-    final displayedCount = maxDayItems.clamp(0, 6);
+    final displayedCount = maxDayItems.clamp(0, _maxAllDayEntries);
     const padding = 16.0;
     return displayedCount * _allDaySlotHeight + padding;
   }
@@ -164,14 +166,8 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                         );
                         final day =
                             state.days[normalizedDate] ?? CalendarDayData();
-                        final noTimeTasks = day.allDayTasks;
-                        final noTimeHabits = day.allDayHabits;
-                        const availableSlots = 6;
-                        final displayedTasks = noTimeTasks
-                            .take(availableSlots)
-                            .toList();
-                        final displayedHabits = noTimeHabits
-                            .take(availableSlots - displayedTasks.length)
+                        final displayedTasks = day.allDayTasks
+                            .take(_maxAllDayEntries)
                             .toList();
 
                         return Expanded(
@@ -181,34 +177,35 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                               horizontal: 4,
                               vertical: 8,
                             ),
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                final availableHeight = constraints.maxHeight;
-                                return ClipRect(
-                                  child: Stack(
-                                    children: [
-                                      ...displayedTasks.asMap().entries.map(
-                                        (entry) => CalendarAllDayTaskEntry(
-                                          task: entry.value,
-                                          columnWidth: dateColumnWidth - 8,
-                                          stackIndex: entry.key,
-                                          slotHeight: _allDaySlotHeight,
-                                        ),
-                                      ),
-                                      ...displayedHabits.asMap().entries.map(
-                                        (entry) => CalendarAllDayHabitEntry(
-                                          habit: entry.value,
-                                          columnWidth: dateColumnWidth - 8,
-                                          stackIndex:
-                                              displayedTasks.length + entry.key,
-                                          availableHeight: availableHeight,
-                                          slotHeight: _allDaySlotHeight,
-                                        ),
-                                      ),
-                                    ],
+                            child: ClipRect(
+                              child: Stack(
+                                children: [
+                                  ...displayedTasks.asMap().entries.map(
+                                    (entry) => CalendarAllDayTaskEntry(
+                                      task: entry.value,
+                                      columnWidth: dateColumnWidth - 8,
+                                      stackIndex: entry.key,
+                                      slotHeight: _allDaySlotHeight,
+                                    ),
                                   ),
-                                );
-                              },
+                                  ...List.generate(
+                                    max(0, displayedTasks.length - 1),
+                                    (index) => Positioned(
+                                      left: 2,
+                                      top:
+                                          (index + 1) * _allDaySlotHeight - 0.5,
+                                      width: dateColumnWidth - 12,
+                                      height: 1,
+                                      child: ColoredBox(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
