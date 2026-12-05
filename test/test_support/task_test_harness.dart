@@ -23,6 +23,7 @@ import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
+import 'package:my_dida/features/tasks/services/task_batch_service.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
@@ -62,6 +63,8 @@ class TaskTestHarness {
   TaskCompletionService get completionService => getIt<TaskCompletionService>();
 
   TaskContentService get contentService => getIt<TaskContentService>();
+
+  TaskBatchService get batchService => getIt<TaskBatchService>();
 
   TaskCapabilityTestDriver get taskCommands => TaskCapabilityTestDriver(this);
 
@@ -210,6 +213,14 @@ class TaskTestHarness {
           checklistExists: (checklistId) async =>
               await getIt<ChecklistRepository>().selectById(checklistId) !=
               null,
+        ),
+      )
+      ..registerSingleton<TaskBatchService>(
+        TaskBatchService(
+          classificationService: getIt<TaskClassificationService>(),
+          scheduleService: getIt<TaskScheduleService>(),
+          organizationService: getIt<TaskOrganizationService>(),
+          trashService: getIt<TaskTrashService>(),
         ),
       )
       ..registerSingleton<TaskGroupingService>(

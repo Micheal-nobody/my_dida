@@ -4,11 +4,13 @@ class TagPickerDialog extends StatefulWidget {
   const TagPickerDialog({
     required this.initialTags,
     required this.allTags,
+    this.title = '选择标签',
     super.key,
   });
 
   final List<String> initialTags;
   final List<String> allTags;
+  final String title;
 
   @override
   State<TagPickerDialog> createState() => _TagPickerDialogState();
@@ -17,10 +19,14 @@ class TagPickerDialog extends StatefulWidget {
     BuildContext context, {
     required List<String> initialTags,
     required List<String> allTags,
+    String title = '选择标签',
   }) => showDialog<List<String>>(
     context: context,
-    builder: (context) =>
-        TagPickerDialog(initialTags: initialTags, allTags: allTags),
+    builder: (context) => TagPickerDialog(
+      initialTags: initialTags,
+      allTags: allTags,
+      title: title,
+    ),
   );
 }
 
@@ -100,10 +106,10 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                     icon: const Icon(Icons.close, color: Colors.grey),
                     onPressed: () => Navigator.pop(context),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '选择标签',
-                      style: TextStyle(
+                      widget.title,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),

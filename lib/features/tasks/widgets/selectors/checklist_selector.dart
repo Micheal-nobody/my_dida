@@ -29,15 +29,17 @@ class ChecklistSelector extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.child,
   });
 
   final ChecklistSelection? value;
   final FutureOr<void> Function(ChecklistSelection selection) onChanged;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ChecklistProvider>(
-      builder: (context, provider, child) {
+      builder: (context, provider, _) {
         final currentChecklist = provider.allCheckLists.firstWhere(
           (item) => item.id == value?.checklistId,
           orElse: () => ChecklistVO(
@@ -50,31 +52,36 @@ class ChecklistSelector extends StatelessWidget {
         return PopupMenuButton<void>(
           tooltip: '选择清单',
           constraints: const BoxConstraints(minWidth: 280, maxWidth: 360),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.folder_open,
-                  color: currentChecklist.color,
-                  size: 16,
+          child:
+              child ??
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
                 ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    currentChecklist.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.folder_open,
+                      color: currentChecklist.color,
+                      size: 16,
                     ),
-                  ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        currentChecklist.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
           itemBuilder: (menuContext) => [
             PopupMenuItem<void>(
               padding: EdgeInsets.zero,

@@ -385,6 +385,62 @@ void main() {
       expect(stored.scheduleAnchor, isNull);
     });
 
+    test('长按选择后可追加、切换和清空选择，导出顺序由页面顺序决定', () async {
+      final provider = harness.createPageProvider(checklistId: 41);
+      addTearDown(provider.dispose);
+      final first = Task(name: '第一项', checklistId: 41);
+      final second = Task(name: '第二项', checklistId: 41);
+      await harness.taskRepository.insertAll([first, second]);
+      await _waitUntil(() => provider.currentTasks.length == 2);
+
+      provider.startSelection(first.id);
+      expect(provider.isSelectionMode, isTrue);
+      expect(provider.isSelected(first.id), isTrue);
+      expect(provider.selectedTaskCount, 1);
+
+      provider.toggleSelection(second.id);
+      expect(provider.selectedTaskCount, 2);
+      expect(
+        provider.selectedTasksIn([second, first]).map((task) => task.name),
+        ['第二项', '第一项'],
+      );
+
+      provider.toggleSelection(first.id);
+      expect(provider.isSelected(first.id), isFalse);
+      expect(provider.selectedTaskCount, 1);
+      provider.clearSelection();
+      expect(provider.isSelectionMode, isFalse);
+      expect(provider.selectedTaskCount, 0);
+    });
+
+    test('任务离开当前清单时修剪选择，切换清单时清空选择', () async {
+      final provider = harness.createPageProvider(checklistId: 41);
+      addTearDown(provider.dispose);
+      final first = Task(name: '保留', checklistId: 41);
+      final second = Task(name: '移出', checklistId: 41);
+      await harness.taskRepository.insertAll([first, second]);
+      await _waitUntil(() => provider.currentTasks.length == 2);
+      provider
+        ..startSelection(first.id)
+        ..toggleSelection(second.id);
+
+      second.checklistId = 42;
+      await harness.taskRepository.update(second);
+      await _waitUntil(() => provider.selectedTaskCount == 1);
+      expect(provider.isSelected(first.id), isTrue);
+      expect(provider.isSelected(second.id), isFalse);
+
+      await provider.updateChecklistState(
+        const ChecklistVO(id: 42, name: '目标'),
+        const [
+          ChecklistVO(id: 41, name: '来源'),
+          ChecklistVO(id: 42, name: '目标'),
+        ],
+      );
+      expect(provider.isSelectionMode, isFalse);
+      expect(provider.selectedTaskCount, 0);
+    });
+
     test('普通清单删除进入垃圾箱，垃圾箱中删除会永久移除', () async {
       final provider = harness.createPageProvider(checklistId: 41);
       addTearDown(provider.dispose);

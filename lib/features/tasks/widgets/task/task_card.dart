@@ -16,12 +16,22 @@ class TaskCard extends StatelessWidget {
     this.children = const [],
     this.isFirst = false,
     this.isLast = false,
+    this.isSelectionMode = false,
+    this.isSelected = false,
+    this.onTap,
+    this.onLongPress,
+    this.dragHandle,
   });
 
   final Task task;
   final List<Task> children;
   final bool isFirst;
   final bool isLast;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final Widget? dragHandle;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +51,11 @@ class TaskCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
+      color: isSelected
+          ? Theme.of(
+              context,
+            ).colorScheme.primaryContainer.withValues(alpha: 0.45)
+          : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: isFirst ? const Radius.circular(12) : Radius.zero,
@@ -56,13 +71,18 @@ class TaskCard extends StatelessWidget {
             Expanded(
               child: ListTile(
                 titleAlignment: ListTileTitleAlignment.titleHeight,
-                // 任务完成状态，复选框边框颜色与优先级一致
-                leading: TaskCheckbox(
-                  value: task.isDone,
-                  onChanged: (value) =>
-                      taskCommands.setCompleted(task.id, value),
-                  borderColor: task.priority.color,
-                ),
+                // 多选时显示选择框；普通模式复选框边框颜色与优先级一致
+                leading: isSelectionMode
+                    ? Checkbox(
+                        value: isSelected,
+                        onChanged: onTap == null ? null : (_) => onTap!(),
+                      )
+                    : TaskCheckbox(
+                        value: task.isDone,
+                        onChanged: (value) =>
+                            taskCommands.setCompleted(task.id, value),
+                        borderColor: task.priority.color,
+                      ),
 
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,7 +206,9 @@ class TaskCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                onTap: () => TaskDetailPage.show(context, task),
+                trailing: dragHandle,
+                onTap: onTap ?? () => TaskDetailPage.show(context, task),
+                onLongPress: onLongPress,
               ),
             ),
           ],

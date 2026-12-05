@@ -49,6 +49,7 @@ import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/flutter_local_task_reminder_scheduler.dart';
 import 'package:my_dida/features/tasks/services/isar_checklist_column_membership_adapter.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
+import 'package:my_dida/features/tasks/services/task_batch_service.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
@@ -176,6 +177,14 @@ Future<void> setupLocator(AppConfig config) async {
         classificationService: getIt<TaskClassificationService>(),
         organizationService: getIt<TaskOrganizationService>(),
         scheduleService: getIt<TaskScheduleService>(),
+      ),
+    )
+    ..registerSingleton<TaskBatchService>(
+      TaskBatchService(
+        classificationService: getIt<TaskClassificationService>(),
+        scheduleService: getIt<TaskScheduleService>(),
+        organizationService: getIt<TaskOrganizationService>(),
+        trashService: getIt<TaskTrashService>(),
       ),
     )
     ..registerSingleton<HabitCommandService>(

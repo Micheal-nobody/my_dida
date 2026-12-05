@@ -4,6 +4,7 @@ import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_column_group.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
 import 'package:provider/provider.dart';
 
 class TaskKanbanView extends StatefulWidget {
@@ -96,10 +97,7 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
   Widget build(BuildContext context) {
     if (widget.groups.isEmpty) return const Center(child: Text('暂无任务'));
 
-    final taskPageProvider = Provider.of<TaskPageProvider>(
-      context,
-      listen: false,
-    );
+    final taskPageProvider = Provider.of<TaskPageProvider>(context);
     return Column(
       children: [
         Container(
@@ -166,11 +164,27 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
                   itemBuilder: (context, index) {
                     final task = group.tasks[index];
 
+                    final canDrag =
+                        taskPageProvider.canDragCurrentTasks &&
+                        !taskPageProvider.isSelectionMode;
                     final card = DismissibleTaskWrapper(
                       task: task,
                       isTrashList: widget.currentChecklist.isTrash,
+                      dragHandle: canDrag
+                          ? LongPressDraggable<Task>(
+                              key: ValueKey('board_drag_handle_${task.id}'),
+                              data: task,
+                              feedback: Material(
+                                child: SizedBox(
+                                  width: 320,
+                                  child: TaskCard(task: task),
+                                ),
+                              ),
+                              child: const Icon(Icons.drag_indicator),
+                            )
+                          : null,
                     );
-                    if (!taskPageProvider.canDragCurrentTasks) return card;
+                    if (!canDrag) return card;
                     return DragTarget<Task>(
                       onMove: (details) => _switchAtEdge(details.offset),
                       onAcceptWithDetails: (details) =>
@@ -180,15 +194,7 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
                             columnId: group.columnId,
                             targetIndex: index,
                           ),
-                      builder: (context, candidates, rejected) =>
-                          LongPressDraggable<Task>(
-                            key: ValueKey('board_drag_${task.id}'),
-                            data: task,
-                            feedback: Material(
-                              child: SizedBox(width: 320, child: card),
-                            ),
-                            child: card,
-                          ),
+                      builder: (context, candidates, rejected) => card,
                     );
                   },
                 ),

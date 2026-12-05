@@ -5,6 +5,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_trash_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
@@ -18,12 +19,14 @@ class DismissibleTaskWrapper extends StatelessWidget {
     this.isFirst = false,
     this.isLast = false,
     required this.isTrashList,
+    this.dragHandle,
   });
 
   final Task task;
   final bool isFirst;
   final bool isLast;
   final bool isTrashList;
+  final Widget? dragHandle;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +37,24 @@ class DismissibleTaskWrapper extends StatelessWidget {
     );
 
     final messageService = getIt<AppMessageService>();
+    final pageProvider = Provider.of<TaskPageProvider>(context);
+    final isSelectionMode = pageProvider.isSelectionMode;
+    final card = TaskCard(
+      task: task,
+      isFirst: isFirst,
+      isLast: isLast,
+      isSelectionMode: isSelectionMode,
+      isSelected: pageProvider.isSelected(task.id),
+      onTap: isSelectionMode
+          ? () => pageProvider.toggleSelection(task.id)
+          : null,
+      onLongPress: isSelectionMode
+          ? null
+          : () => pageProvider.startSelection(task.id),
+      dragHandle: isSelectionMode ? null : dragHandle,
+    );
+
+    if (isSelectionMode) return card;
 
     return Dismissible(
       key: Key('dismissible_task_${task.id}'),
@@ -89,7 +110,7 @@ class DismissibleTaskWrapper extends StatelessWidget {
           }
         }
       },
-      child: TaskCard(task: task, isFirst: isFirst, isLast: isLast),
+      child: card,
     );
   }
 }

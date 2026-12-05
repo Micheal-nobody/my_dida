@@ -88,12 +88,11 @@ class _CalendarPageState extends State<CalendarPage> {
     final config = state.config;
     final selectedDate = state.selectedDate;
 
-      const viewMode_icon_map = {
-        CalendarViewMode.month: Icons.view_module,
-        CalendarViewMode.week: Icons.view_week,
-        CalendarViewMode.threeDay: Icons.view_day,
-      };
-
+    const viewMode_icon_map = {
+      CalendarViewMode.month: Icons.view_module,
+      CalendarViewMode.week: Icons.view_week,
+      CalendarViewMode.threeDay: Icons.view_day,
+    };
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -313,7 +312,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: _timeAxisWidth+_timeAxisGap),
+                    SizedBox(width: _timeAxisWidth + _timeAxisGap),
                     Expanded(child: CalendarAllDayTaskSection()),
                   ],
                 ),

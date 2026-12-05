@@ -25,6 +25,7 @@ import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
 import 'package:my_dida/features/tasks/services/attachment_service.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
+import 'package:my_dida/features/tasks/services/task_batch_service.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
@@ -61,6 +62,7 @@ List<SingleChildWidget> genTaskProvider() {
       value: getIt<TaskCompletionService>(),
     ),
     Provider<TaskTrashService>.value(value: getIt<TaskTrashService>()),
+    Provider<TaskBatchService>.value(value: getIt<TaskBatchService>()),
     ChangeNotifierProxyProvider<ChecklistProvider, TaskPageProvider>(
       create: (context) {
         return getIt<TaskPageProvider>(

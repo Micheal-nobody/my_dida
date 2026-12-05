@@ -114,6 +114,7 @@ class TaskPageProvider with ChangeNotifier {
 
   List<Task> _currentTasks = [];
   List<String> _allTags = [];
+  final Set<int> _selectedTaskIds = <int>{};
   ChecklistVO _currentChecklist;
   List<ChecklistVO> _allChecklists;
 
@@ -125,6 +126,8 @@ class TaskPageProvider with ChangeNotifier {
 
   List<Task> get currentTasks => List.unmodifiable(_currentTasks);
 
+  List<String> get allTags => List.unmodifiable(_allTags);
+
   TaskPageViewState get viewState => pageViewState;
 
   ChecklistVO get currentChecklist => _currentChecklist;
@@ -132,6 +135,36 @@ class TaskPageProvider with ChangeNotifier {
   List<ChecklistVO> get allChecklists => List.unmodifiable(_allChecklists);
 
   bool get canDragCurrentTasks => currentChecklist.isTrash != true;
+
+  bool get isSelectionMode => _selectedTaskIds.isNotEmpty;
+
+  int get selectedTaskCount => _selectedTaskIds.length;
+
+  bool isSelected(int taskId) => _selectedTaskIds.contains(taskId);
+
+  void startSelection(int taskId) {
+    if (!_currentTasks.any((task) => task.id == taskId)) return;
+    _selectedTaskIds
+      ..clear()
+      ..add(taskId);
+    notifyListeners();
+  }
+
+  void toggleSelection(int taskId) {
+    if (!_currentTasks.any((task) => task.id == taskId)) return;
+    if (!_selectedTaskIds.add(taskId)) _selectedTaskIds.remove(taskId);
+    notifyListeners();
+  }
+
+  void clearSelection() {
+    if (_selectedTaskIds.isEmpty) return;
+    _selectedTaskIds.clear();
+    notifyListeners();
+  }
+
+  List<Task> selectedTasksIn(Iterable<Task> orderedTasks) => orderedTasks
+      .where((task) => _selectedTaskIds.contains(task.id))
+      .toList(growable: false);
 
   void setViewMode(ChecklistViewMode val) {
     if (pageViewState.updateViewMode(val)) {
@@ -179,6 +212,7 @@ class TaskPageProvider with ChangeNotifier {
 
   Future<void> updateCurChecklist(ChecklistVO? newChecklist) async {
     final revision = ++_selectionRevision;
+    _selectedTaskIds.clear();
     _currentChecklist = newChecklist ?? AppConstants.todayCheckList;
     final previousSubscription = _currentTasksSubscription;
     if (previousSubscription != null) await previousSubscription.cancel();
@@ -191,6 +225,8 @@ class TaskPageProvider with ChangeNotifier {
     _currentTasksSubscription = _tasksFor(_currentChecklist).listen((tasks) {
       if (revision != _selectionRevision) return;
       _currentTasks = tasks;
+      final currentIds = tasks.map((task) => task.id).toSet();
+      _selectedTaskIds.removeWhere((id) => !currentIds.contains(id));
       notifyListeners();
     });
     unawaited(_loadViewPreference(_currentChecklist, revision));
@@ -266,6 +302,18 @@ class TaskPageProvider with ChangeNotifier {
       _sortTasksForView(group.tasks);
     }
     return groups;
+  }
+
+  List<Task> orderedVisibleTasks(List<ChecklistColumn> columns) {
+    if (viewState.viewMode == ChecklistViewMode.kanban &&
+        viewState.groupBy == ChecklistGroupMode.none) {
+      return getPhysicalTaskGroups(
+        columns,
+      ).expand((group) => group.tasks).toList(growable: false);
+    }
+    return getGroupedCurrentTasks().values
+        .expand((tasks) => tasks)
+        .toList(growable: false);
   }
 
   List<Task> childrenOf(Task parent) {
