@@ -88,7 +88,7 @@ class TaskDetailHeader extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 第一行：所属清单与更多操作
+            // 第一行：所属清单、优先级属性与更多操作
             Row(
               children: [
                 ChecklistSelector(
@@ -111,6 +111,14 @@ class TaskDetailHeader extends StatelessWidget {
                   },
                 ),
                 const Spacer(),
+                TaskPrioritySelector(
+                  value: updatedTask.priority,
+                  onChanged: (priority) => classificationService.setPriority(
+                    updatedTask.id,
+                    priority,
+                  ),
+                ),
+                const SizedBox(width: 4),
                 // 更多功能
                 PopupMenuButton<String>(
                   icon: Icon(
@@ -194,7 +202,7 @@ class TaskDetailHeader extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            // 第二行：完成状态与任务标题
+            // 第二行：完成状态与时间
             Row(
               children: [
                 TaskCheckbox(
@@ -207,34 +215,6 @@ class TaskDetailHeader extends StatelessWidget {
                   },
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: InlineEditableTextField(
-                    key: ValueKey('title_${updatedTask.id}'),
-                    value: updatedTask.name,
-                    onSubmit: onRename,
-                    padding: EdgeInsets.zero,
-                    maxLines: null,
-                    textInputAction: TextInputAction.done,
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 6),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // 第三行：时间与优先级属性
-            Row(
-              children: [
-                const SizedBox(width: 32),
                 Expanded(
                   child: DateTimeSelector(
                     isHighlight: true,
@@ -259,16 +239,30 @@ class TaskDetailHeader extends StatelessWidget {
                     },
                   ),
                 ),
-                const SizedBox(width: 12),
-                TaskPrioritySelector(
-                  value: updatedTask.priority,
-                  onChanged: (priority) => classificationService.setPriority(
-                    updatedTask.id,
-                    priority,
-                  ),
-                ),
               ],
             ),
+            const SizedBox(height: 8),
+
+            // 第三行：任务标题
+            InlineEditableTextField(
+              key: ValueKey('title_${updatedTask.id}'),
+              value: updatedTask.name,
+              onSubmit: onRename,
+              padding: EdgeInsets.zero,
+              maxLines: null,
+              textInputAction: TextInputAction.done,
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 6),
+              ),
+            ),
+            
           ],
         ),
       ),
