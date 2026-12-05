@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
@@ -11,6 +10,7 @@ import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/search_history_manager.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
@@ -347,7 +347,12 @@ class _SearchPageState extends State<SearchPage> {
                     onTap: () async {
                       await _addSearchHistory(query);
                       if (context.mounted) {
-                        await context.push('/tasks/${task.id}');
+                        TaskDetailPage.show(
+                          context,
+                          task,
+                          initialChildSize: 1.0,
+                          snapSizes: const [1.0],
+                        );
                       }
                     },
                     child: Padding(

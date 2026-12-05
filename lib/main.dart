@@ -20,6 +20,7 @@ import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/active_reminder_manager.dart';
@@ -200,12 +201,33 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
   }
 
-  void _openTaskDetailRoute(int taskId) {
+  Future<void> _openTaskDetailRoute(int taskId) async {
     if (!mounted) {
       return;
     }
 
-    goRouter.push('/tasks/$taskId');
+    final navContext = rootNavigatorKey.currentContext;
+    if (navContext == null) {
+      return;
+    }
+
+    final task = await Provider.of<TaskProvider>(
+      navContext,
+      listen: false,
+    ).getById(taskId);
+    if (!mounted || task == null) {
+      return;
+    }
+    if (!navContext.mounted) {
+      return;
+    }
+
+    TaskDetailPage.show(
+      navContext,
+      task,
+      initialChildSize: 1.0,
+      snapSizes: const [1.0],
+    );
   }
 
   @override

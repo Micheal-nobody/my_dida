@@ -23,12 +23,16 @@ class TaskDetailHeader extends StatelessWidget {
     required this.task,
     required this.onRename,
     this.onDelete,
+    this.draggableController,
+    this.snapSizes,
     super.key,
   });
 
   final Task task;
   final Future<void> Function(String name) onRename;
   final VoidCallback? onDelete;
+  final DraggableScrollableController? draggableController;
+  final List<double>? snapSizes;
 
   @override
   Widget build(BuildContext context) {
@@ -48,194 +52,225 @@ class TaskDetailHeader extends StatelessWidget {
     );
 
     final colorScheme = Theme.of(context).colorScheme;
+    final snapSizes = this.snapSizes ?? const <double>[0.6, 1.0];
+    final draggableController = this.draggableController;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 第一行：所属清单与更多操作
-          Row(
-            children: [
-              ChecklistSelector(
-                value: updatedTask.checklistId == null
-                    ? null
-                    : ChecklistSelection(
-                        checklistId: updatedTask.checklistId!,
-                        columnId: updatedTask.columnId,
-                      ),
-                onChanged: (selection) async {
-                  if (selection.checklistId == updatedTask.checklistId &&
-                      selection.columnId == updatedTask.columnId) {
-                    return;
-                  }
-                  await organizationService.moveTree(
-                    updatedTask.id,
-                    targetColumnId: selection.columnId,
-                    targetChecklistId: selection.checklistId,
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text('已移动整棵任务树')));
-                },
-              ),
-              const Spacer(),
-              // 更多功能
-              PopupMenuButton<String>(
-                icon: Icon(
-                  Icons.more_vert,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                tooltip: '更多功能',
-                onSelected: (value) async {
-                  switch (value) {
-                    case 'associate':
-                      AssociateMainTaskDialog.show(context, updatedTask);
-                      break;
-                    case 'pin':
-                      await organizationService.setPinned(
-                        updatedTask.id,
-                        !updatedTask.isPinned,
-                      );
-                      break;
-                    case 'delete':
-                      await taskPageProvider.deleteTask(updatedTask);
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                      break;
-                    case 'copy':
-                      await creationService.duplicateTree(updatedTask.id);
-                      break;
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'pin',
-                    child: Row(
-                      children: [
-                        Icon(
-                          updatedTask.isPinned
-                              ? Icons.push_pin
-                              : Icons.push_pin_outlined,
-                          color: updatedTask.isPinned
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant,
+    return GestureDetector(
+      // header 位于不可滑动区域，手动接管纵向拖动以驱动 BottomSheet 吸附
+      onVerticalDragUpdate: (details) {
+        final controller = draggableController;
+        if (controller == null || !controller.isAttached) return;
+        final screenHeight = MediaQuery.of(context).size.height;
+        if (screenHeight <= 0) return;
+        final primaryDelta = details.primaryDelta;
+        if (primaryDelta == null) return;
+        final target = (controller.size - primaryDelta / screenHeight).clamp(
+          0.0,
+          1.0,
+        );
+        controller.jumpTo(target);
+      },
+      onVerticalDragEnd: (_) {
+        final controller = draggableController;
+        if (controller == null || !controller.isAttached) return;
+        final current = controller.size;
+        final nearest = snapSizes.reduce(
+          (a, b) => (a - current).abs() < (b - current).abs() ? a : b,
+        );
+        controller.animateTo(
+          nearest,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 第一行：所属清单与更多操作
+            Row(
+              children: [
+                ChecklistSelector(
+                  value: updatedTask.checklistId == null
+                      ? null
+                      : ChecklistSelection(
+                          checklistId: updatedTask.checklistId!,
+                          columnId: updatedTask.columnId,
                         ),
-                        const SizedBox(width: 8),
-                        Text(updatedTask.isPinned ? '取消置顶' : '置顶任务'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'associate',
-                    child: Row(
-                      children: [
-                        Icon(Icons.link, color: colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 8),
-                        const Text('关联主任务'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete, color: colorScheme.error),
-                        const SizedBox(width: 8),
-                        const Text('删除'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'copy',
-                    child: Row(
-                      children: [
-                        Icon(Icons.copy, color: colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 8),
-                        const Text('复制'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // 第二行：完成状态与任务标题
-          Row(
-            children: [
-              TaskCheckbox(
-                value: updatedTask.isDone,
-                onChanged: (newValue) async {
-                  await completionService.setCompleted(
-                    updatedTask.id,
-                    newValue,
-                  );
-                },
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: InlineEditableTextField(
-                  key: ValueKey('title_${updatedTask.id}'),
-                  value: updatedTask.name,
-                  onSubmit: onRename,
-                  padding: EdgeInsets.zero,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 6),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // 第三行：时间与优先级属性
-          Row(
-            children: [
-              const SizedBox(width: 32),
-              Expanded(
-                child: DateTimeSelector(
-                  isHighlight: true,
-                  initialTime: updatedTask.time,
-                  loadSchedule: () =>
-                      scheduleService.scheduleOf(updatedTask.id),
-                  onChanged: (result) async {
-                    final mutation = await scheduleService.reschedule(
-                      task.id,
-                      TaskSchedule(
-                        time: result.time,
-                        repeat: result.repeat,
-                        notificationEnabled: result.notificationEnabled,
-                        reminderOffsets: result.reminderOffsets,
-                        allDayReminders: result.allDayReminders,
-                      ),
-                      expectedRevision: updatedTask.revision,
-                    );
-                    for (final warning in mutation.warnings) {
-                      getIt<AppMessageService>().showWarning(warning.message);
+                  onChanged: (selection) async {
+                    if (selection.checklistId == updatedTask.checklistId &&
+                        selection.columnId == updatedTask.columnId) {
+                      return;
                     }
+                    await organizationService.moveTree(
+                      updatedTask.id,
+                      targetColumnId: selection.columnId,
+                      targetChecklistId: selection.checklistId,
+                    );
                   },
                 ),
-              ),
-              const SizedBox(width: 12),
-              TaskPrioritySelector(
-                value: updatedTask.priority,
-                onChanged: (priority) =>
-                    classificationService.setPriority(updatedTask.id, priority),
-              ),
-            ],
-          ),
-        ],
+                const Spacer(),
+                // 更多功能
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  tooltip: '更多功能',
+                  onSelected: (value) async {
+                    switch (value) {
+                      case 'associate':
+                        AssociateMainTaskDialog.show(context, updatedTask);
+                        break;
+                      case 'pin':
+                        await organizationService.setPinned(
+                          updatedTask.id,
+                          !updatedTask.isPinned,
+                        );
+                        break;
+                      case 'delete':
+                        await taskPageProvider.deleteTask(updatedTask);
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                        break;
+                      case 'copy':
+                        await creationService.duplicateTree(updatedTask.id);
+                        break;
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'pin',
+                      child: Row(
+                        children: [
+                          Icon(
+                            updatedTask.isPinned
+                                ? Icons.push_pin
+                                : Icons.push_pin_outlined,
+                            color: updatedTask.isPinned
+                                ? colorScheme.primary
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(updatedTask.isPinned ? '取消置顶' : '置顶任务'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'associate',
+                      child: Row(
+                        children: [
+                          Icon(Icons.link, color: colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 8),
+                          const Text('关联主任务'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete, color: colorScheme.error),
+                          const SizedBox(width: 8),
+                          const Text('删除'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'copy',
+                      child: Row(
+                        children: [
+                          Icon(Icons.copy, color: colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 8),
+                          const Text('复制'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // 第二行：完成状态与任务标题
+            Row(
+              children: [
+                TaskCheckbox(
+                  value: updatedTask.isDone,
+                  onChanged: (newValue) async {
+                    await completionService.setCompleted(
+                      updatedTask.id,
+                      newValue,
+                    );
+                  },
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InlineEditableTextField(
+                    key: ValueKey('title_${updatedTask.id}'),
+                    value: updatedTask.name,
+                    onSubmit: onRename,
+                    padding: EdgeInsets.zero,
+                    maxLines: null,
+                    textInputAction: TextInputAction.done,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 6),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // 第三行：时间与优先级属性
+            Row(
+              children: [
+                const SizedBox(width: 32),
+                Expanded(
+                  child: DateTimeSelector(
+                    isHighlight: true,
+                    initialTime: updatedTask.time,
+                    loadSchedule: () =>
+                        scheduleService.scheduleOf(updatedTask.id),
+                    onChanged: (result) async {
+                      final mutation = await scheduleService.reschedule(
+                        task.id,
+                        TaskSchedule(
+                          time: result.time,
+                          repeat: result.repeat,
+                          notificationEnabled: result.notificationEnabled,
+                          reminderOffsets: result.reminderOffsets,
+                          allDayReminders: result.allDayReminders,
+                        ),
+                        expectedRevision: updatedTask.revision,
+                      );
+                      for (final warning in mutation.warnings) {
+                        getIt<AppMessageService>().showWarning(warning.message);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                TaskPrioritySelector(
+                  value: updatedTask.priority,
+                  onChanged: (priority) => classificationService.setPriority(
+                    updatedTask.id,
+                    priority,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/utils/debounce_utils.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -22,10 +21,14 @@ class TaskDetailPage extends StatefulWidget {
     super.key,
     required this.taskId,
     this.scrollController,
+    this.draggableController,
+    this.snapSizes,
   });
 
   final int taskId;
   final ScrollController? scrollController;
+  final DraggableScrollableController? draggableController;
+  final List<double>? snapSizes;
 
   @override
   State<StatefulWidget> createState() => _TaskDetailPageState();
@@ -34,7 +37,9 @@ class TaskDetailPage extends StatefulWidget {
     BuildContext context,
     Task task, {
     double initialChildSize = 0.6,
+    List<double> snapSizes = const [0.6, 1.0],
   }) {
+    final draggableController = DraggableScrollableController();
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -42,13 +47,13 @@ class TaskDetailPage extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => DraggableScrollableSheet(
+        controller: draggableController,
         expand: false,
-        // 仅两种可见状态：默认 0.6 和 全屏 1.0
+        // snap 开启后，snapSizes 中的尺寸之间可切换
         initialChildSize: initialChildSize,
-        minChildSize: 0.6,
+        minChildSize: snapSizes.first,
         snap: true,
-        // snap 开启后，snapSizes 设置可切换状态
-        snapSizes: const [0.6, 1.0],
+        snapSizes: snapSizes,
         builder: (context, scrollController) {
           return Material(
             color: Theme.of(context).colorScheme.surfaceContainerLowest,
@@ -66,13 +71,15 @@ class TaskDetailPage extends StatefulWidget {
                 child: TaskDetailPage(
                   taskId: task.id,
                   scrollController: scrollController,
+                  draggableController: draggableController,
+                  snapSizes: snapSizes,
                 ),
               ),
             ),
           );
         },
       ),
-    );
+    ).whenComplete(draggableController.dispose);
   }
 }
 
@@ -157,6 +164,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
           TaskDetailHeader(
             task: task!,
             onRename: (updated) => contentService.rename(task!.id, updated),
+            draggableController: widget.draggableController,
+            snapSizes: widget.snapSizes,
           ),
 
           // 中区域 (Middle region) - 支持上下滑动
@@ -184,7 +193,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                             TextButton(
                               child: Text('父任务: ${snapshot.data!.name} >'),
                               onPressed: () {
-                                context.push('/tasks/${task!.parentTaskId!}');
+                                TaskDetailPage.show(
+                                  context,
+                                  snapshot.data!,
+                                  initialChildSize: 1.0,
+                                  snapSizes: const [1.0],
+                                );
                               },
                             ),
                           ],

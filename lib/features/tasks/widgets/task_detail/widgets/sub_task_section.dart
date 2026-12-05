@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
@@ -66,7 +66,12 @@ class SubTaskSection extends StatelessWidget {
                 ),
                 title: GestureDetector(
                   onTap: () {
-                    context.push('/tasks/${task.id}');
+                    TaskDetailPage.show(
+                      context,
+                      task,
+                      initialChildSize: 1.0,
+                      snapSizes: const [1.0],
+                    );
                   },
                   child: Text(
                     task.name,

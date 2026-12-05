@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 class InlineEditableTextField extends StatefulWidget {
@@ -9,6 +11,9 @@ class InlineEditableTextField extends StatefulWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
     this.style,
     this.decoration = const InputDecoration(border: InputBorder.none),
+    this.minLines,
+    this.maxLines = 1,
+    this.textInputAction,
   });
 
   final String value;
@@ -17,6 +22,9 @@ class InlineEditableTextField extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final TextStyle? style;
   final InputDecoration decoration;
+  final int? minLines;
+  final int? maxLines;
+  final TextInputAction? textInputAction;
 
   @override
   State<InlineEditableTextField> createState() =>
@@ -32,6 +40,23 @@ class _InlineEditableTextFieldState extends State<InlineEditableTextField> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.value);
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  void _handleFocusChange() {
+    if (!mounted) return;
+    if (_focusNode.hasFocus) {
+      if (!_isEditing) {
+        setState(() {
+          _isEditing = true;
+        });
+      }
+      return;
+    }
+    // 失焦即保存：点击空白处、切换输入框或关闭面板都会走到这里
+    if (_isEditing) {
+      unawaited(_commit(_controller.text));
+    }
   }
 
   @override
@@ -55,7 +80,7 @@ class _InlineEditableTextFieldState extends State<InlineEditableTextField> {
       await widget.onSubmit(value);
     }
     widget.onFieldSubmitted?.call(value);
-    if (mounted) {
+    if (mounted && !_focusNode.hasFocus) {
       setState(() {
         _isEditing = false;
       });
@@ -69,21 +94,14 @@ class _InlineEditableTextFieldState extends State<InlineEditableTextField> {
       controller: _controller,
       focusNode: _focusNode,
       decoration: widget.decoration,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      textInputAction: widget.textInputAction,
       style:
           widget.style ??
           const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-      onTap: () {
-        if (!_isEditing) {
-          setState(() {
-            _isEditing = true;
-          });
-          _focusNode.requestFocus();
-        }
-      },
-      onSubmitted: _commit,
-      onEditingComplete: () async {
-        await _commit(_controller.text);
-      },
+      // 移动端默认不会因点击空白处而失焦，这里显式失焦以触发保存
+      onTapOutside: (_) => _focusNode.unfocus(),
     ),
   );
 }
