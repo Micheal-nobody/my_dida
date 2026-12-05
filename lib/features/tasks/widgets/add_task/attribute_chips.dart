@@ -11,20 +11,17 @@ class AttributeChips extends StatelessWidget {
     if (tags.isEmpty) {
       return const SizedBox.shrink();
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 4),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        children: tags
-            .map(
-              (tag) => InputChip(
-                label: Text(tag, style: const TextStyle(fontSize: 11)),
-                onDeleted: () => onDelete(tag),
-              ),
-            )
-            .toList(),
-      ),
+    return Wrap(
+      spacing: 3,
+      runSpacing: 2,
+      children: tags
+          .map(
+            (tag) => InputChip(
+              label: Text(tag, style: const TextStyle(fontSize: 11)),
+              onDeleted: () => onDelete(tag),
+            ),
+          )
+          .toList(),
     );
   }
 }

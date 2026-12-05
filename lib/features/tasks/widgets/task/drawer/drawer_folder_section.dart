@@ -4,6 +4,7 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
+import 'package:my_dida/features/tasks/widgets/task/drawer/task_drawer_sub_section/drawer_checklist_tile.dart';
 
 class DrawerFolderSection extends StatefulWidget {
   final ChecklistFolder folder;
@@ -35,7 +36,6 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
   late final Animation<double> _heightFactor;
   late final Animation<double> _iconTurns;
   bool _isCollapsed = true;
-  Offset _tapPosition = Offset.zero;
 
   @override
   void initState() {
@@ -151,98 +151,23 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final entity in widget.checklists)
-                _buildCustomChecklistTile(
+                DrawerCustomChecklistTile(
                   checklist: widget.provider.convertToVO(entity),
                   count: widget.counts[entity.id] ?? 0,
                   selected: widget.currentChecklist.id == entity.id,
+                  isNested: true,
                   onTap: () => widget.onChecklistTap(
                     widget.provider.convertToVO(entity),
                   ),
-                  isNested: true,
+                  onLongPress: (tapPosition) => widget.onChecklistLongPress(
+                    widget.provider.convertToVO(entity),
+                    tapPosition,
+                  ),
                 ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildCustomChecklistTile({
-    required ChecklistVO checklist,
-    required int count,
-    required bool selected,
-    required VoidCallback onTap,
-    bool isNested = false,
-  }) {
-    final leftPadding = Dimensions.paddingS + (isNested ? 24.0 : 0.0);
-
-    return Padding(
-      key: ValueKey('custom_list_${checklist.id}'),
-      padding: const EdgeInsets.only(top: Dimensions.paddingXS),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Dimensions.radiusL),
-          onTap: onTap,
-          onTapDown: (details) {
-            _tapPosition = details.globalPosition;
-          },
-          onLongPress: () =>
-              widget.onChecklistLongPress(checklist, _tapPosition),
-          child: Container(
-            padding: EdgeInsets.only(
-              left: leftPadding,
-              right: Dimensions.paddingS,
-              top: Dimensions.paddingXS,
-              bottom: Dimensions.paddingXS,
-            ),
-            decoration: BoxDecoration(
-              color: selected ? checklist.color.withValues(alpha: 0.12) : null,
-              borderRadius: BorderRadius.circular(Dimensions.radiusL),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: Center(
-                    child: Icon(
-                      Icons.menu_rounded,
-                      color: checklist.color,
-                      size: Dimensions.iconS,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Dimensions.paddingS),
-                Expanded(
-                  child: Text(
-                    checklist.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected
-                          ? checklist.color
-                          : Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: selected
-                        ? checklist.color
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

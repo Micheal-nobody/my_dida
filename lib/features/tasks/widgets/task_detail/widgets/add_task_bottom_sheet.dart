@@ -273,6 +273,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // task name
               TextField(
                 controller: textController,
                 autofocus: !hasInitPreset,
@@ -288,7 +289,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                     color: Theme.of(context).colorScheme.error,
                   ),
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
                 ),
                 onSubmitted: (value) => addTask(context),
                 onChanged: (value) {
@@ -299,6 +300,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   }
                 },
               ),
+
+              // description
               TextField(
                 controller: descController,
                 maxLines: null,
@@ -308,18 +311,27 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 4),
+                  contentPadding: EdgeInsets.symmetric(vertical: 2),
                 ),
               ),
-              const SizedBox(height: 8),
-              AttributeChips(
-                tags: task.tags,
-                onDelete: (tag) {
-                  setState(() {
-                    task.tags.remove(tag);
-                  });
-                },
+
+              // tags
+              Wrap(
+                spacing: 3,
+                runSpacing: 2,
+                children: task.tags
+                  .map(
+                    (tag) => InputChip(
+                      label: Text(tag, style: const TextStyle(fontSize: 11)),
+                      onDeleted: () =>setState(() {
+                            task.tags.remove(tag);
+                          }),
+                    ),
+                  )
+                  .toList(),
               ),
+              
+              // checkpoints
               if (task.checkpoints.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -347,7 +359,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   },
                 ),
               ],
-              const SizedBox(height: 6),
+              
+              // 底部 toolbar
               Row(
                 children: [
                   Expanded(
