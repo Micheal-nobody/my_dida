@@ -8,7 +8,6 @@ import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
-import 'package:my_dida/features/settings/widgets/view_changer_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_column_group.dart';
@@ -121,7 +120,11 @@ class _TaskPageState extends State<TaskPage> {
                           : Icons.dashboard,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
-                    onPressed: () => ViewChangerDialog.show(context),
+                    onPressed: () => taskPageProvider.setViewMode(
+                            taskPageProvider.viewState.viewMode == ChecklistViewMode.list
+                                ? ChecklistViewMode.kanban
+                                : ChecklistViewMode.list
+                            )
                   ),
                   PopupMenuButton<String>(
                     icon: Icon(
