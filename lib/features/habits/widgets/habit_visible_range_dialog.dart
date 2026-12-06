@@ -53,13 +53,19 @@ class _HabitVisibleRangeDialogState extends State<HabitVisibleRangeDialog> {
       );
       Navigator.of(context).pop();
     },
-    confirmButtonColor: Colors.blue,
+    confirmButtonColor: Theme.of(context).colorScheme.primary,
     useFullWidthButtons: true,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('打卡状态', style: TextStyle(fontSize: 14, color: Colors.grey)),
+        Text(
+          '打卡状态',
+          style: TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -85,7 +91,13 @@ class _HabitVisibleRangeDialogState extends State<HabitVisibleRangeDialog> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text('提醒时段', style: TextStyle(fontSize: 14, color: Colors.grey)),
+        Text(
+          '提醒时段',
+          style: TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -117,7 +129,13 @@ class _HabitVisibleRangeDialogState extends State<HabitVisibleRangeDialog> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text('习惯频次', style: TextStyle(fontSize: 14, color: Colors.grey)),
+        Text(
+          '习惯频次',
+          style: TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -154,7 +172,7 @@ class _HabitVisibleRangeDialogState extends State<HabitVisibleRangeDialog> {
   }) => ChoiceChip(
     label: Text(label),
     selected: selected,
-    selectedColor: Colors.blue.shade100,
+    selectedColor: Theme.of(context).colorScheme.primaryContainer,
     onSelected: (_) => onSelected(),
   );
 }

@@ -108,13 +108,13 @@ class PomodoroPresetCard extends StatelessWidget {
                 },
                 child: isRunningThis
                     ? SizedBox(
-                        width: 36,
-                        height: 36,
+                        width: 24,
+                        height: 24,
                         child: CircularProgressIndicator(
                           value: provider.totalDuration > 0
                               ? provider.duration / provider.totalDuration
                               : 1.0,
-                          strokeWidth: 4,
+                          strokeWidth: 5,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             Theme.of(context).colorScheme.primary,
                           ),

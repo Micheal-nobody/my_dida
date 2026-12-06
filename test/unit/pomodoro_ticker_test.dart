@@ -50,11 +50,7 @@ void main() {
       () async {
         DateTime mockTime = DateTime(2026, 6, 19, 10);
 
-        // 创建 Ticker 并将 autoStartBreak 设为 false 以便断言当前状态
-        final ticker = PomodoroTicker(
-          autoStartBreak: false,
-          currentTimeProvider: () => mockTime,
-        );
+        final ticker = PomodoroTicker(currentTimeProvider: () => mockTime);
 
         ticker.start();
 
@@ -67,9 +63,16 @@ void main() {
         // 手动触发一次 tick，走完剩余 25 分钟的秒数
         ticker.tick(25 * 60);
 
-        // 验证状态机已经自动流转为短休，并且已不再运行
+        // 验证状态机已经流转为短休，但会等待用户确认后才开始
         expect(ticker.status, PomodoroStatus.shortBreak);
         expect(ticker.isRunning, false);
+        expect(ticker.awaitingNextPhase, true);
+        expect(ticker.duration, 5 * 60);
+
+        // 用户确认后才开始休息
+        ticker.start();
+        expect(ticker.isRunning, true);
+        expect(ticker.awaitingNextPhase, false);
         expect(ticker.duration, 5 * 60);
 
         // 校验派发了专注完成事件
@@ -89,7 +92,6 @@ void main() {
     test('多次专注循环后自动流转为长休，并在长休结束后重置循环', () {
       final ticker = PomodoroTicker(
         longBreakInterval: 2, // 设长休间隔为 2 次专注
-        autoStartBreak: false,
       );
 
       // 第一轮专注
@@ -143,11 +145,7 @@ void main() {
     });
 
     test('在运行中更新设置，不应重置当前状态与计时，新设置应在下个阶段生效', () {
-      final ticker = PomodoroTicker(
-        focusMinutes: 25,
-        shortBreakMinutes: 5,
-        autoStartBreak: false,
-      );
+      final ticker = PomodoroTicker();
 
       ticker.start();
       expect(ticker.status, PomodoroStatus.focus);

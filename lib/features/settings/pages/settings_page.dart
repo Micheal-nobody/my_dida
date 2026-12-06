@@ -19,6 +19,7 @@ class SettingsPage extends StatelessWidget {
     final configProvider = Provider.of<SidebarConfigProvider>(context);
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final config = configProvider.config;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -37,20 +38,18 @@ class SettingsPage extends StatelessWidget {
               horizontal: Dimensions.paddingM,
               vertical: Dimensions.paddingXS,
             ),
-            color: Colors.white,
+            color: colorScheme.surfaceContainerLowest,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: Colors.grey.shade200,
+                backgroundColor: colorScheme.surfaceContainerHighest,
                 child: Icon(
                   Icons.person,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
               title: const Text(
@@ -72,13 +71,11 @@ class SettingsPage extends StatelessWidget {
               horizontal: Dimensions.paddingM,
               vertical: Dimensions.paddingXS,
             ),
-            color: Colors.white,
+            color: colorScheme.surfaceContainerLowest,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Column(
               children: [
@@ -106,7 +103,7 @@ class SettingsPage extends StatelessWidget {
                 Divider(
                   height: 1,
                   indent: 50,
-                  color: Theme.of(context).colorScheme.outlineVariant,
+                  color: colorScheme.outlineVariant,
                 ),
                 ListTile(
                   leading: const Icon(Icons.menu_open),
@@ -117,7 +114,7 @@ class SettingsPage extends StatelessWidget {
                 Divider(
                   height: 1,
                   indent: 50,
-                  color: Theme.of(context).colorScheme.outlineVariant,
+                  color: colorScheme.outlineVariant,
                 ),
                 ListTile(
                   leading: const Icon(Icons.volume_up_outlined),
@@ -132,7 +129,7 @@ class SettingsPage extends StatelessWidget {
                 Divider(
                   height: 1,
                   indent: 50,
-                  color: Theme.of(context).colorScheme.outlineVariant,
+                  color: colorScheme.outlineVariant,
                 ),
                 ListTile(
                   leading: const Icon(Icons.language),
@@ -162,13 +159,11 @@ class SettingsPage extends StatelessWidget {
               horizontal: Dimensions.paddingM,
               vertical: Dimensions.paddingXS,
             ),
-            color: Colors.white,
+            color: colorScheme.surfaceContainerLowest,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Column(
               children: [
@@ -181,7 +176,7 @@ class SettingsPage extends StatelessWidget {
                 Divider(
                   height: 1,
                   indent: 50,
-                  color: Theme.of(context).colorScheme.outlineVariant,
+                  color: colorScheme.outlineVariant,
                 ),
                 ListTile(
                   leading: const Icon(Icons.tune_rounded),
@@ -198,7 +193,7 @@ class SettingsPage extends StatelessWidget {
                 Divider(
                   height: 1,
                   indent: 50,
-                  color: Theme.of(context).colorScheme.outlineVariant,
+                  color: colorScheme.outlineVariant,
                 ),
                 ListTile(
                   leading: const Icon(Icons.inbox_outlined),
@@ -247,13 +242,11 @@ class SettingsPage extends StatelessWidget {
               horizontal: Dimensions.paddingM,
               vertical: Dimensions.paddingXS,
             ),
-            color: Colors.white,
+            color: colorScheme.surfaceContainerLowest,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Column(
               children: [

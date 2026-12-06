@@ -150,7 +150,7 @@ class _CalendarAllDayTaskSectionState extends State<CalendarAllDayTaskSection> {
                           ? Theme.of(context).colorScheme.primary
                           : Theme.of(
                               context,
-                            ).colorScheme.outlineVariant.withValues(alpha: 0.3),
+                            ).colorScheme.outlineVariant.withValues(alpha: 0.5),
                       width: candidateData.isNotEmpty ? 2.0 : 1.0,
                     ),
                   ),

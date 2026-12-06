@@ -17,6 +17,30 @@ class PomodoroMiniControlBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PomodoroProvider>();
+    final awaiting = provider.awaitingNextPhase;
+    final awaitingBreak =
+        awaiting &&
+        (provider.status == PomodoroStatus.shortBreak ||
+            provider.status == PomodoroStatus.longBreak);
+
+    final String title;
+    final String subtitle;
+    if (awaitingBreak) {
+      title = '专注完成';
+      subtitle = provider.status == PomodoroStatus.longBreak
+          ? '点击开始长休'
+          : '点击开始短休';
+    } else if (awaiting) {
+      title = '休息结束';
+      subtitle = '点击开始下一轮专注';
+    } else {
+      title = provider.activePomodoro != null
+          ? provider.activePomodoro!.name
+          : (provider.associatedTask != null
+                ? provider.associatedTask!.name
+                : '普通番茄钟');
+      subtitle = provider.statusText;
+    }
 
     return GestureDetector(
       onTap: () {
@@ -47,7 +71,9 @@ class PomodoroMiniControlBar extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.sentiment_satisfied_alt_rounded,
+                awaitingBreak
+                    ? Icons.emoji_food_beverage_rounded
+                    : Icons.sentiment_satisfied_alt_rounded,
                 color: context.semanticColors.success,
                 size: 30,
               ),
@@ -59,11 +85,7 @@ class PomodoroMiniControlBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    provider.activePomodoro != null
-                        ? provider.activePomodoro!.name
-                        : (provider.associatedTask != null
-                              ? provider.associatedTask!.name
-                              : '普通番茄钟'),
+                    title,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -74,7 +96,7 @@ class PomodoroMiniControlBar extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    provider.statusText,
+                    subtitle,
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -94,37 +116,55 @@ class PomodoroMiniControlBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            // 播放/暂停控制按钮
-            GestureDetector(
-              onTap: () {
-                if (provider.isRunning && !provider.isPaused) {
-                  provider.pause();
-                } else {
-                  if (provider.isPaused) {
+            // 阶段结束时等待用户确认，否则显示播放/暂停控制按钮
+            if (awaiting)
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                onPressed: provider.start,
+                child: Text(
+                  awaitingBreak ? '开始休息' : '开始专注',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              )
+            else
+              GestureDetector(
+                onTap: () {
+                  if (provider.isRunning && !provider.isPaused) {
+                    provider.pause();
+                  } else if (provider.isPaused) {
                     provider.resume();
                   } else {
                     provider.start();
                   }
-                }
-              },
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  provider.isRunning && !provider.isPaused
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 24,
+                },
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    provider.isRunning && !provider.isPaused
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 24,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

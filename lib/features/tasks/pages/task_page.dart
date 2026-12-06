@@ -49,7 +49,6 @@ class _TaskPageState extends State<TaskPage> {
   }
 
   AppBar _buildSelectionAppBar(TaskPageProvider provider) => AppBar(
-    backgroundColor: Theme.of(context).colorScheme.primary,
     leading: IconButton(
       icon: Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface),
       onPressed: provider.clearSelection,
@@ -84,7 +83,6 @@ class _TaskPageState extends State<TaskPage> {
         appBar: taskPageProvider.isSelectionMode
             ? _buildSelectionAppBar(taskPageProvider)
             : AppBar(
-                backgroundColor: Theme.of(context).colorScheme.primary,
                 title: Row(
                   children: [
                     IconButton(
@@ -287,12 +285,8 @@ class _TaskPageState extends State<TaskPage> {
         floatingActionButton: taskPageProvider.isSelectionMode
             ? null
             : FloatingActionButton(
-                backgroundColor: Theme.of(context).colorScheme.primary,
                 shape: const CircleBorder(),
-                child: Icon(
-                  Icons.add,
-                  color: Theme.of(context).colorScheme.onPrimary,
-                ),
+                child:  const Icon(Icons.add),
                 onPressed: () {
                   AddTaskBottomSheet.show(
                     context: context,

@@ -21,7 +21,6 @@ class _HabitsPageState extends State<HabitsPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
         title: Text(
           '习惯',
           style: TextStyle(
@@ -129,12 +128,11 @@ class _HabitsPageState extends State<HabitsPage> {
       ),
 
       floatingActionButton: FloatingActionButton(
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add),
         onPressed: () {
           AddHabitDialog.show(context);
         },
-        shape: const CircleBorder(),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
       ),
     );
   }

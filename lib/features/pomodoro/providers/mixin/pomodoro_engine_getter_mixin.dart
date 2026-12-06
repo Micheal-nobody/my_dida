@@ -21,6 +21,8 @@ abstract class EngineManager {
 
   bool get isPaused => _engine.isPaused;
 
+  bool get awaitingNextPhase => _engine.awaitingNextPhase;
+
   int get completedPomodoroCount => _engine.completedPomodoroCount;
 
   DateTime? get startTime => _engine.startTime;
@@ -42,10 +44,6 @@ abstract class EngineManager {
   int get longBreakMinutes => _engine.longBreakMinutes;
 
   int get longBreakInterval => _engine.longBreakInterval;
-
-  bool get autoStartBreak => _engine.autoStartBreak;
-
-  bool get autoStartFocus => _engine.autoStartFocus;
 
   bool get autoCompletedTask => _engine.autoCompletedTask;
 
@@ -109,16 +107,12 @@ abstract class EngineManager {
     int? shortMin,
     int? longMin,
     int? interval,
-    bool? autoBreak,
-    bool? autoFocus,
     bool? autoComp,
   }) => _engine.updateSettings(
     focusMin: focusMin,
     shortMin: shortMin,
     longMin: longMin,
     interval: interval,
-    autoBreak: autoBreak,
-    autoFocus: autoFocus,
     autoComp: autoComp,
   );
 
@@ -129,10 +123,6 @@ abstract class EngineManager {
   set longBreakMinutes(int val) => updateSettings(longMin: val);
 
   set longBreakInterval(int val) => updateSettings(interval: val);
-
-  set autoStartBreak(bool val) => updateSettings(autoBreak: val);
-
-  set autoStartFocus(bool val) => updateSettings(autoFocus: val);
 
   set autoCompletedTask(bool val) => updateSettings(autoComp: val);
 }

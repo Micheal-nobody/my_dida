@@ -15,6 +15,12 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       warning = Colors.orange,
       onWarning = Colors.white;
 
+  AppSemanticColors.dark()
+    : success = Colors.green.shade300,
+      onSuccess = Colors.black87,
+      warning = Colors.orange.shade300,
+      onWarning = Colors.black87;
+
   final Color success;
   final Color onSuccess;
   final Color warning;

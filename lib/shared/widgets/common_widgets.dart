@@ -37,33 +37,45 @@ class CommonWidgets {
     double iconSize = 50,
     Color? selectedColor,
     Color? unselectedColor,
-  }) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: icons.map((iconData) {
-      final isSelected = selectedIcon == iconData['name'];
-      return GestureDetector(
-        onTap: () => onIconSelected(iconData['name']),
-        child: Container(
-          width: iconSize,
-          height: iconSize,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? (selectedColor ?? Colors.blue)
-                : (unselectedColor ?? Colors.grey[200]),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected ? (selectedColor ?? Colors.blue) : Colors.grey,
-              width: 2,
+  }) => Builder(
+    builder: (context) {
+      final colorScheme = Theme.of(context).colorScheme;
+      final activeSelectedColor = selectedColor ?? colorScheme.primary;
+      final activeUnselectedColor =
+          unselectedColor ?? colorScheme.surfaceContainerHighest;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: icons.map((iconData) {
+          final isSelected = selectedIcon == iconData['name'];
+          return GestureDetector(
+            onTap: () => onIconSelected(iconData['name']),
+            child: Container(
+              width: iconSize,
+              height: iconSize,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? activeSelectedColor
+                    : activeUnselectedColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isSelected
+                      ? activeSelectedColor
+                      : colorScheme.outline,
+                  width: 2,
+                ),
+              ),
+              child: Icon(
+                iconData['icon'],
+                color: isSelected
+                    ? colorScheme.onPrimary
+                    : colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          child: Icon(
-            iconData['icon'],
-            color: isSelected ? Colors.white : Colors.grey[600],
-          ),
-        ),
+          );
+        }).toList(),
       );
-    }).toList(),
+    },
   );
 
   /// 创建时间选择按钮

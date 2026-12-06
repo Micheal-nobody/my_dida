@@ -137,15 +137,16 @@ void showImportDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) {
+        final colorScheme = Theme.of(context).colorScheme;
         return AlertDialog(
           title: const Text('导入数据'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '警告：导入备份数据将会清空当前应用中所有的核心业务数据！此操作无法撤销。',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(color: colorScheme.error),
               ),
               const SizedBox(height: Dimensions.paddingM),
               DropdownButtonFormField<DataTransferFormat>(
@@ -227,8 +228,8 @@ void showImportDialog(
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
               ),
               onPressed: () async {
                 final path = controller.text.trim();
@@ -281,9 +282,9 @@ void showDeleteDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: const Text('删除所有数据'),
-      content: const Text(
+      content: Text(
         '警告：该操作将永久删除您的所有任务、清单、习惯、打卡记录、番茄记录！此操作是不可逆的，确认要继续吗？',
-        style: TextStyle(color: Colors.red),
+        style: TextStyle(color: Theme.of(dialogContext).colorScheme.error),
       ),
       actions: [
         TextButton(
@@ -292,8 +293,8 @@ void showDeleteDialog(
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
           ),
           onPressed: () async {
             final refreshCoordinator = _dataRefreshCoordinator(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/widgets/habit_check_in_dialog.dart';
@@ -19,6 +20,7 @@ class HabitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isSkipped = habit.isTodaySkipped;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Dismissible(
       key: Key('habit_${habit.id}'),
@@ -46,7 +48,9 @@ class HabitCard extends StatelessWidget {
       },
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        color: isSkipped ? Colors.grey.withValues(alpha: 0.5) : null,
+        color: isSkipped
+            ? colorScheme.surfaceContainer
+            : colorScheme.surfaceContainerLowest,
         child: ListTile(
           leading: Row(
             mainAxisSize: MainAxisSize.min,
@@ -54,11 +58,17 @@ class HabitCard extends StatelessWidget {
               Icon(
                 IconConstants.getIconByName(habit.icon) ?? Icons.star,
                 size: 24,
-                color: habit.isTodayCompleted ? Colors.green : Colors.grey,
+                color: habit.isTodayCompleted
+                    ? context.semanticColors.success
+                    : colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               if (habit.isTodayCompleted)
-                const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                Icon(
+                  Icons.check_circle,
+                  color: context.semanticColors.success,
+                  size: 20,
+                ),
             ],
           ),
 
@@ -66,7 +76,7 @@ class HabitCard extends StatelessWidget {
             habit.name,
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: isSkipped ? Colors.grey : null,
+              color: isSkipped ? colorScheme.onSurfaceVariant : null,
             ),
           ),
 
@@ -76,9 +86,11 @@ class HabitCard extends StatelessWidget {
               const SizedBox(height: 4),
               LinearProgressIndicator(
                 value: habit.getTodayProgress,
-                backgroundColor: Colors.grey[300],
+                backgroundColor: colorScheme.surfaceContainerHighest,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  habit.isTodayCompleted ? Colors.green : Colors.blue,
+                  habit.isTodayCompleted
+                      ? context.semanticColors.success
+                      : colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -91,7 +103,10 @@ class HabitCard extends StatelessWidget {
 
           trailing: Text(
             TimeFormatter.formatTimeOnly(habit.remindTime),
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(
+              fontSize: 12,
+              color: colorScheme.onSurfaceVariant,
+            ),
           ),
 
           onTap: isSkipped

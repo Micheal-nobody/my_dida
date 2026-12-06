@@ -41,7 +41,10 @@ class _AssociateTaskDialogState extends State<AssociateTaskDialog> {
         children: [
           const Text('关联专注任务'),
           IconButton(
-            icon: const Icon(Icons.add, color: Colors.blue),
+            icon: Icon(
+              Icons.add,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             tooltip: '新建任务',
             onPressed: () => {
               AddTaskBottomSheet.show(context: context).then((_) {
@@ -56,11 +59,13 @@ class _AssociateTaskDialogState extends State<AssociateTaskDialog> {
         width: double.maxFinite,
         height: 300,
         child: undoneTasks.isEmpty
-            ? const Center(
+            ? Center(
                 child: Text(
                   '暂无未完成任务，点击右上角 + 创建一个吧！',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               )
             : ListView.builder(
@@ -73,7 +78,9 @@ class _AssociateTaskDialogState extends State<AssociateTaskDialog> {
                       isSelected
                           ? Icons.radio_button_checked
                           : Icons.radio_button_off,
-                      color: isSelected ? Colors.blue : Colors.grey,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     title: Text(
                       task.name,
@@ -107,7 +114,10 @@ class _AssociateTaskDialogState extends State<AssociateTaskDialog> {
             onPressed: () {
               Navigator.of(context).pop(); // 返回 null 表示清除绑定
             },
-            child: const Text('取消关联', style: TextStyle(color: Colors.red)),
+            child: Text(
+              '取消关联',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(_selectedTask), // 取消，不更改选择

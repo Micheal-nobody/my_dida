@@ -311,7 +311,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.fromLTRB(0, 0, 0, 0),
+                  contentPadding: EdgeInsets.zero,
                 ),
               ),
 

@@ -36,7 +36,9 @@ class DrawerHeaderSection extends StatelessWidget {
                   width: Dimensions.avatarM,
                   height: Dimensions.avatarM,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(Dimensions.radiusL),
                   ),
                   child: Icon(

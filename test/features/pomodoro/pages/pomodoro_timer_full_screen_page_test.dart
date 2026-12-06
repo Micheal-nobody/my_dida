@@ -1,11 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_dida/features/pomodoro/pages/pomodoro_timer_full_screen_page.dart';
+import 'package:my_dida/core/themes/app_color_palette.dart';
+import 'package:my_dida/core/themes/app_theme.dart';
 
 void main() {
-  test('普通模式必须使用完全不透明的白色背景', () {
-    expect(timerDefaultBackgroundColor.a, 1.0);
-    expect(timerDefaultBackgroundColor.r, 1.0);
-    expect(timerDefaultBackgroundColor.g, 1.0);
-    expect(timerDefaultBackgroundColor.b, 1.0);
+  test('深色主题使用深色 ColorScheme，且 Scaffold 背景跟随 surface', () {
+    final theme = AppTheme.dark(AppColorPalette.blue);
+
+    expect(theme.brightness, Brightness.dark);
+    expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);
   });
 }

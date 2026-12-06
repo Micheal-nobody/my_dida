@@ -25,7 +25,7 @@ class DynamicPomodoroIcon extends StatelessWidget {
                           ? pomodoroProvider.duration /
                                 pomodoroProvider.totalDuration
                           : 1.0,
-                      strokeWidth: 3,
+                      strokeWidth: 5,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         Theme.of(context).colorScheme.primary,
                       ),

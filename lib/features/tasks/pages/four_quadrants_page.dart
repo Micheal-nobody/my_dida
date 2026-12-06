@@ -237,7 +237,9 @@ class FourQuadrantsPage extends StatelessWidget {
                         child: Text(
                           '暂无任务',
                           style: TextStyle(
-                            color: Colors.grey[400],
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             fontSize: 12,
                           ),
                         ),
@@ -302,8 +304,12 @@ class FourQuadrantsPage extends StatelessWidget {
                                             ? TextDecoration.lineThrough
                                             : TextDecoration.none,
                                         color: task.isDone
-                                            ? Colors.grey
-                                            : Colors.black87,
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant
+                                            : Theme.of(
+                                                context,
+                                              ).colorScheme.onSurface,
                                       ),
                                     ),
                                   ),
@@ -394,7 +400,7 @@ class _FourQuadrantsSettingsSheetState
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

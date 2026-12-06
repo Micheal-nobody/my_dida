@@ -18,6 +18,8 @@ import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
+import 'package:my_dida/features/settings/models/sidebar_config.dart'
+    as settings;
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
@@ -233,10 +235,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final themeController = context.watch<AppThemeController>();
+    final sidebarConfig = context.watch<SidebarConfigProvider>().config;
+    final themeMode = switch (sidebarConfig.theme) {
+      settings.AppTheme.system => ThemeMode.system,
+      settings.AppTheme.light => ThemeMode.light,
+      settings.AppTheme.dark => ThemeMode.dark,
+    };
     return MaterialApp.router(
       title: 'My dida',
       theme: AppTheme.light(themeController.palette),
-      themeMode: themeController.themeMode,
+      darkTheme: AppTheme.dark(themeController.palette),
+      themeMode: themeMode,
       scaffoldMessengerKey: getIt<AppMessageService>().scaffoldMessengerKey,
 
       /// 路由配置

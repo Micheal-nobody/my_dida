@@ -18,6 +18,8 @@ abstract interface class PomodoroSessionController {
 
   bool get isPaused;
 
+  bool get awaitingNextPhase;
+
   int get completedPomodoroCount;
 
   DateTime? get startTime;
@@ -58,10 +60,6 @@ abstract interface class PomodoroSettings {
 
   int get longBreakInterval;
 
-  bool get autoStartBreak;
-
-  bool get autoStartFocus;
-
   bool get autoCompletedTask;
 
   bool get isWakelockEnabled;
@@ -73,8 +71,6 @@ abstract interface class PomodoroSettings {
     int? shortMin,
     int? longMin,
     int? interval,
-    bool? autoBreak,
-    bool? autoFocus,
     bool? autoComp,
   });
 

@@ -97,7 +97,6 @@ class _CalendarPageState extends State<CalendarPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
         title: GestureDetector(
           onTap: () => _showDatePicker(selectedDate, calendarPageProvider),
           child: Row(
@@ -353,9 +352,8 @@ class _CalendarPageState extends State<CalendarPage> {
               ],
             ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Theme.of(context).colorScheme.primary,
         shape: const CircleBorder(),
-        child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
+        child: const Icon(Icons.add),
         onPressed: () {
           AddTaskBottomSheet.show(
             context: context,

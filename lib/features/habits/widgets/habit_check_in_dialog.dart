@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
@@ -77,6 +78,7 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
           final isCompleted = habit.isTodayCompleted;
           final progress = habit.getTodayProgress;
 
+          final colorScheme = Theme.of(context).colorScheme;
           final accentColor =
               widget.accentColor ?? Theme.of(context).colorScheme.primary;
 
@@ -85,7 +87,9 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
               children: [
                 Icon(
                   IconConstants.getIconByName(habit.icon) ?? Icons.star,
-                  color: isCompleted ? Colors.green : accentColor,
+                  color: isCompleted
+                      ? context.semanticColors.success
+                      : accentColor,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -100,21 +104,26 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: colorScheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
                     children: [
                       Text(
                         '今日进度',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       LinearProgressIndicator(
                         value: progress,
-                        backgroundColor: Colors.grey[300],
+                        backgroundColor: colorScheme.surfaceContainerHighest,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          isCompleted ? Colors.green : accentColor,
+                          isCompleted
+                              ? context.semanticColors.success
+                              : accentColor,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -147,7 +156,10 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                   ],
                   Text(
                     '向右滑动完成打卡',
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _buildSlideButton(accentColor, habitCommands),
@@ -155,23 +167,27 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.green[50],
+                      color: context.semanticColors.success.withValues(
+                        alpha: 0.12,
+                      ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green[200]!),
+                      border: Border.all(
+                        color: context.semanticColors.success,
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.check_circle,
-                          color: Colors.green,
+                          color: context.semanticColors.success,
                           size: 24,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           '今日已完成！',
                           style: TextStyle(
-                            color: Colors.green[700],
+                            color: context.semanticColors.success,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -194,104 +210,110 @@ class _HabitCheckInDialogState extends State<HabitCheckInDialog>
   Widget _buildSlideButton(
     Color accentColor,
     HabitCommandService habitCommands,
-  ) => Container(
-    height: 60,
-    width: 250,
-    decoration: BoxDecoration(
-      color: Colors.grey[200],
-      borderRadius: BorderRadius.circular(30),
-    ),
-    child: Stack(
-      children: [
-        // 背景轨道
-        Positioned.fill(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.grey[200],
-              borderRadius: BorderRadius.circular(30),
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 60,
+      width: 250,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Stack(
+        children: [
+          // 背景轨道
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(30),
+              ),
             ),
           ),
-        ),
 
-        // 已滑过的进度
-        AnimatedBuilder(
-          animation: _slideAnimation,
-          builder: (context, child) {
-            final double progressWidth = (_slideAnimation.value * 200 + 50)
-                .clamp(0.0, 250.0);
-            return Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: Container(
-                width: progressWidth,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(30),
+          // 已滑过的进度
+          AnimatedBuilder(
+            animation: _slideAnimation,
+            builder: (context, child) {
+              final double progressWidth = (_slideAnimation.value * 200 + 50)
+                  .clamp(0.0, 250.0);
+              return Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                child: Container(
+                  width: progressWidth,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
                 ),
-              ),
-            );
-          },
-        ),
+              );
+            },
+          ),
 
-        // 滑动按钮
-        AnimatedBuilder(
-          animation: _slideAnimation,
-          builder: (context, child) => Positioned(
-            left: _slideAnimation.value * 200,
-            top: 5,
-            child: GestureDetector(
-              onPanUpdate: (details) {
-                final progress = details.localPosition.dx / 200;
-                _slideController.value = progress.clamp(0.0, 1.0);
-              },
-              onPanEnd: (details) {
-                if (_slideController.value > 0.8) {
-                  final value = int.tryParse(_inputController.text);
-                  if (value == null || value <= 0) {
-                    setState(() => _inputError = '请输入大于 0 的整数');
+          // 滑动按钮
+          AnimatedBuilder(
+            animation: _slideAnimation,
+            builder: (context, child) => Positioned(
+              left: _slideAnimation.value * 200,
+              top: 5,
+              child: GestureDetector(
+                onPanUpdate: (details) {
+                  final progress = details.localPosition.dx / 200;
+                  _slideController.value = progress.clamp(0.0, 1.0);
+                },
+                onPanEnd: (details) {
+                  if (_slideController.value > 0.8) {
+                    final value = int.tryParse(_inputController.text);
+                    if (value == null || value <= 0) {
+                      setState(() => _inputError = '请输入大于 0 的整数');
+                      _slideController.reverse();
+                      return;
+                    }
+                    _slideController.forward().then((_) async {
+                      await habitCommands.checkIn(widget.habit, value: value);
+                      setState(() {
+                        _isCheckedIn = true;
+                      });
+                      Future.delayed(const Duration(seconds: 1), () {
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      });
+                    });
+                  } else {
                     _slideController.reverse();
-                    return;
                   }
-                  _slideController.forward().then((_) async {
-                    await habitCommands.checkIn(widget.habit, value: value);
-                    setState(() {
-                      _isCheckedIn = true;
-                    });
-                    Future.delayed(const Duration(seconds: 1), () {
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    });
-                  });
-                } else {
-                  _slideController.reverse();
-                }
-              },
-              child: Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: accentColor,
-                  shape: BoxShape.circle,
+                },
+                child: Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_forward,
+                    color: colorScheme.onPrimary,
+                  ),
                 ),
-                child: const Icon(Icons.arrow_forward, color: Colors.white),
               ),
             ),
           ),
-        ),
 
-        // 文字提示
-        Center(
-          child: Text(
-            _isCheckedIn ? '完成！' : '滑动打卡',
-            style: TextStyle(
-              color: Colors.grey[600],
-              fontWeight: FontWeight.bold,
+          // 文字提示
+          Center(
+            child: Text(
+              _isCheckedIn ? '完成！' : '滑动打卡',
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

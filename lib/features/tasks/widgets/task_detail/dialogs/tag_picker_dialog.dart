@@ -103,7 +103,10 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey),
+                    icon: Icon(
+                      Icons.close,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                   Expanded(
@@ -135,12 +138,17 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: '搜索或创建标签',
-                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.clear,
-                            color: Colors.grey,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             size: 20,
                           ),
                           onPressed: () {
@@ -157,7 +165,9 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -201,9 +211,9 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                   ...filteredTags.map((tag) {
                     final isSelected = _selectedTags.contains(tag);
                     return ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.label_outline,
-                        color: Colors.grey,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       title: Text(tag),
                       trailing: Checkbox(
@@ -217,12 +227,16 @@ class _TagPickerDialogState extends State<TagPickerDialog> {
                     );
                   }),
                   if (filteredTags.isEmpty && !showCreateOption)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
                       child: Center(
                         child: Text(
                           '暂无标签',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),

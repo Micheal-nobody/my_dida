@@ -11,6 +11,7 @@ class SidebarSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = Provider.of<SidebarConfigProvider>(context);
     final config = provider.config;
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('侧边栏设置'),
@@ -25,18 +26,19 @@ class SidebarSettingsPage extends StatelessWidget {
             padding: const EdgeInsets.all(Dimensions.paddingM),
             child: Text(
               '配置在侧边栏中显示哪些模块：',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 15,
+              ),
             ),
           ),
           Card(
             margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingM),
-            color: Colors.white,
+            color: colorScheme.surfaceContainerLowest,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusL),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Column(
               children: [

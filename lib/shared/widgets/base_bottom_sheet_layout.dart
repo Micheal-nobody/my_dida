@@ -31,6 +31,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final Widget header = Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -39,7 +40,11 @@ class BaseBottomSheetLayout extends StatelessWidget {
           Center(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
+              ),
             ),
           ),
           if (onReset != null)
@@ -83,7 +88,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: getConfirmButtonColor(context),
-                    foregroundColor: Colors.white,
+                    foregroundColor: colorScheme.onPrimary,
                   ),
                   onPressed: onConfirm,
                   child: Text(confirmText),
@@ -102,7 +107,10 @@ class BaseBottomSheetLayout extends StatelessWidget {
                 onPressed: cancelPressed,
                 child: Text(
                   cancelText,
-                  style: const TextStyle(color: Colors.grey, fontSize: 16),
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
@@ -110,7 +118,7 @@ class BaseBottomSheetLayout extends StatelessWidget {
                 onPressed: onConfirm,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: getConfirmButtonColor(context),
-                  foregroundColor: Colors.white,
+                  foregroundColor: colorScheme.onPrimary,
                 ),
                 child: Text(confirmText, style: const TextStyle(fontSize: 16)),
               ),

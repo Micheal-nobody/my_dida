@@ -20,6 +20,11 @@ class TimerControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PomodoroProvider>();
+    final startLabel = switch (provider.status) {
+      PomodoroStatus.shortBreak => '开始休息',
+      PomodoroStatus.longBreak => '开始长休',
+      _ => '开始专注',
+    };
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -28,7 +33,7 @@ class TimerControls extends StatelessWidget {
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: isWhiteMode
-                  ? Colors.grey.shade200
+                  ? Theme.of(context).colorScheme.surfaceContainerHighest
                   : buttonBgColor,
               foregroundColor: foregroundColor,
               padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
@@ -39,9 +44,9 @@ class TimerControls extends StatelessWidget {
             ),
             onPressed: provider.start,
             icon: const Icon(Icons.play_arrow_rounded, size: 24),
-            label: const Text(
-              '开始专注',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            label: Text(
+              startLabel,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
         ] else ...[
@@ -49,7 +54,7 @@ class TimerControls extends StatelessWidget {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: isWhiteMode
-                    ? Colors.grey.shade200
+                    ? Theme.of(context).colorScheme.surfaceContainerHighest
                     : buttonBgColor,
                 foregroundColor: foregroundColor,
                 padding: const EdgeInsets.symmetric(
@@ -88,7 +93,7 @@ class TimerControls extends StatelessWidget {
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.onError,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),

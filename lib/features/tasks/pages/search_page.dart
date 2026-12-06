@@ -185,7 +185,7 @@ class _SearchPageState extends State<SearchPage> {
         title: Container(
           height: 40,
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: Theme.of(context).colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(Dimensions.radiusM),
           ),
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingS),
@@ -206,7 +206,7 @@ class _SearchPageState extends State<SearchPage> {
                   decoration: InputDecoration(
                     hintText: '搜索任务、步骤、备注',
                     hintStyle: TextStyle(
-                      color: Theme.of(context).disabledColor,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 15,
                     ),
                     border: InputBorder.none,
@@ -296,7 +296,7 @@ class _SearchPageState extends State<SearchPage> {
             Icon(
               Icons.search_off,
               size: 64,
-              color: Theme.of(context).disabledColor,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: Dimensions.paddingM),
             Text(
@@ -427,7 +427,9 @@ class _SearchPageState extends State<SearchPage> {
                                   Icon(
                                     Icons.notes,
                                     size: 14,
-                                    color: Theme.of(context).disabledColor,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
@@ -463,7 +465,9 @@ class _SearchPageState extends State<SearchPage> {
                                           ? Icons.check_box
                                           : Icons.check_box_outline_blank,
                                       size: 14,
-                                      color: Theme.of(context).disabledColor,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
@@ -506,8 +510,10 @@ class _SearchPageState extends State<SearchPage> {
                                   const SizedBox(),
                                 Text(
                                   curChecklist.name,
-                                  style: const TextStyle(
-                                    color: Colors.grey,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                     fontSize: 12,
                                   ),
                                 ),

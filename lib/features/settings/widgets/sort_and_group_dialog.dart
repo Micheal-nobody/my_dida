@@ -23,6 +23,7 @@ class SortAndGroupDialog extends StatelessWidget {
     final taskPageProvider = Provider.of<TaskPageProvider>(context);
     final checklistProvider = Provider.of<ChecklistProvider>(context);
     final physical = !checklistProvider.currentCheckList.isSmartList;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return SafeArea(
       child: Padding(
@@ -38,12 +39,12 @@ class SortAndGroupDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               '分组方式',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -62,12 +63,12 @@ class SortAndGroupDialog extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               '排序方式',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -102,7 +103,7 @@ class SortAndGroupDialog extends StatelessWidget {
       labelStyle: TextStyle(
         color: isSelected
             ? Theme.of(context).colorScheme.primary
-            : Colors.black87,
+            : Theme.of(context).colorScheme.onSurface,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onSelected: (selected) {
@@ -130,7 +131,7 @@ class SortAndGroupDialog extends StatelessWidget {
       labelStyle: TextStyle(
         color: isSelected
             ? Theme.of(context).colorScheme.primary
-            : Colors.black87,
+            : Theme.of(context).colorScheme.onSurface,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onSelected: (selected) {

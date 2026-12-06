@@ -20,8 +20,6 @@ class _PomodoroSettingsDialogState extends State<PomodoroSettingsDialog> {
   late int _shortVal;
   late int _longVal;
   late int _intervalVal;
-  late bool _autoBreakVal;
-  late bool _autoFocusVal;
   late bool _autoCompVal;
 
   @override
@@ -30,8 +28,6 @@ class _PomodoroSettingsDialogState extends State<PomodoroSettingsDialog> {
     _shortVal = widget.provider.shortBreakMinutes;
     _longVal = widget.provider.longBreakMinutes;
     _intervalVal = widget.provider.longBreakInterval;
-    _autoBreakVal = widget.provider.autoStartBreak;
-    _autoFocusVal = widget.provider.autoStartFocus;
     _autoCompVal = widget.provider.autoCompletedTask;
   }
 
@@ -70,18 +66,6 @@ class _PomodoroSettingsDialogState extends State<PomodoroSettingsDialog> {
             '个番茄',
           ),
           SwitchListTile(
-            title: const Text('自动开始休息', style: TextStyle(fontSize: 14)),
-            value: _autoBreakVal,
-            dense: true,
-            onChanged: (val) => setState(() => _autoBreakVal = val),
-          ),
-          SwitchListTile(
-            title: const Text('自动开始下轮专注', style: TextStyle(fontSize: 14)),
-            value: _autoFocusVal,
-            dense: true,
-            onChanged: (val) => setState(() => _autoFocusVal = val),
-          ),
-          SwitchListTile(
             title: const Text('自动完成关联任务', style: TextStyle(fontSize: 14)),
             value: _autoCompVal,
             dense: true,
@@ -101,8 +85,6 @@ class _PomodoroSettingsDialogState extends State<PomodoroSettingsDialog> {
             shortMin: _shortVal,
             longMin: _longVal,
             interval: _intervalVal,
-            autoBreak: _autoBreakVal,
-            autoFocus: _autoFocusVal,
             autoComp: _autoCompVal,
           );
           Navigator.of(context).pop();

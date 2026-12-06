@@ -18,21 +18,17 @@ class HabitManagePage extends StatefulWidget {
 class _HabitManagePageState extends State<HabitManagePage> {
   @override
   Widget build(BuildContext context) {
+    final appBarForeground =
+        Theme.of(context).appBarTheme.foregroundColor ??
+        Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('习惯管理'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         actions: [
           TextButton.icon(
-            icon: Icon(
-              Icons.archive_outlined,
-              color: Theme.of(context).colorScheme.onPrimary,
-            ),
-            label: Text(
-              '已归档',
-              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
-            ),
+            icon: Icon(Icons.archive_outlined, color: appBarForeground),
+            label: Text('已归档', style: TextStyle(color: appBarForeground)),
             onPressed: () => context.push('/habits/manage/archived'),
           ),
         ],

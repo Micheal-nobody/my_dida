@@ -12,11 +12,7 @@ class HabitArchivedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('已归档的习惯'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      ),
+      appBar: AppBar(title: const Text('已归档的习惯')),
       body: Consumer2<HabitProvider, HabitCommandService>(
         builder: (context, habitProvider, habitCommands, child) {
           final habits = habitProvider.archivedHabits;

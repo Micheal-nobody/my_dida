@@ -12,8 +12,6 @@ class PomodoroConfig extends BaseEntity {
     this.shortBreakMinutes = 5,
     this.longBreakMinutes = 15,
     this.longBreakInterval = 4,
-    this.autoStartBreak = true,
-    this.autoStartFocus = false,
     this.autoCompletedTask = false,
   }) {
     id = 1;
@@ -25,7 +23,5 @@ class PomodoroConfig extends BaseEntity {
   int shortBreakMinutes;
   int longBreakMinutes;
   int longBreakInterval;
-  bool autoStartBreak;
-  bool autoStartFocus;
   bool autoCompletedTask;
 }

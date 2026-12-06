@@ -112,6 +112,11 @@ class CalendarTimedHabitEntry extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
       alignment: Alignment.centerLeft,
       useFittedBox: true,
+      textStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onPrimary,
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+      ),
     ),
   );
 }

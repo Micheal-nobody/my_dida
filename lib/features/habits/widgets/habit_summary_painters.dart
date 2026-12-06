@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 
 class WeekBarChartPainter extends CustomPainter {
-  const WeekBarChartPainter({required this.rates});
+  const WeekBarChartPainter({
+    required this.rates,
+    required this.gridColor,
+    required this.labelColor,
+    required this.successColor,
+  });
 
   final List<double> rates;
+  final Color gridColor;
+  final Color labelColor;
+  final Color successColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -12,15 +20,15 @@ class WeekBarChartPainter extends CustomPainter {
     final stepX = width / 7;
 
     final bgPaint = Paint()
-      ..color = Colors.grey.shade100
+      ..color = gridColor
       ..style = PaintingStyle.fill;
 
     final fillPaint = Paint()
-      ..color = Colors.green.shade300
+      ..color = successColor.withValues(alpha: 0.55)
       ..style = PaintingStyle.fill;
 
     final activeFillPaint = Paint()
-      ..color = Colors.green.shade500
+      ..color = successColor
       ..style = PaintingStyle.fill;
 
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
@@ -57,7 +65,7 @@ class WeekBarChartPainter extends CustomPainter {
       textPainter
         ..text = TextSpan(
           text: weekdays[i],
-          style: const TextStyle(color: Colors.grey, fontSize: 11),
+          style: TextStyle(color: labelColor, fontSize: 11),
         )
         ..layout()
         ..paint(
@@ -68,13 +76,25 @@ class WeekBarChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant WeekBarChartPainter oldDelegate) =>
+      oldDelegate.rates != rates ||
+      oldDelegate.gridColor != gridColor ||
+      oldDelegate.labelColor != labelColor ||
+      oldDelegate.successColor != successColor;
 }
 
 class HeatmapGridPainter extends CustomPainter {
-  const HeatmapGridPainter({required this.counts});
+  const HeatmapGridPainter({
+    required this.counts,
+    required this.emptyCellColor,
+    required this.labelColor,
+    required this.warningColor,
+  });
 
   final List<int> counts;
+  final Color emptyCellColor;
+  final Color labelColor;
+  final Color warningColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -89,16 +109,16 @@ class HeatmapGridPainter extends CustomPainter {
         if (index >= counts.length) continue;
 
         final count = counts[index];
-        Color color = Colors.grey.shade100;
+        Color color = emptyCellColor;
         if (count > 0) {
           if (count == 1) {
-            color = Colors.orange.shade100;
+            color = warningColor.withValues(alpha: 0.3);
           } else if (count == 2) {
-            color = Colors.orange.shade300;
+            color = warningColor.withValues(alpha: 0.55);
           } else if (count <= 4) {
-            color = Colors.orange.shade500;
+            color = warningColor.withValues(alpha: 0.8);
           } else {
-            color = Colors.orange.shade800;
+            color = warningColor;
           }
         }
 
@@ -127,7 +147,7 @@ class HeatmapGridPainter extends CustomPainter {
         textPainter
           ..text = TextSpan(
             text: weekdayLabels[r],
-            style: const TextStyle(color: Colors.grey, fontSize: 9),
+            style: TextStyle(color: labelColor, fontSize: 9),
           )
           ..layout()
           ..paint(
@@ -142,5 +162,9 @@ class HeatmapGridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant HeatmapGridPainter oldDelegate) =>
+      oldDelegate.counts != counts ||
+      oldDelegate.emptyCellColor != emptyCellColor ||
+      oldDelegate.labelColor != labelColor ||
+      oldDelegate.warningColor != warningColor;
 }

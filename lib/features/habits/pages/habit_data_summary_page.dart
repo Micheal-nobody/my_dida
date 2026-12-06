@@ -44,18 +44,18 @@ class _HabitDataSummaryPageState extends State<HabitDataSummaryPage>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appBarForeground =
+        theme.appBarTheme.foregroundColor ?? theme.colorScheme.onSurface;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('打卡数据统计'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Theme.of(context).colorScheme.onPrimary,
-          unselectedLabelColor: Theme.of(
-            context,
-          ).colorScheme.onPrimary.withValues(alpha: 0.7),
-          indicatorColor: Theme.of(context).colorScheme.onPrimary,
+          labelColor: appBarForeground,
+          unselectedLabelColor: appBarForeground.withValues(alpha: 0.7),
+          indicatorColor: appBarForeground,
           tabs: const [
             Tab(text: '日汇总'),
             Tab(text: '周汇总'),

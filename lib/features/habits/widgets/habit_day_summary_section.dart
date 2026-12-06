@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
@@ -19,6 +20,8 @@ class HabitDaySummarySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeHabits = provider.activeHabits;
     final today = DateTime.now();
+    final colorScheme = Theme.of(context).colorScheme;
+    final semanticColors = context.semanticColors;
 
     // 筛选今日打卡流水
     final todayRecords = allRecords
@@ -46,7 +49,7 @@ class HabitDaySummarySection extends StatelessWidget {
         children: [
           // 概览卡片
           Card(
-            color: Colors.blue.shade50,
+            color: colorScheme.primary.withValues(alpha: 0.12),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -54,34 +57,40 @@ class HabitDaySummarySection extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         '今日完成比例',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         '$completedCount/$totalCount',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          color: colorScheme.primary,
                         ),
                       ),
                     ],
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         '今日打卡率',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         '${(completionRate * 100).toStringAsFixed(0)}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          color: colorScheme.primary,
                         ),
                       ),
                     ],
@@ -99,10 +108,10 @@ class HabitDaySummarySection extends StatelessWidget {
           ...activeHabits.map((habit) {
             return ListTile(
               leading: habit.isTodayCompleted
-                  ? const Icon(Icons.check_circle, color: Colors.green)
-                  : const Icon(
+                  ? Icon(Icons.check_circle, color: semanticColors.success)
+                  : Icon(
                       Icons.radio_button_unchecked,
-                      color: Colors.grey,
+                      color: colorScheme.onSurfaceVariant,
                     ),
               title: Text(
                 habit.name,
@@ -127,10 +136,13 @@ class HabitDaySummarySection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (todayRecords.isEmpty)
-            const Center(
+            Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text('今天还没有打卡记录', style: TextStyle(color: Colors.grey)),
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  '今天还没有打卡记录',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
               ),
             )
           else
@@ -160,14 +172,16 @@ class HabitDaySummarySection extends StatelessWidget {
                 return ListTile(
                   leading: Icon(
                     record.isSkip ? Icons.skip_next : Icons.check,
-                    color: record.isSkip ? Colors.amber : Colors.blue,
+                    color: record.isSkip
+                        ? semanticColors.warning
+                        : colorScheme.primary,
                   ),
                   title: Text(
                     record.isSkip ? '跳过了习惯 "$habitName"' : '打卡习惯 "$habitName"',
                   ),
                   trailing: Text(
                     timeStr,
-                    style: const TextStyle(color: Colors.grey),
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                 );
               },

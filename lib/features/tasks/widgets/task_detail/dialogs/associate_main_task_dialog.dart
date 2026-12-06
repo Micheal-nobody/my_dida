@@ -113,13 +113,20 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
   Widget _buildHeader() => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+      border: Border(
+        bottom: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+      ),
     ),
     child: Row(
       children: [
         // 退出按钮
         IconButton(
-          icon: const Icon(Icons.close, color: Colors.grey),
+          icon: Icon(
+            Icons.close,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
 
@@ -138,7 +145,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
             Icons.check,
             color: _selectedTask != null
                 ? Theme.of(context).colorScheme.primary
-                : Colors.grey,
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           onPressed: _selectedTask != null ? _confirmAssociation : null,
         ),
@@ -155,11 +162,15 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
         prefixIcon: const Icon(Icons.search),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -176,10 +187,13 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
     }
 
     if (_tasks.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           '没有找到任务',
-          style: TextStyle(color: Colors.grey, fontSize: 16),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 16,
+          ),
         ),
       );
     }
@@ -200,7 +214,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
             border: Border.all(
               color: isSelected
                   ? Theme.of(context).colorScheme.primary
-                  : Colors.grey.shade300,
+                  : Theme.of(context).colorScheme.outlineVariant,
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -212,7 +226,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                     : Icons.radio_button_unchecked,
                 color: isSelected
                     ? Theme.of(context).colorScheme.primary
-                    : Colors.grey,
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               onPressed: () => _selectTask(task),
             ),
@@ -222,7 +236,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 color: isSelected
                     ? Theme.of(context).colorScheme.primary
-                    : Colors.black,
+                    : Theme.of(context).colorScheme.onSurface,
               ),
             ),
             subtitle: scheduleAnchor != null
@@ -231,7 +245,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
                     style: TextStyle(
                       color: isSelected
                           ? Theme.of(context).colorScheme.primary
-                          : Colors.grey.shade600,
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   )
                 : null,

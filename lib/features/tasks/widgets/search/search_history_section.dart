@@ -45,7 +45,7 @@ class SearchHistorySection extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               Icons.history,
-              color: Theme.of(context).disabledColor,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             title: Text(
               item,
@@ -57,7 +57,7 @@ class SearchHistorySection extends StatelessWidget {
             trailing: IconButton(
               icon: Icon(
                 Icons.close,
-                color: Theme.of(context).disabledColor,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 size: 18,
               ),
               onPressed: () => onHistoryItemRemoved(item),
@@ -69,9 +69,12 @@ class SearchHistorySection extends StatelessWidget {
         Center(
           child: TextButton(
             onPressed: onClearHistoryTapped,
-            child: const Text(
+            child: Text(
               '清除历史搜索记录',
-              style: TextStyle(color: Colors.red, fontSize: 14),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: 14,
+              ),
             ),
           ),
         ),

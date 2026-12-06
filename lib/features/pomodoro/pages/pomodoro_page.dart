@@ -19,7 +19,6 @@ class PomodoroPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
         title: Text(
           '番茄专注',
           style: TextStyle(
@@ -129,7 +128,9 @@ class PomodoroPage extends StatelessWidget {
                     ),
             ),
             // 底部常驻迷你倒计时控制栏
-            if (provider.status != PomodoroStatus.idle || provider.isRunning)
+            if (provider.status != PomodoroStatus.idle ||
+                provider.isRunning ||
+                provider.awaitingNextPhase)
               const PomodoroMiniControlBar(),
           ],
         ),

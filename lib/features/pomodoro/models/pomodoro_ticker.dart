@@ -60,16 +60,12 @@ class PomodoroTicker {
     int shortBreakMinutes = 5,
     int longBreakMinutes = 15,
     int longBreakInterval = 4,
-    bool autoStartBreak = true,
-    bool autoStartFocus = false,
     bool autoCompletedTask = false,
     DateTime Function()? currentTimeProvider,
   }) : _focusMinutes = focusMinutes,
        _shortBreakMinutes = shortBreakMinutes,
        _longBreakMinutes = longBreakMinutes,
        _longBreakInterval = longBreakInterval,
-       _autoStartBreak = autoStartBreak,
-       _autoStartFocus = autoStartFocus,
        _autoCompletedTask = autoCompletedTask,
        _currentTimeProvider = currentTimeProvider ?? DateTime.now {
     _duration = _focusMinutes * 60;
@@ -88,6 +84,7 @@ class PomodoroTicker {
   PomodoroStatus _status = PomodoroStatus.idle;
   bool _isRunning = false;
   bool _isPaused = false;
+  bool _awaitingNextPhase = false;
   int _completedPomodoroCount = 0;
   DateTime? _startTime;
 
@@ -96,8 +93,6 @@ class PomodoroTicker {
   int _shortBreakMinutes;
   int _longBreakMinutes;
   int _longBreakInterval;
-  bool _autoStartBreak;
-  bool _autoStartFocus;
   bool _autoCompletedTask;
 
   // 属性暴露
@@ -111,6 +106,9 @@ class PomodoroTicker {
 
   bool get isPaused => _isPaused;
 
+  /// 当前阶段已结束，正等待用户确认后进入下一阶段
+  bool get awaitingNextPhase => _awaitingNextPhase;
+
   int get completedPomodoroCount => _completedPomodoroCount;
 
   DateTime? get startTime => _startTime;
@@ -123,14 +121,11 @@ class PomodoroTicker {
 
   int get longBreakInterval => _longBreakInterval;
 
-  bool get autoStartBreak => _autoStartBreak;
-
-  bool get autoStartFocus => _autoStartFocus;
-
   bool get autoCompletedTask => _autoCompletedTask;
 
   void selectFocus() {
     if (_isRunning) return;
+    _awaitingNextPhase = false;
     _updateStatus(PomodoroStatus.idle);
     _duration = _focusMinutes * 60;
     _totalDuration = _focusMinutes * 60;
@@ -138,6 +133,7 @@ class PomodoroTicker {
 
   void selectShortBreak() {
     if (_isRunning) return;
+    _awaitingNextPhase = false;
     _updateStatus(PomodoroStatus.shortBreak);
     _duration = _shortBreakMinutes * 60;
     _totalDuration = _shortBreakMinutes * 60;
@@ -145,6 +141,7 @@ class PomodoroTicker {
 
   void selectLongBreak() {
     if (_isRunning) return;
+    _awaitingNextPhase = false;
     _updateStatus(PomodoroStatus.longBreak);
     _duration = _longBreakMinutes * 60;
     _totalDuration = _longBreakMinutes * 60;
@@ -154,6 +151,7 @@ class PomodoroTicker {
     if (_isRunning) return;
     _isRunning = true;
     _isPaused = false;
+    _awaitingNextPhase = false;
     _startTime = _currentTimeProvider();
 
     if (_status == PomodoroStatus.idle) {
@@ -243,9 +241,8 @@ class PomodoroTicker {
         _totalDuration = _shortBreakMinutes * 60;
       }
 
-      if (_autoStartBreak) {
-        start();
-      }
+      // 休息时间由用户确认后再开始
+      _awaitingNextPhase = true;
     } else {
       _eventController.add(
         PomodoroBreakCompleteEvent(
@@ -260,9 +257,8 @@ class PomodoroTicker {
       _duration = _focusMinutes * 60;
       _totalDuration = _focusMinutes * 60;
 
-      if (_autoStartFocus) {
-        start();
-      }
+      // 下一轮专注由用户确认后再开始
+      _awaitingNextPhase = true;
     }
   }
 
@@ -271,21 +267,20 @@ class PomodoroTicker {
     int? shortMin,
     int? longMin,
     int? interval,
-    bool? autoBreak,
-    bool? autoFocus,
     bool? autoComp,
   }) {
     if (focusMin != null) _focusMinutes = focusMin;
     if (shortMin != null) _shortBreakMinutes = shortMin;
     if (longMin != null) _longBreakMinutes = longMin;
     if (interval != null) _longBreakInterval = interval;
-    if (autoBreak != null) _autoStartBreak = autoBreak;
-    if (autoFocus != null) _autoStartFocus = autoFocus;
     if (autoComp != null) _autoCompletedTask = autoComp;
 
     final isActive = _status != PomodoroStatus.idle || _isRunning;
     if (!isActive) {
+      // 保留“等待用户确认”状态，避免调整设置后确认提示消失
+      final awaiting = _awaitingNextPhase;
       _reset();
+      _awaitingNextPhase = awaiting;
     }
   }
 
@@ -300,6 +295,7 @@ class PomodoroTicker {
   void _reset() {
     _isRunning = false;
     _isPaused = false;
+    _awaitingNextPhase = false;
     _updateStatus(PomodoroStatus.idle);
     _duration = _focusMinutes * 60;
     _totalDuration = _focusMinutes * 60;

@@ -65,7 +65,7 @@ class SearchFilterChips extends StatelessWidget {
         Container(
           margin: const EdgeInsets.symmetric(vertical: 12),
           width: 1,
-          color: Colors.grey.shade300,
+          color: Theme.of(context).colorScheme.outlineVariant,
         ),
         const SizedBox(width: 16),
         // 类型检索筛选

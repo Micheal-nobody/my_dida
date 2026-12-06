@@ -27,15 +27,20 @@ class PomodoroHourlyDistributionChart extends StatelessWidget {
     final maxLimit = maxVal == 0 ? 30 : maxVal;
 
     final labels = ['00-04', '04-08', '08-12', '12-16', '16-20', '20-24'];
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shadowColor = isDark
+        ? Colors.black.withValues(alpha: 0.45)
+        : Colors.black.withValues(alpha: 0.04);
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: shadowColor,
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -44,12 +49,12 @@ class PomodoroHourlyDistributionChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '专注时段分布 (分钟)',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 20),
@@ -81,7 +86,7 @@ class PomodoroHourlyDistributionChart extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: minutes > 0
                               ? Colors.redAccent.shade200
-                              : Colors.grey.shade200,
+                              : colorScheme.surfaceContainerHighest,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),
                           ),
@@ -90,7 +95,10 @@ class PomodoroHourlyDistributionChart extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         labels[i],
-                        style: const TextStyle(fontSize: 9, color: Colors.grey),
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -140,24 +148,33 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
       Colors.indigo,
     ];
 
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shadowColor = isDark
+        ? Colors.black.withValues(alpha: 0.45)
+        : Colors.black.withValues(alpha: 0.04);
+
     if (totalMinutes == 0) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: shadowColor,
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: const Center(
+        child: Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Text('暂无分类专注数据', style: TextStyle(color: Colors.grey)),
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Text(
+              '暂无分类专注数据',
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
+            ),
           ),
         ),
       );
@@ -166,11 +183,11 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: shadowColor,
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -179,12 +196,12 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '分类专注分布',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 16),
@@ -206,9 +223,12 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           '总专注',
-                          style: TextStyle(fontSize: 10, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         Text(
                           '$totalMinutes',
@@ -217,9 +237,12 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Text(
+                        Text(
                           '分钟',
-                          style: TextStyle(fontSize: 9, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -251,9 +274,9 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                           Expanded(
                             child: Text(
                               item.key,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.black87,
+                                color: colorScheme.onSurface,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -261,9 +284,9 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                           ),
                           Text(
                             '${item.value}分 ($pct%)',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -369,15 +392,21 @@ class PomodoroTrendChart extends StatelessWidget {
 
     final maxVal = dailyMinutes.reduce(max);
     final maxLimit = maxVal == 0 ? 60 : maxVal;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shadowColor = isDark
+        ? Colors.black.withValues(alpha: 0.45)
+        : Colors.black.withValues(alpha: 0.04);
+    final seriesColor = isDark ? Colors.redAccent.shade200 : Colors.redAccent;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: shadowColor,
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -388,10 +417,10 @@ class PomodoroTrendChart extends StatelessWidget {
         children: [
           Text(
             '最近 $daysCount 天专注趋势 (分钟)',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 20),
@@ -402,6 +431,8 @@ class PomodoroTrendChart extends StatelessWidget {
               painter: _LineChartPainter(
                 data: dailyMinutes.map((e) => e.toDouble()).toList(),
                 maxLimit: maxLimit.toDouble(),
+                seriesColor: seriesColor,
+                pointBorderColor: colorScheme.surfaceContainerLowest,
               ),
             ),
           ),
@@ -414,7 +445,10 @@ class PomodoroTrendChart extends StatelessWidget {
                 child: Text(
                   labels[i],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 8, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 8,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -426,10 +460,17 @@ class PomodoroTrendChart extends StatelessWidget {
 }
 
 class _LineChartPainter extends CustomPainter {
-  _LineChartPainter({required this.data, required this.maxLimit});
+  _LineChartPainter({
+    required this.data,
+    required this.maxLimit,
+    required this.seriesColor,
+    required this.pointBorderColor,
+  });
 
   final List<double> data;
   final double maxLimit;
+  final Color seriesColor;
+  final Color pointBorderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -440,7 +481,7 @@ class _LineChartPainter extends CustomPainter {
     final stepX = width / (data.length - 1);
 
     final linePaint = Paint()
-      ..color = Colors.redAccent
+      ..color = seriesColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
@@ -448,11 +489,11 @@ class _LineChartPainter extends CustomPainter {
     final fillPaint = Paint()..style = PaintingStyle.fill;
 
     final pointPaint = Paint()
-      ..color = Colors.redAccent
+      ..color = seriesColor
       ..style = PaintingStyle.fill;
 
     final pointOuterPaint = Paint()
-      ..color = Colors.white
+      ..color = pointBorderColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
@@ -464,8 +505,8 @@ class _LineChartPainter extends CustomPainter {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        Colors.redAccent.withValues(alpha: 0.3),
-        Colors.redAccent.withValues(alpha: 0.0),
+        seriesColor.withValues(alpha: 0.3),
+        seriesColor.withValues(alpha: 0.0),
       ],
     );
     fillPaint.shader = gradient.createShader(
@@ -533,5 +574,9 @@ class _LineChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LineChartPainter oldDelegate) =>
+      oldDelegate.data != data ||
+      oldDelegate.maxLimit != maxLimit ||
+      oldDelegate.seriesColor != seriesColor ||
+      oldDelegate.pointBorderColor != pointBorderColor;
 }

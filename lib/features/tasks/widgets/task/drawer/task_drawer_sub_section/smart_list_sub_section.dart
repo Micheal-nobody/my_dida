@@ -118,7 +118,7 @@ class SmartListSubSection extends StatelessWidget {
       listTiles.add(
         DrawerStaticChecklistTile(
           icon: Icons.delete_outline_rounded,
-          iconColor: Colors.red,
+          iconColor: Theme.of(context).colorScheme.error,
           title: '垃圾桶',
           count: trashCount,
           selected: currentChecklist.isTrash,

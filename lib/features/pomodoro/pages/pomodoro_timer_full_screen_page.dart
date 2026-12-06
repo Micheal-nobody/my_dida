@@ -17,8 +17,6 @@ class PomodoroTimerFullScreenPage extends StatefulWidget {
 
 enum TimerThemeMode { white, immersive }
 
-const timerDefaultBackgroundColor = Colors.white;
-
 class _PomodoroTimerFullScreenPageState
     extends State<PomodoroTimerFullScreenPage> {
   bool _isWakelockEnabled = false;
@@ -56,7 +54,7 @@ class _PomodoroTimerFullScreenPageState
     final isImmersiveMode = _currentMode == TimerThemeMode.immersive;
 
     final backgroundColor = isWhiteMode
-        ? timerDefaultBackgroundColor
+        ? Theme.of(context).colorScheme.surface
         : Colors.black;
     final foregroundColor = isWhiteMode
         ? Theme.of(context).colorScheme.onSurface

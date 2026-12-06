@@ -12,7 +12,7 @@ class DrawerSearchSection extends StatelessWidget {
       child: Container(
         height: 40,
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(Dimensions.radiusM),
           border: Border.all(
             color: Theme.of(context).colorScheme.outlineVariant,
@@ -35,7 +35,7 @@ class DrawerSearchSection extends StatelessWidget {
               Text(
                 '搜索',
                 style: TextStyle(
-                  color: Theme.of(context).disabledColor,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 15,
                 ),
               ),

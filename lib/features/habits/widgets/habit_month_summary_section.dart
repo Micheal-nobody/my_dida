@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/widgets/habit_summary_painters.dart';
@@ -18,6 +19,8 @@ class HabitMonthSummarySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeHabits = provider.activeHabits;
+    final colorScheme = Theme.of(context).colorScheme;
+    final semanticColors = context.semanticColors;
 
     // 统计最近 35 天的每天打卡次数，画热力图网格 (7行 x 5列)
     final now = DateTime.now();
@@ -52,7 +55,7 @@ class HabitMonthSummarySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
+            color: colorScheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -60,9 +63,12 @@ class HabitMonthSummarySection extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         '历史总打卡',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -70,16 +76,19 @@ class HabitMonthSummarySection extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colorScheme.primary,
                         ),
                       ),
                     ],
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         '最长连续习惯流',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -87,7 +96,7 @@ class HabitMonthSummarySection extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colorScheme.primary,
                         ),
                       ),
                     ],
@@ -108,7 +117,12 @@ class HabitMonthSummarySection extends StatelessWidget {
               height: 180,
               child: CustomPaint(
                 size: const Size(260, 180),
-                painter: HeatmapGridPainter(counts: gridCounts),
+                painter: HeatmapGridPainter(
+                  counts: gridCounts,
+                  emptyCellColor: colorScheme.surfaceContainerHighest,
+                  labelColor: colorScheme.onSurfaceVariant,
+                  warningColor: semanticColors.warning,
+                ),
               ),
             ),
           ),
@@ -116,22 +130,28 @@ class HabitMonthSummarySection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
+              Text(
                 '少  ',
-                style: TextStyle(fontSize: 11, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-              _buildColorBox(Colors.grey.shade100),
+              _buildColorBox(colorScheme.surfaceContainerHighest),
               const SizedBox(width: 4),
-              _buildColorBox(Theme.of(context).colorScheme.primaryContainer),
+              _buildColorBox(colorScheme.primaryContainer),
               const SizedBox(width: 4),
-              _buildColorBox(Theme.of(context).colorScheme.secondaryContainer),
+              _buildColorBox(colorScheme.secondaryContainer),
               const SizedBox(width: 4),
-              _buildColorBox(Theme.of(context).colorScheme.primary),
+              _buildColorBox(colorScheme.primary),
               const SizedBox(width: 4),
-              _buildColorBox(Theme.of(context).colorScheme.onPrimary),
-              const Text(
+              _buildColorBox(colorScheme.onPrimary),
+              Text(
                 '  多',
-                style: TextStyle(fontSize: 11, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

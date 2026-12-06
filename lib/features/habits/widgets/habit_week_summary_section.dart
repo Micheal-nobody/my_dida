@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
@@ -19,6 +20,8 @@ class HabitWeekSummarySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeHabits = provider.activeHabits;
+    final colorScheme = Theme.of(context).colorScheme;
+    final semanticColors = context.semanticColors;
 
     // 统计本周每一天的完成次数
     final now = DateTime.now();
@@ -51,7 +54,7 @@ class HabitWeekSummarySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Card(
-            color: Colors.green.shade50,
+            color: semanticColors.success.withValues(alpha: 0.12),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -59,34 +62,40 @@ class HabitWeekSummarySection extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         '本周累计打卡',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         '$thisWeekRecords 次',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.green,
+                          color: semanticColors.success,
                         ),
                       ),
                     ],
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         '进行中习惯',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         '${activeHabits.length} 个',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: Colors.green,
+                          color: semanticColors.success,
                         ),
                       ),
                     ],
@@ -105,7 +114,12 @@ class HabitWeekSummarySection extends StatelessWidget {
             height: 140,
             child: CustomPaint(
               size: const Size(double.infinity, 120),
-              painter: WeekBarChartPainter(rates: weeklyCompletionRate),
+              painter: WeekBarChartPainter(
+                rates: weeklyCompletionRate,
+                gridColor: colorScheme.surfaceContainerHighest,
+                labelColor: colorScheme.onSurfaceVariant,
+                successColor: semanticColors.success,
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -115,10 +129,13 @@ class HabitWeekSummarySection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (sortedRank.isEmpty)
-            const Center(
+            Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text('本周暂无排行榜数据', style: TextStyle(color: Colors.grey)),
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  '本周暂无排行榜数据',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
               ),
             )
           else
@@ -143,10 +160,12 @@ class HabitWeekSummarySection extends StatelessWidget {
                     .name;
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Colors.green.shade100,
+                    backgroundColor: semanticColors.success.withValues(
+                      alpha: 0.18,
+                    ),
                     child: Text(
                       '${index + 1}',
-                      style: const TextStyle(color: Colors.green),
+                      style: TextStyle(color: semanticColors.success),
                     ),
                   ),
                   title: Text(
@@ -155,7 +174,7 @@ class HabitWeekSummarySection extends StatelessWidget {
                   ),
                   trailing: Text(
                     '本周打卡 ${entry.value} 次',
-                    style: const TextStyle(color: Colors.grey),
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                 );
               },

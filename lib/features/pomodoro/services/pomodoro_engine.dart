@@ -101,6 +101,9 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   bool get isPaused => _ticker.isPaused;
 
   @override
+  bool get awaitingNextPhase => _ticker.awaitingNextPhase;
+
+  @override
   int get completedPomodoroCount => _ticker.completedPomodoroCount;
 
   @override
@@ -132,12 +135,6 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
 
   @override
   int get longBreakInterval => _ticker.longBreakInterval;
-
-  @override
-  bool get autoStartBreak => _ticker.autoStartBreak;
-
-  @override
-  bool get autoStartFocus => _ticker.autoStartFocus;
 
   @override
   bool get autoCompletedTask => _ticker.autoCompletedTask;
@@ -400,8 +397,6 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
           shortMin: _config.shortBreakMinutes,
           longMin: _config.longBreakMinutes,
           interval: _config.longBreakInterval,
-          autoBreak: _config.autoStartBreak,
-          autoFocus: _config.autoStartFocus,
           autoComp: _config.autoCompletedTask,
         );
       } else {
@@ -421,8 +416,6 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     int? shortMin,
     int? longMin,
     int? interval,
-    bool? autoBreak,
-    bool? autoFocus,
     bool? autoComp,
   }) async {
     final isActive = status != PomodoroStatus.idle || isRunning;
@@ -433,8 +426,6 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     if (shortMin != null) _config.shortBreakMinutes = shortMin;
     if (longMin != null) _config.longBreakMinutes = longMin;
     if (interval != null) _config.longBreakInterval = interval;
-    if (autoBreak != null) _config.autoStartBreak = autoBreak;
-    if (autoFocus != null) _config.autoStartFocus = autoFocus;
     if (autoComp != null) _config.autoCompletedTask = autoComp;
 
     await _isar.writeTxn(() async {
@@ -446,8 +437,6 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
       shortMin: shortMin,
       longMin: longMin,
       interval: interval,
-      autoBreak: autoBreak,
-      autoFocus: autoFocus,
       autoComp: autoComp,
     );
     _notifyStateChanged();
