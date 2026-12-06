@@ -127,7 +127,7 @@ class _DrawerCustomChecklistTileState extends State<DrawerCustomChecklistTile> {
   Widget build(BuildContext context) {
     final checklist = widget.checklist;
     final selected = widget.selected;
-    final leftPadding = Dimensions.paddingS + (widget.isNested ? 24.0 : 0.0);
+    final leftPadding = Dimensions.paddingS + (widget.isNested ? 30.0 : 0.0);
 
     return Padding(
       key: ValueKey('custom_list_${checklist.id}'),
@@ -167,7 +167,7 @@ class _DrawerCustomChecklistTileState extends State<DrawerCustomChecklistTile> {
                     ),
                   ),
                 ),
-                const SizedBox(width: Dimensions.paddingS),
+                const SizedBox(width: Dimensions.paddingXS),
                 Expanded(
                   child: Text(
                     checklist.name,

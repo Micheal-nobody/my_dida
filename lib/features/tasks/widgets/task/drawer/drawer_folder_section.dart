@@ -117,7 +117,7 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                         ),
                       ),
                     ),
-                    const SizedBox(width: Dimensions.paddingS),
+                    const SizedBox(width: Dimensions.paddingXS),
                     Expanded(
                       child: Text(
                         widget.folder.name,

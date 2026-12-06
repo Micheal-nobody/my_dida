@@ -289,7 +289,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                     color: Theme.of(context).colorScheme.error,
                   ),
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  contentPadding: const EdgeInsets.only(top: 4),
                 ),
                 onSubmitted: (value) => addTask(context),
                 onChanged: (value) {
@@ -311,7 +311,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 2),
+                  contentPadding: EdgeInsets.fromLTRB(0, 0, 0, 0),
                 ),
               ),
 
