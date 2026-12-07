@@ -51,7 +51,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
               ),
             ],
 
-            // 入件箱清单
+            // 收集箱清单
             if (checklistProvider.inboxChecklist case final inbox?)
               DrawerStaticChecklistTile(
                 icon: Icons.inbox_rounded,

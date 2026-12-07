@@ -67,26 +67,6 @@ class SidebarSettingsPage extends StatelessWidget {
                   indent: 50,
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
-                SwitchListTile(
-                  secondary: Icon(
-                    Icons.search,
-                    color: config.showSearch
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  title: Text(
-                    '搜索',
-                    style: TextStyle(
-                      color: config.showSearch
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  activeThumbColor: Theme.of(context).colorScheme.primary,
-                  value: config.showSearch,
-                  onChanged: (val) =>
-                      provider.updateModuleVisibility(showSearch: val),
-                ),
                 Divider(
                   height: 1,
                   indent: 50,

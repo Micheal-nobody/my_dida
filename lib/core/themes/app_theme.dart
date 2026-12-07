@@ -61,6 +61,7 @@ abstract final class AppTheme {
       brightness: Brightness.dark,
     ).copyWith(
       primary: palette.seedColor,
+      onPrimary: Colors.white,
       primaryContainer: palette.seedColor.withValues(alpha: 0.08),
       onPrimaryContainer: Colors.black54,
       secondary: palette.seedColor.withValues(alpha: 0.54),

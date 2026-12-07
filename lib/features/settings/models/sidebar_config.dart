@@ -20,7 +20,6 @@ class SidebarConfig extends BaseEntity {
     this.language = AppLanguage.zh,
     // 侧边栏整体模块可见性开关
     this.showProfile = true,
-    this.showSearch = true,
     this.showSmartLists = true,
     this.showCustomLists = true,
     this.showTags = true,
@@ -48,7 +47,6 @@ class SidebarConfig extends BaseEntity {
   AppLanguage language;
 
   bool showProfile;
-  bool showSearch;
   bool showSmartLists;
   bool showCustomLists;
   bool showTags;

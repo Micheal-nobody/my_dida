@@ -45,14 +45,12 @@ class SidebarConfigProvider with ChangeNotifier {
 
   Future<void> updateModuleVisibility({
     bool? showProfile,
-    bool? showSearch,
     bool? showSmartLists,
     bool? showCustomLists,
     bool? showTags,
     bool? showFilters,
   }) async {
     if (showProfile != null) _config.showProfile = showProfile;
-    if (showSearch != null) _config.showSearch = showSearch;
     if (showSmartLists != null) _config.showSmartLists = showSmartLists;
     if (showCustomLists != null) _config.showCustomLists = showCustomLists;
     if (showTags != null) _config.showTags = showTags;

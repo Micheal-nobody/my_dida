@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
-import 'package:my_dida/features/checklist/widgets/checklist_organization_dialog.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/settings/widgets/data_management_dialogs.dart';
@@ -177,18 +176,6 @@ class SettingsPage extends StatelessWidget {
                   height: 1,
                   indent: 50,
                   color: colorScheme.outlineVariant,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.tune_rounded),
-                  title: const Text('管理清单组织'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => ChangeNotifierProvider.value(
-                      value: checklistProvider,
-                      child: const ChecklistOrganizationDialog(),
-                    ),
-                  ),
                 ),
                 Divider(
                   height: 1,
