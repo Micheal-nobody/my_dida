@@ -27,8 +27,7 @@ final GoRouter goRouter = GoRouter(
   routes: [
     GoRoute(
       path: '/pomodoro/timer',
-      pageBuilder: (context, state) =>
-          const MaterialPage(child: PomodoroTimerFullScreenPage()),
+      pageBuilder: PomodoroTimerFullScreenPage.buildRoute,
     ),
     GoRoute(
       path: '/search',

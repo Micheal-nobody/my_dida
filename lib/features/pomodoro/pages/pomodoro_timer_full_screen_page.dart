@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/pomodoro/widgets/timer_clock_display.dart';
 import 'package:my_dida/features/pomodoro/widgets/timer_controls.dart';
@@ -9,6 +10,27 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 class PomodoroTimerFullScreenPage extends StatefulWidget {
   const PomodoroTimerFullScreenPage({super.key});
+
+  /// 从屏幕底部整页滑入，返回时向下滑出。
+  static Page<void> buildRoute(BuildContext context, GoRouterState state) {
+    return CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: const PomodoroTimerFullScreenPage(),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final position = Tween<Offset>(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          ),
+        );
+        return SlideTransition(position: position, child: child);
+      },
+    );
+  }
 
   @override
   State<PomodoroTimerFullScreenPage> createState() =>
