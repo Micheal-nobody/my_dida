@@ -30,6 +30,7 @@ import 'package:my_dida/features/habits/services/habit_command_service.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_config.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_session_state.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repository.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
@@ -312,6 +313,7 @@ Future<Isar> initializeIsar(AppConfig config) async {
       HabitCheckInRecordSchema,
       PomodoroSchema,
       PomodoroConfigSchema,
+      PomodoroSessionStateSchema,
     ],
     directory: dir.path,
     name: config.dbName,

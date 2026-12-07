@@ -34,6 +34,7 @@
 6. 任务时间点由“仅 `endValue`”转换为“仅 `startValue`”时已明确不兼容旧数据和旧备份；持久化字段结构不变，不提供迁移或兼容读取。
 7. 任务提醒从 Task 字段迁入 Notification 与 TaskNotification 时保留其他任务数据，不迁移旧提醒配置；升级后清理旧平台通知，由用户重新设置任务提醒。
 8. 本次移除 `TaskTime.timezone`、`TaskTime.isFloating`、`SidebarConfig` 的默认任务时区/设备时区/浮动时间字段与 `Notification.preferredUtcOffsetMinutes`，属于不兼容变更，不提供迁移或兼容读取；旧任务时间按设备本地钟表时间直接读取。
+9. `PomodoroSessionState`（单例，id 固定为 1）是番茄钟运行时会话的瞬时快照，仅用于应用冷启动后恢复计时状态，不属于用户可感知的历史数据，不参与备份导入导出；会话回到彻底空闲时该记录即被删除。它与 `PomodoroConfig` 一样不列入 `data_transfer_service` 的导入导出清单。
 
 ## 验证
 

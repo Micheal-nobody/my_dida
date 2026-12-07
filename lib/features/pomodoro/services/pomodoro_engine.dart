@@ -10,12 +10,14 @@ import 'package:my_dida/features/pomodoro/events/pomodoro_events.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_config.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_session_state.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_ticker.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repository.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine_interfaces.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
+import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 
 abstract class PomodoroEngine
@@ -84,6 +86,8 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
 
   DateTime? _lastTickTime;
   bool _isCatchingUp = false;
+  bool _restorationComplete = false;
+  Future<void>? _latestPersist;
 
   @override
   int get duration => _ticker.duration;
@@ -142,12 +146,117 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   Future<void> _init() async {
     await loadPomodoros();
     await _loadConfig();
+    await _restoreSession();
+    _restorationComplete = true;
+    _notifyStateChanged();
   }
 
   void _notifyStateChanged() {
     if (!_isDisposed) {
       _stateChangesController.add(null);
+      _latestPersist = _persistSession();
     }
+  }
+
+  /// 持久化当前会话快照；会话彻底空闲时删除记录。
+  /// 仅在恢复完成后写入，避免初始化阶段用默认状态覆盖已保存的会话。
+  Future<void> _persistSession() async {
+    if (!_restorationComplete || _isDisposed) return;
+    try {
+      final state = PomodoroSessionState(
+        statusIndex: status.index,
+        isRunning: isRunning,
+        isPaused: isPaused,
+        awaitingNextPhase: awaitingNextPhase,
+        remainingSeconds: duration,
+        totalSeconds: totalDuration,
+        completedPomodoroCount: completedPomodoroCount,
+        startTime: startTime,
+        lastTickTime: _lastTickTime,
+        activePomodoroId: _activeCustomPomodoro?.id,
+        associatedTaskId: _associatedTask?.id,
+        focusMinutes: focusMinutes,
+        shortBreakMinutes: shortBreakMinutes,
+        longBreakMinutes: longBreakMinutes,
+        longBreakInterval: longBreakInterval,
+        autoCompletedTask: autoCompletedTask,
+      );
+      await _isar.writeTxn(() async {
+        if (state.isCleared()) {
+          await _isar.pomodoroSessionStates.delete(1);
+        } else {
+          await _isar.pomodoroSessionStates.put(state);
+        }
+      });
+    } catch (_) {
+      // 忽略未注册 Schema 或写入异常
+    }
+  }
+
+  /// 冷启动恢复：从快照重建计时状态。运行中且未暂停时按墙上时间
+  /// 从阶段开启时刻补时，越过阶段终点则触发完整完成流程。
+  Future<void> _restoreSession() async {
+    try {
+      final snapshot = await _isar.pomodoroSessionStates.get(1);
+      if (snapshot == null || snapshot.isCleared()) return;
+
+      // 先恢复配置：ticker 处于空闲态，updateSettings 不会覆盖运行时状态
+      _ticker.updateSettings(
+        focusMin: snapshot.focusMinutes,
+        shortMin: snapshot.shortBreakMinutes,
+        longMin: snapshot.longBreakMinutes,
+        interval: snapshot.longBreakInterval,
+        autoComp: snapshot.autoCompletedTask,
+      );
+
+      final runningNotPaused = snapshot.isRunning && !snapshot.isPaused;
+      _ticker.restore(
+        status: snapshot.statusValue(),
+        isRunning: snapshot.isRunning,
+        isPaused: snapshot.isPaused,
+        awaitingNextPhase: snapshot.awaitingNextPhase,
+        // 运行中时从阶段总时长开始，随后由补时扣除墙上时间，
+        // 保证剩余时间 = 总时长 - (当前时间 - 阶段开启时间)。
+        remainingSeconds: runningNotPaused
+            ? snapshot.totalSeconds
+            : snapshot.remainingSeconds,
+        totalSeconds: snapshot.totalSeconds,
+        completedPomodoroCount: snapshot.completedPomodoroCount,
+        startTime: snapshot.startTime,
+      );
+
+      _activeCustomPomodoro = snapshot.activePomodoroId == null
+          ? null
+          : _customPomodoros
+                .where((p) => p.id == snapshot.activePomodoroId)
+                .firstOrNull;
+      _associatedTask = await _resolveTask(snapshot.associatedTaskId);
+
+      if (runningNotPaused) {
+        _lastTickTime = snapshot.startTime ?? snapshot.lastTickTime;
+        _performTick(); // 墙上时间补时；越过终点则推进到完成
+        if (isRunning && !isPaused) {
+          _startTimer();
+          _scheduleCurrentSessionNotification();
+        }
+      } else {
+        _lastTickTime = snapshot.lastTickTime;
+      }
+    } catch (_) {
+      // 忽略未注册 Schema 或读取异常
+    }
+  }
+
+  Future<Task?> _resolveTask(int? taskId) async {
+    if (taskId == null) return null;
+    try {
+      if (getIt.isRegistered<TaskRepository>()) {
+        return await getIt<TaskRepository>().selectById(taskId);
+      }
+    } catch (_) {
+      // 任务可能已被删除或仓储未注册
+    }
+    return null;
   }
 
   Future<void> _handlePomodoroEvent(PomodoroEvent event) async {
@@ -632,4 +741,8 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
 
   @visibleForTesting
   DateTime? get lastTickTimeForTesting => _lastTickTime;
+
+  /// 最近一次会话快照写入（或删除）的 Future，便于测试等待持久化落盘。
+  @visibleForTesting
+  Future<void> get persistFuture => _latestPersist ?? Future<void>.value();
 }

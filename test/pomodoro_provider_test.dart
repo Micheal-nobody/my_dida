@@ -11,6 +11,7 @@ import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_config.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/pomodoro/models/pomodoro_session_state.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repository.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
@@ -53,6 +54,7 @@ void main() {
         PomodoroRecordSchema,
         PomodoroSchema,
         PomodoroConfigSchema,
+        PomodoroSessionStateSchema,
       ],
       directory: tempDir.path,
       name: 'Pomodoro_test_${DateTime.now().microsecondsSinceEpoch}',

@@ -284,6 +284,28 @@ class PomodoroTicker {
     }
   }
 
+  /// 冷启动恢复：直接覆写内部运行时状态，不触发任何阶段流转事件，
+  /// 避免恢复时误发“完成”通知或写入记录。
+  void restore({
+    required PomodoroStatus status,
+    required bool isRunning,
+    required bool isPaused,
+    required bool awaitingNextPhase,
+    required int remainingSeconds,
+    required int totalSeconds,
+    required int completedPomodoroCount,
+    required DateTime? startTime,
+  }) {
+    _status = status;
+    _isRunning = isRunning;
+    _isPaused = isPaused;
+    _awaitingNextPhase = awaitingNextPhase;
+    _duration = remainingSeconds < 0 ? 0 : remainingSeconds;
+    _totalDuration = totalSeconds < 0 ? 0 : totalSeconds;
+    _completedPomodoroCount = completedPomodoroCount;
+    _startTime = startTime;
+  }
+
   void _updateStatus(PomodoroStatus newStatus) {
     if (_status != newStatus) {
       final old = _status;
