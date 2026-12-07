@@ -114,15 +114,16 @@ class _TaskPageState extends State<TaskPage> {
                     icon: Icon(
                       taskPageProvider.viewState.viewMode ==
                               ChecklistViewMode.list
-                          ? Icons.list
+                          ? Icons.list_rounded
                           : Icons.dashboard,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                     onPressed: () => taskPageProvider.setViewMode(
-                            taskPageProvider.viewState.viewMode == ChecklistViewMode.list
-                                ? ChecklistViewMode.kanban
-                                : ChecklistViewMode.list
-                            )
+                      taskPageProvider.viewState.viewMode ==
+                              ChecklistViewMode.list
+                          ? ChecklistViewMode.kanban
+                          : ChecklistViewMode.list,
+                    ),
                   ),
                   PopupMenuButton<String>(
                     icon: Icon(
@@ -247,6 +248,7 @@ class _TaskPageState extends State<TaskPage> {
                     pageProvider.viewState.groupBy == ChecklistGroupMode.none
                     ? physicalGroups
                     : groupedTasks.entries
+                          .where((entry) => entry.value.isNotEmpty)
                           .map(
                             (entry) => TaskColumnGroup(
                               columnId: null,
@@ -286,7 +288,7 @@ class _TaskPageState extends State<TaskPage> {
             ? null
             : FloatingActionButton(
                 shape: const CircleBorder(),
-                child:  const Icon(Icons.add),
+                child: const Icon(Icons.add),
                 onPressed: () {
                   AddTaskBottomSheet.show(
                     context: context,

@@ -158,10 +158,15 @@ class TaskRepository extends BaseRepository<Task>
 
   Stream<List<Task>> watchTodayTasks() {
     final todayRange = DateTimeUtils.getTodayRange();
+    final today = DateTimeUtils.startOfDay(DateTime.now());
     return watchAllTasks().map(
-      (tasks) => tasks
-          .where((task) => _overlaps(task, todayRange.start, todayRange.end))
-          .toList(),
+      (tasks) => tasks.where((task) {
+        if (_overlaps(task, todayRange.start, todayRange.end)) return true;
+        if (task.isDone) return false;
+        final anchor = task.scheduleAnchor;
+        return anchor != null &&
+            DateTime(anchor.year, anchor.month, anchor.day).isBefore(today);
+      }).toList(),
     );
   }
 
@@ -171,7 +176,9 @@ class TaskRepository extends BaseRepository<Task>
     return watchAllIncompleteTasks().map(
       (tasks) => tasks
           .where(
-            (task) => _overlaps(task, tomorrowRange.start, tomorrowRange.end),
+            (task) =>
+                _anchorOnOrAfterToday(task) &&
+                _overlaps(task, tomorrowRange.start, tomorrowRange.end),
           )
           .toList(),
     );
@@ -183,7 +190,11 @@ class TaskRepository extends BaseRepository<Task>
     final range = DateTimeUtils.getDateRange(now, end);
     return watchAllIncompleteTasks().map(
       (tasks) => tasks
-          .where((task) => _overlaps(task, range.start, range.end))
+          .where(
+            (task) =>
+                _anchorOnOrAfterToday(task) &&
+                _overlaps(task, range.start, range.end),
+          )
           .toList(),
     );
   }
@@ -351,6 +362,13 @@ class TaskRepository extends BaseRepository<Task>
       task.checklistId = 1;
     }
     await isar.writeTxn(() async => collection.putAll(invalid));
+  }
+
+  bool _anchorOnOrAfterToday(Task task) {
+    final anchor = task.scheduleAnchor;
+    if (anchor == null) return false;
+    final today = DateTimeUtils.startOfDay(DateTime.now());
+    return !DateTime(anchor.year, anchor.month, anchor.day).isBefore(today);
   }
 
   bool _overlaps(Task task, DateTime start, DateTime end) {

@@ -35,7 +35,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
         .toList();
 
     return FutureBuilder<Map<int, int>>(
-      future: taskProvider.getSmartListCounts(),
+      future: _loadCounts(taskProvider, checklistProvider),
       builder: (context, snapshot) {
         final counts = snapshot.data ?? const <int, int>{};
 
@@ -111,6 +111,21 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
         );
       },
     );
+  }
+
+  Future<Map<int, int>> _loadCounts(
+    TaskProvider taskProvider,
+    ChecklistProvider checklistProvider,
+  ) async {
+    final counts = await taskProvider.getSmartListCounts();
+    final inbox = checklistProvider.inboxChecklist;
+    if (inbox != null) {
+      final inboxCounts = await taskProvider.getTaskCountsByChecklistIds([
+        inbox.id,
+      ]);
+      counts[inbox.id] = inboxCounts[inbox.id] ?? 0;
+    }
+    return counts;
   }
 
   // Filters placeholder

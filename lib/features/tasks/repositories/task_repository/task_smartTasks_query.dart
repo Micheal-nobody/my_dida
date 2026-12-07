@@ -36,6 +36,7 @@ mixin TaskSmartTasksQuery {
     DateTime? end,
     bool? isDone,
     int? checklistId,
+    DateTime? earliestAnchorDate,
   }) async {
     QueryBuilder<Task, Task, QAfterFilterCondition> query = collection
         .where()
@@ -50,9 +51,22 @@ mixin TaskSmartTasksQuery {
       query = query.checklistIdEqualTo(checklistId);
     }
     if (start == null || end == null) return query.count();
-    return (await query.findAll())
-        .where((task) => _overlaps(task, start, end))
-        .length;
+    Iterable<Task> tasks = (await query.findAll()).where(
+      (task) => _overlaps(task, start, end),
+    );
+    if (earliestAnchorDate != null) {
+      final earliest = DateTimeUtils.startOfDay(earliestAnchorDate);
+      tasks = tasks.where((task) {
+        final anchor = task.scheduleAnchor;
+        if (anchor == null) return false;
+        return !DateTime(
+          anchor.year,
+          anchor.month,
+          anchor.day,
+        ).isBefore(earliest);
+      });
+    }
+    return tasks.length;
   }
 
   bool _overlaps(Task task, DateTime start, DateTime end) {
@@ -74,8 +88,9 @@ mixin TaskSmartTasksQuery {
 
   Future<int> getTodayTasksCount() async {
     final todayRange = DateTimeUtils.getTodayRange();
+    // 从极早日期开始，既包含今天，也包含所有已过期任务
     return getTasksCount(
-      start: todayRange.start,
+      start: DateTime(1970),
       end: todayRange.end,
       isDone: false,
     );
@@ -88,6 +103,7 @@ mixin TaskSmartTasksQuery {
       start: tomorrowRange.start,
       end: tomorrowRange.end,
       isDone: false,
+      earliestAnchorDate: DateTime.now(),
     );
   }
 
@@ -95,7 +111,12 @@ mixin TaskSmartTasksQuery {
     final now = DateTime.now();
     final end = now.add(const Duration(days: 6));
     final range = DateTimeUtils.getDateRange(now, end);
-    return getTasksCount(start: range.start, end: range.end, isDone: false);
+    return getTasksCount(
+      start: range.start,
+      end: range.end,
+      isDone: false,
+      earliestAnchorDate: DateTime.now(),
+    );
   }
 
   Future<int> getAllIncompleteTasksCount() async =>

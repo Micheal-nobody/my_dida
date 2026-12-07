@@ -175,6 +175,87 @@ void main() {
       );
     });
 
+    test('今天智能清单包含已过期任务，明天与最近七天排除已过期任务', () async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day, 9);
+      final yesterday = today.subtract(const Duration(days: 1));
+      final tomorrow = today.add(const Duration(days: 1));
+      final provider = harness.createPageProvider(checklistId: -1);
+      addTearDown(provider.dispose);
+
+      await harness.taskRepository.addTask(
+        Task(
+          name: '今天任务',
+          initialTime: TaskTime(startTime: today),
+        ),
+      );
+      await harness.taskRepository.addTask(
+        Task(
+          name: '过期任务',
+          initialTime: TaskTime(startTime: yesterday),
+        ),
+      );
+      await harness.taskRepository.addTask(
+        Task(
+          name: '跨天过期任务',
+          initialTime: TaskTime(
+            startTime: yesterday,
+            endTime: tomorrow.add(const Duration(hours: 9)),
+          ),
+        ),
+      );
+      await harness.taskRepository.addTask(
+        Task(
+          name: '明天任务',
+          initialTime: TaskTime(startTime: tomorrow),
+        ),
+      );
+
+      await _waitUntil(() => provider.currentTasks.length == 3);
+      expect(provider.currentTasks.map((task) => task.name).toSet(), {
+        '今天任务',
+        '过期任务',
+        '跨天过期任务',
+      });
+      expect(
+        await harness.taskRepository.getTodayTasksCount(),
+        3,
+        reason: '今天的计数应包含已过期任务',
+      );
+
+      await provider.updateChecklistState(
+        AppConstants.tomorrowCheckList,
+        const [AppConstants.todayCheckList, AppConstants.tomorrowCheckList],
+      );
+      await _waitUntil(
+        () => provider.currentTasks
+            .map((task) => task.name)
+            .toSet()
+            .contains('明天任务'),
+      );
+      expect(
+        provider.currentTasks.map((task) => task.name).toSet(),
+        {'明天任务'},
+        reason: '明天不应展示已过期任务',
+      );
+      expect(await harness.taskRepository.getTomorrowTasksCount(), 1);
+
+      await provider.updateChecklistState(
+        AppConstants.nextSevenDaysCheckList,
+        const [
+          AppConstants.todayCheckList,
+          AppConstants.nextSevenDaysCheckList,
+        ],
+      );
+      await _waitUntil(() => provider.currentTasks.length == 2);
+      expect(
+        provider.currentTasks.map((task) => task.name).toSet(),
+        {'今天任务', '明天任务'},
+        reason: '最近七天不应展示已过期任务',
+      );
+      expect(await harness.taskRepository.getNext7DaysTasksCount(), 2);
+    });
+
     test('视图设置按清单持久化，并且相同值不会重复通知', () async {
       final provider = harness.createPageProvider(checklistId: 41);
       addTearDown(provider.dispose);
