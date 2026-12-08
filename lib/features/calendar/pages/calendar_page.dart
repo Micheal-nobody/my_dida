@@ -228,7 +228,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       const SizedBox(height: 8),
                     ],
                   ),
-                )
+                ),
               );
             },
           ),

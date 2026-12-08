@@ -47,10 +47,7 @@ class DataManagementSettingsSection extends StatelessWidget {
           Divider(height: 1, indent: 50, color: borderColor),
           ListTile(
             leading: Icon(Icons.delete_outline, color: colorScheme.error),
-            title: Text(
-              '删除数据',
-              style: TextStyle(color: colorScheme.error),
-            ),
+            title: Text('删除数据', style: TextStyle(color: colorScheme.error)),
             trailing: Icon(Icons.chevron_right, color: colorScheme.error),
             onTap: onDelete,
           ),

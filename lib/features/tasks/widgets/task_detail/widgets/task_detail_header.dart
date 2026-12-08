@@ -262,7 +262,6 @@ class TaskDetailHeader extends StatelessWidget {
                 contentPadding: EdgeInsets.symmetric(vertical: 6),
               ),
             ),
-            
           ],
         ),
       ),

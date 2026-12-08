@@ -1,29 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 
-
-/// 验证必填字段
- String? _required(String? value, {String? fieldName}) {
-if (value == null || value.trim().isEmpty) {
-return '请输入${fieldName ?? '内容'}';
-}
-return null;
-}
-
 /// 验证名称字段（习惯名称、任务名称等）
- String? _name(String? value, {String? fieldName}) {
-final requiredResult = _required(value, fieldName: fieldName);
-if (requiredResult != null) return requiredResult;
+String? _name(String? value, {String? fieldName}) {
+  if (value == null || value.trim().isEmpty) {
+    return '请输入${fieldName ?? '内容'}';
+  }
 
-if (value!.trim().length < 2) {
-return '${fieldName ?? '名称'}至少需要2个字符';
-}
+  if (value.trim().length < 2) {
+    return '${fieldName ?? '名称'}至少需要2个字符';
+  }
 
-if (value.trim().length > 50) {
-return '${fieldName ?? '名称'}不能超过50个字符';
-}
+  if (value.trim().length > 50) {
+    return '${fieldName ?? '名称'}不能超过50个字符';
+  }
 
-return null;
+  return null;
 }
 
 /// 通用UI组件工具类，提取重复的UI组件
@@ -79,14 +71,10 @@ class CommonWidgets {
               width: iconSize,
               height: iconSize,
               decoration: BoxDecoration(
-                color: isSelected
-                    ? activeSelectedColor
-                    : activeUnselectedColor,
+                color: isSelected ? activeSelectedColor : activeUnselectedColor,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isSelected
-                      ? activeSelectedColor
-                      : colorScheme.outline,
+                  color: isSelected ? activeSelectedColor : colorScheme.outline,
                   width: 2,
                 ),
               ),

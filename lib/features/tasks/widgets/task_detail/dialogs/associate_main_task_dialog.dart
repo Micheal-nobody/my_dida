@@ -114,9 +114,7 @@ class _AssociateMainTaskDialogState extends State<AssociateMainTaskDialog> {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       border: Border(
-        bottom: BorderSide(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
+        bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
     ),
     child: Row(

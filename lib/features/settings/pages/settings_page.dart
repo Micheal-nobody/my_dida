@@ -46,10 +46,7 @@ class SettingsPage extends StatelessWidget {
             child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: colorScheme.surfaceContainerHighest,
-                child: Icon(
-                  Icons.person,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                child: Icon(Icons.person, color: colorScheme.onSurfaceVariant),
               ),
               title: const Text(
                 'Michel-nobody',

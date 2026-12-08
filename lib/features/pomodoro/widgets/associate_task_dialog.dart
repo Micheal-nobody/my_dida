@@ -41,10 +41,7 @@ class _AssociateTaskDialogState extends State<AssociateTaskDialog> {
         children: [
           const Text('关联专注任务'),
           IconButton(
-            icon: Icon(
-              Icons.add,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            icon: Icon(Icons.add, color: Theme.of(context).colorScheme.primary),
             tooltip: '新建任务',
             onPressed: () => {
               AddTaskBottomSheet.show(context: context).then((_) {

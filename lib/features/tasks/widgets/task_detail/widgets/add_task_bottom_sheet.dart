@@ -256,11 +256,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.48,
         ),
-        padding: const EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 8,
-        ),
+        padding: const EdgeInsets.only(left: 16, right: 16, top: 8),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerLowest,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -318,21 +314,21 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                 spacing: 3,
                 runSpacing: 2,
                 children: task.tags
-                  .map(
-                    (tag) => InputChip(
-                      label: Text(tag, style: const TextStyle(fontSize: 11)),
-                      labelPadding: EdgeInsets.zero,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                    .map(
+                      (tag) => InputChip(
+                        label: Text(tag, style: const TextStyle(fontSize: 11)),
+                        labelPadding: EdgeInsets.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onDeleted: () => setState(() {
+                          task.tags.remove(tag);
+                        }),
                       ),
-                      visualDensity: VisualDensity.compact,
-                      onDeleted: () => setState(() {
-                        task.tags.remove(tag);
-                      }),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
               ),
 
               // 底部 toolbar

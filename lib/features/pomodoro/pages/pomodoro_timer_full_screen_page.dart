@@ -17,16 +17,14 @@ class PomodoroTimerFullScreenPage extends StatefulWidget {
       key: state.pageKey,
       child: const PomodoroTimerFullScreenPage(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final position = Tween<Offset>(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          ),
-        );
+        final position =
+            Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+                reverseCurve: Curves.easeInCubic,
+              ),
+            );
         return SlideTransition(position: position, child: child);
       },
     );

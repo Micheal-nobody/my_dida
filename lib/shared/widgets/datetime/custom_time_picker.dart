@@ -28,7 +28,8 @@ class _CustomTimePickerState extends State<CustomTimePicker> {
   void initState() {
     super.initState();
     _selectedHour =
-        (widget.initialTime.hour + (widget.initialTime.minute > 0 ? 1 : 0)) % 24;
+        (widget.initialTime.hour + (widget.initialTime.minute > 0 ? 1 : 0)) %
+        24;
     _selectedMinute = 0;
     _hourController = FixedExtentScrollController(initialItem: _selectedHour);
     _minuteController = FixedExtentScrollController(

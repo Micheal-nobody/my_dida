@@ -22,8 +22,9 @@ class DynamicPomodoroIcon extends StatelessWidget {
                     height: 24,
                     child: CircularProgressIndicator(
                       value: pomodoroProvider.totalDuration > 0
-                          ? (1- pomodoroProvider.duration /
-                                pomodoroProvider.totalDuration)
+                          ? (1 -
+                                pomodoroProvider.duration /
+                                    pomodoroProvider.totalDuration)
                           : 0.0,
                       strokeWidth: 4,
                       valueColor: AlwaysStoppedAnimation<Color>(

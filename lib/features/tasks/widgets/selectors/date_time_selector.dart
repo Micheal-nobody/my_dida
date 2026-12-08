@@ -10,9 +10,7 @@ class DateTimeSelector extends StatelessWidget {
     required this.isHighlight,
     required this.onChanged,
     this.initialTime,
-    this.icon = const Icon(
-      Icons.calendar_today,
-    ),
+    this.icon = const Icon(Icons.calendar_today),
     this.loadSchedule,
   });
 
