@@ -38,13 +38,14 @@ Future<T> poll<T>(
   return await read();
 }
 
-PomodoroEngineImpl createEngine() => PomodoroEngineImpl(
+PomodoroEngineImpl createEngine({PomodoroTicker? ticker}) => PomodoroEngineImpl(
   pomodoroRecordRepository: getIt<PomodoroRecordRepository>(),
   pomodoroRepository: getIt<PomodoroRepository>(),
   eventBus: getIt<EventBus>(),
   notificationService: getIt<NotificationService>(),
   checklistRepository: getIt<ChecklistRepository>(),
   isar: getIt<Isar>(),
+  ticker: ticker,
 );
 
 void main() {
@@ -130,6 +131,73 @@ void main() {
       await engine.abandon();
       expect(engine.status, PomodoroStatus.idle);
       expect(engine.isRunning, false);
+
+      engine.dispose();
+    });
+
+    test('专注不足 5 分钟放弃时不保存记录', () async {
+      final recordRepo = getIt<PomodoroRecordRepository>();
+      final engine = createEngine();
+      await engine.initialization;
+
+      engine.start();
+      await engine.abandon();
+
+      // 等待异步事件处理结束
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final records = await recordRepo.selectAll();
+      expect(records.isEmpty, true);
+
+      engine.dispose();
+    });
+
+    test('专注满 5 分钟放弃时保存未完成记录', () async {
+      final recordRepo = getIt<PomodoroRecordRepository>();
+      DateTime mockTime = DateTime(2026, 6, 19, 10);
+      final engine = createEngine(
+        ticker: PomodoroTicker(currentTimeProvider: () => mockTime),
+      );
+      await engine.initialization;
+
+      engine.start();
+      mockTime = mockTime.add(const Duration(minutes: 6));
+      await engine.abandon();
+
+      final records = await poll(
+        recordRepo.selectAll,
+        (list) => list.isNotEmpty,
+      );
+      expect(records.length, 1);
+      expect(records.first.isCompleted, false);
+      expect(records.first.durationMinutes, 6);
+      expect(engine.status, PomodoroStatus.idle);
+
+      engine.dispose();
+    });
+
+    test('提前结束专注保存成功记录并回到准备专注', () async {
+      final recordRepo = getIt<PomodoroRecordRepository>();
+      DateTime mockTime = DateTime(2026, 6, 19, 10);
+      final engine = createEngine(
+        ticker: PomodoroTicker(currentTimeProvider: () => mockTime),
+      );
+      await engine.initialization;
+
+      engine.start();
+      mockTime = mockTime.add(const Duration(minutes: 6));
+      engine.finishFocusEarly();
+
+      final records = await poll(
+        recordRepo.selectAll,
+        (list) => list.isNotEmpty,
+      );
+      expect(records.length, 1);
+      expect(records.first.isCompleted, true);
+      expect(records.first.durationMinutes, 6);
+      expect(engine.status, PomodoroStatus.idle);
+      expect(engine.completedPomodoroCount, 1);
+      expect(engine.awaitingNextPhase, false);
+      expect(engine.duration, 25 * 60);
 
       engine.dispose();
     });

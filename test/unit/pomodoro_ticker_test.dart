@@ -144,6 +144,39 @@ void main() {
       await subscription.cancel();
     });
 
+    test('提前结束专注，按实际时长记为完成并回到准备专注', () async {
+      DateTime mockTime = DateTime(2026, 6, 19, 10);
+      final ticker = PomodoroTicker(currentTimeProvider: () => mockTime);
+
+      ticker.start();
+
+      final List<PomodoroEvent> receivedEvents = [];
+      final subscription = ticker.eventStream.listen(receivedEvents.add);
+
+      // 专注进行了 10 分钟后主动提前结束
+      mockTime = mockTime.add(const Duration(minutes: 10));
+      ticker.finishFocusEarly();
+
+      expect(ticker.status, PomodoroStatus.idle);
+      expect(ticker.isRunning, false);
+      expect(ticker.startTime, null);
+      expect(ticker.awaitingNextPhase, false);
+      expect(ticker.completedPomodoroCount, 1);
+      expect(ticker.duration, 25 * 60);
+
+      final completeEvents = receivedEvents
+          .whereType<PomodoroFocusCompleteEvent>();
+      expect(completeEvents.length, 1);
+
+      final event = completeEvents.first;
+      expect(event.isEarly, true);
+      expect(event.durationMinutes, 10);
+      expect(event.startTime, DateTime(2026, 6, 19, 10));
+      expect(event.endTime, DateTime(2026, 6, 19, 10, 10));
+
+      await subscription.cancel();
+    });
+
     test('在运行中更新设置，不应重置当前状态与计时，新设置应在下个阶段生效', () {
       final ticker = PomodoroTicker();
 

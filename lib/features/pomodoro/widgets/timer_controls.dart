@@ -90,6 +90,7 @@ class TimerControls extends StatelessWidget {
             ),
           ],
           const SizedBox(width: 16),
+
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
@@ -118,15 +119,58 @@ class TimerControls extends StatelessWidget {
       return;
     }
 
-    final confirmed = await DialogUtils.showConfirmDialog(
+    final elapsed = provider.startTime == null
+        ? Duration.zero
+        : DateTime.now().difference(provider.startTime!);
+
+    if (elapsed.inSeconds < 5 * 60) {
+      final confirmed = await DialogUtils.showConfirmDialog(
+        context: context,
+        title: '提前放弃专注?',
+        content: '本次专注不足5分钟，记录将不会被保存。',
+        confirmText: '放弃',
+      );
+      if (confirmed == true) {
+        await provider.abandon();
+      }
+      return;
+    }
+
+    final action = await showDialog<_EarlyFinishAction>(
       context: context,
-      title: '放弃当前专注',
-      content: '确定要放弃本次专注吗？放弃将记录为未完成专注。',
-      confirmText: '放弃',
-      isDestructive: true,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('提前结束番茄?'),
+        content: const Text('当前番茄尚未结束，确定要提前结束并保存专注记录吗?'),
+        actions: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(_EarlyFinishAction.abandon),
+                child: const Text('放弃'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(_EarlyFinishAction.finish),
+                child: const Text('结束并保存'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
-    if (confirmed == true) {
+
+    if (action == _EarlyFinishAction.abandon) {
       await provider.abandon();
+    } else if (action == _EarlyFinishAction.finish) {
+      provider.finishFocusEarly();
     }
   }
 }
+
+enum _EarlyFinishAction { abandon, finish }

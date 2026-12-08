@@ -64,6 +64,8 @@ abstract class EngineManager {
 
   Future<void> abandon() => _engine.abandon();
 
+  void finishFocusEarly() => _engine.finishFocusEarly();
+
   void skipBreak() => _engine.skipBreak();
 
   void selectFocus() => _engine.selectFocus();

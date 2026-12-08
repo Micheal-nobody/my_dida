@@ -37,6 +37,8 @@ abstract interface class PomodoroSessionController {
 
   Future<void> abandon();
 
+  void finishFocusEarly();
+
   void skipBreak();
 
   void selectFocus();

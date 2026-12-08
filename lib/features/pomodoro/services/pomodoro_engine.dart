@@ -291,7 +291,7 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
         _associatedTask = null;
       }
 
-      if (!_isCatchingUp) {
+      if (!_isCatchingUp && !event.isEarly) {
         await _sendNotification('专注完成！', '太棒了，您完成了一个番茄钟。');
       }
 
@@ -317,21 +317,27 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
       _stopTimer();
       await _cancelScheduledNotification();
 
-      final record = PomodoroRecord(
-        taskId: _associatedTask?.id,
-        pomodoroId: _activeCustomPomodoro?.id,
-        taskName: _activeCustomPomodoro != null
-            ? _activeCustomPomodoro!.name
-            : _associatedTask?.name,
-        categoryName: _activeCustomPomodoro != null
-            ? '自定义番茄钟'
-            : await _getChecklistName(_associatedTask?.checklistId),
-        startTime: event.startTime,
-        endTime: event.endTime,
-        durationMinutes: event.durationMinutes,
-        isCompleted: false,
-      );
-      await _pomodoroRecordRepository.insert(record);
+      // 不足 5 分钟的放弃不保存记录
+      final elapsedSeconds = event.endTime
+          .difference(event.startTime)
+          .inSeconds;
+      if (elapsedSeconds >= 5 * 60) {
+        final record = PomodoroRecord(
+          taskId: _associatedTask?.id,
+          pomodoroId: _activeCustomPomodoro?.id,
+          taskName: _activeCustomPomodoro != null
+              ? _activeCustomPomodoro!.name
+              : _associatedTask?.name,
+          categoryName: _activeCustomPomodoro != null
+              ? '自定义番茄钟'
+              : await _getChecklistName(_associatedTask?.checklistId),
+          startTime: event.startTime,
+          endTime: event.endTime,
+          durationMinutes: event.durationMinutes,
+          isCompleted: false,
+        );
+        await _pomodoroRecordRepository.insert(record);
+      }
       _notifyStateChanged();
     }
   }
@@ -394,6 +400,11 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   @override
   Future<void> abandon() async {
     _ticker.abandon();
+  }
+
+  @override
+  void finishFocusEarly() {
+    _ticker.finishFocusEarly();
   }
 
   @override

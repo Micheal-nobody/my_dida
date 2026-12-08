@@ -17,11 +17,15 @@ class PomodoroFocusCompleteEvent extends PomodoroEvent {
     required this.startTime,
     required this.endTime,
     required this.durationMinutes,
+    this.isEarly = false,
   });
 
   final DateTime startTime;
   final DateTime endTime;
   final int durationMinutes;
+
+  /// 是否为用户主动提前结束，而非倒计时自然走完
+  final bool isEarly;
 }
 
 /// 休息（短休/长休）完成事件
@@ -196,6 +200,31 @@ class PomodoroTicker {
         _status == PomodoroStatus.longBreak) {
       _reset();
     }
+  }
+
+  /// 用户主动提前结束专注：按实际专注时长记为一次成功完成，
+  /// 结束后回到准备专注状态，不进入休息阶段。
+  void finishFocusEarly() {
+    final startT = _startTime;
+    if (_status != PomodoroStatus.focus || startT == null) return;
+
+    final endTime = _currentTimeProvider();
+    final elapsedSeconds = endTime.difference(startT).inSeconds;
+    final durationMins = (elapsedSeconds / 60)
+        .clamp(0.0, _focusMinutes.toDouble())
+        .round();
+
+    _eventController.add(
+      PomodoroFocusCompleteEvent(
+        startTime: startT,
+        endTime: endTime,
+        durationMinutes: durationMins,
+        isEarly: true,
+      ),
+    );
+
+    _completedPomodoroCount++;
+    _reset();
   }
 
   /// 外部滴答驱动，用于时间流失
