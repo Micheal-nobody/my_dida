@@ -7,6 +7,7 @@ import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository/task_query_mixin.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository/task_smartTasks_query.dart';
+import 'package:my_dida/features/tasks/services/smart_list_membership.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/shared/repositories/base_repository.dart';
 
@@ -156,48 +157,17 @@ class TaskRepository extends BaseRepository<Task>
       .deletedAtIsNull()
       .watch(fireImmediately: true);
 
-  Stream<List<Task>> watchTodayTasks() {
-    final todayRange = DateTimeUtils.getTodayRange();
-    final today = DateTimeUtils.startOfDay(DateTime.now());
-    return watchAllTasks().map(
-      (tasks) => tasks.where((task) {
-        if (_overlaps(task, todayRange.start, todayRange.end)) return true;
-        if (task.isDone) return false;
-        final anchor = task.scheduleAnchor;
-        return anchor != null &&
-            DateTime(anchor.year, anchor.month, anchor.day).isBefore(today);
-      }).toList(),
-    );
-  }
+  Stream<List<Task>> watchTodayTasks() => watchAllTasks().map(
+    (tasks) => tasks.where(SmartListMembership.isToday).toList(),
+  );
 
-  Stream<List<Task>> watchTomorrowTasks() {
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
-    final tomorrowRange = DateTimeUtils.getDateRange(tomorrow, tomorrow);
-    return watchAllIncompleteTasks().map(
-      (tasks) => tasks
-          .where(
-            (task) =>
-                _anchorOnOrAfterToday(task) &&
-                _overlaps(task, tomorrowRange.start, tomorrowRange.end),
-          )
-          .toList(),
-    );
-  }
+  Stream<List<Task>> watchTomorrowTasks() => watchAllIncompleteTasks().map(
+    (tasks) => tasks.where(SmartListMembership.isTomorrow).toList(),
+  );
 
-  Stream<List<Task>> watchNext7DaysTasks() {
-    final now = DateTime.now();
-    final end = now.add(const Duration(days: 6));
-    final range = DateTimeUtils.getDateRange(now, end);
-    return watchAllIncompleteTasks().map(
-      (tasks) => tasks
-          .where(
-            (task) =>
-                _anchorOnOrAfterToday(task) &&
-                _overlaps(task, range.start, range.end),
-          )
-          .toList(),
-    );
-  }
+  Stream<List<Task>> watchNext7DaysTasks() => watchAllIncompleteTasks().map(
+    (tasks) => tasks.where(SmartListMembership.isNextSevenDays).toList(),
+  );
 
   Stream<List<Task>> watchAllIncompleteTasks() => collection
       .where()
@@ -362,13 +332,6 @@ class TaskRepository extends BaseRepository<Task>
       task.checklistId = 1;
     }
     await isar.writeTxn(() async => collection.putAll(invalid));
-  }
-
-  bool _anchorOnOrAfterToday(Task task) {
-    final anchor = task.scheduleAnchor;
-    if (anchor == null) return false;
-    final today = DateTimeUtils.startOfDay(DateTime.now());
-    return !DateTime(anchor.year, anchor.month, anchor.day).isBefore(today);
   }
 
   bool _overlaps(Task task, DateTime start, DateTime end) {

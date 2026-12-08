@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
-import 'package:my_dida/features/habits/widgets/add_habit_dialog.dart';
-import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_card.dart';
+import 'package:my_dida/features/habits/widgets/habit_form_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_visible_range_dialog.dart';
 import 'package:provider/provider.dart';
 
@@ -120,7 +119,7 @@ class _HabitsPageState extends State<HabitsPage> {
                 }
               },
               onEdit: () {
-                EditHabitDialog.show(context, habits[index]);
+                HabitFormDialog.show(context, habit: habits[index]);
               },
             ),
           );
@@ -131,7 +130,7 @@ class _HabitsPageState extends State<HabitsPage> {
         shape: const CircleBorder(),
         child: const Icon(Icons.add),
         onPressed: () {
-          AddHabitDialog.show(context);
+          HabitFormDialog.show(context);
         },
       ),
     );

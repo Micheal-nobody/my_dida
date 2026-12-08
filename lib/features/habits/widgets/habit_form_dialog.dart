@@ -12,57 +12,68 @@ import 'package:my_dida/shared/widgets/datetime/custom_time_picker.dart';
 import 'package:my_dida/shared/widgets/datetime/repeat_picker_utils.dart';
 import 'package:provider/provider.dart';
 
-class EditHabitDialog extends BaseFormDialog {
-  const EditHabitDialog({required this.habit, super.key});
+/// 习惯创建/编辑统一表单对话框。
+/// [habit] 为 null 时创建新习惯，非 null 时编辑该习惯。
+class HabitFormDialog extends BaseFormDialog {
+  const HabitFormDialog({super.key, this.habit});
 
-  final Habit habit;
+  final Habit? habit;
 
-  static void show(BuildContext context, Habit habit) {
+  static void show(BuildContext context, {Habit? habit}) {
     showDialog(
       context: context,
-      builder: (context) => EditHabitDialog(habit: habit),
+      builder: (context) => HabitFormDialog(habit: habit),
     );
   }
 
   @override
-  State<EditHabitDialog> createState() => _EditHabitDialogState();
+  State<HabitFormDialog> createState() => _HabitFormDialogState();
 }
 
-class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
-  late TextEditingController _nameController;
-  late String _selectedIcon;
+class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
+  late final TextEditingController _nameController;
+  String _selectedIcon = 'star';
   late TimeOfDay _selectedTime;
-  late CheckInType _checkInType;
-  late final CheckInContext _initialCheckInContext;
+  CheckInType _checkInType = CheckInType.yesNo;
+  CheckInContext? _initialCheckInContext;
   String _unit = '次';
   int _targetValue = 1;
   int _currentValue = 0;
-  late RepeatPattern _rrule;
+  RepeatPattern _rrule = const RepeatPattern.daily();
+
+  bool get _isEditing => widget.habit != null;
 
   @override
-  String get dialogTitle => '编辑习惯';
+  String get dialogTitle => _isEditing ? '编辑习惯' : '创建新习惯';
 
   @override
-  String get confirmButtonText => '保存';
+  String get confirmButtonText => _isEditing ? '保存' : '创建';
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.habit.name);
-    _selectedIcon = widget.habit.icon;
+    final habit = widget.habit;
+    final now = DateTime.now();
 
-    // 如果 remindTime 的时间部分全为 0，则初始化为当前北京时间，否则使用 remindTime
-    if (widget.habit.remindTime.hour == 0 &&
-        widget.habit.remindTime.minute == 0) {
-      final now = DateTime.now();
+    if (habit == null) {
+      _nameController = TextEditingController();
       _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
-    } else {
-      _selectedTime = TimeOfDay.fromDateTime(widget.habit.remindTime);
+      return;
     }
 
-    _checkInType = widget.habit.checkInType;
+    _nameController = TextEditingController(text: habit.name);
+    _selectedIcon = habit.icon;
 
-    final checkInContext = widget.habit.checkInContext;
+    // 如果 remindTime 的时间部分全为 0，则初始化为当前时间，否则使用 remindTime
+    if (habit.remindTime.hour == 0 && habit.remindTime.minute == 0) {
+      _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
+    } else {
+      _selectedTime = TimeOfDay.fromDateTime(habit.remindTime);
+    }
+
+    _checkInType = habit.checkInType;
+
+    final checkInContext = habit.checkInContext;
     _initialCheckInContext = checkInContext;
     if (checkInContext is CountCheckInContext) {
       _unit = checkInContext.unit;
@@ -70,7 +81,7 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
       _currentValue = checkInContext.currentValue;
     }
 
-    _rrule = widget.habit.rrule;
+    _rrule = habit.rrule;
   }
 
   @override
@@ -116,6 +127,15 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
           if (val == null) return;
           setState(() {
             _checkInType = val;
+            // 仅创建模式在切换类型时重置目标值/单位，编辑模式保留原值
+            if (!_isEditing) {
+              if (_checkInType == CheckInType.yesNo) {
+                _targetValue = 1;
+              } else {
+                _unit = '次';
+                _targetValue = 1;
+              }
+            }
           });
         },
       ),
@@ -181,7 +201,6 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
           }
         },
       ),
-      CommonWidgets.buildSpacing(),
     ],
   );
 
@@ -205,22 +224,22 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
       listen: false,
     );
     final now = DateTime.now();
+    final original = widget.habit;
 
-    // Create updated habit with same id
-    CheckInContext checkInContext;
-    if (_checkInType == CheckInType.count) {
-      final keepsCountProgress = _initialCheckInContext is CountCheckInContext;
-      checkInContext = CountCheckInContext(
-        targetValue: _targetValue,
-        currentValue: keepsCountProgress ? _currentValue : 0,
-        unit: _unit,
-      );
-    } else {
-      checkInContext = YesNoCheckInContext(
-        isCompleted: _initialCheckInContext is YesNoCheckInContext
-            ? _initialCheckInContext.isCompleted
-            : false,
-      );
+    if (original == null) {
+      final habit = Habit(
+        name: _nameController.text.trim(),
+        icon: _selectedIcon,
+        remindTime: DateTimeUtils.createDateTime(now, _selectedTime),
+        startDate: now,
+        totalCheckInCount: 0,
+        longestContinuousCheckInDays: 0,
+        rrule: _rrule,
+      )..checkInContext = _buildCheckInContext();
+
+      await habitCommands.addHabit(habit);
+      showSuccess('习惯"${habit.name}"创建成功！');
+      return;
     }
 
     final updatedHabit =
@@ -228,17 +247,35 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
             name: _nameController.text.trim(),
             icon: _selectedIcon,
             remindTime: DateTimeUtils.createDateTime(now, _selectedTime),
-            startDate: widget.habit.startDate,
-            totalCheckInCount: widget.habit.totalCheckInCount,
-            longestContinuousCheckInDays:
-                widget.habit.longestContinuousCheckInDays,
+            startDate: original.startDate,
+            totalCheckInCount: original.totalCheckInCount,
+            longestContinuousCheckInDays: original.longestContinuousCheckInDays,
             rrule: _rrule,
           )
-          ..id = widget.habit.id
-          ..checkInContext = checkInContext;
+          ..id = original.id
+          ..checkInContext = _buildCheckInContext();
 
     await habitCommands.updateHabit(updatedHabit);
     showSuccess('习惯"${updatedHabit.name}"更新成功！');
+  }
+
+  /// 创建时从零开始；编辑时尽量保留原有打卡进度。
+  CheckInContext _buildCheckInContext() {
+    final initial = _initialCheckInContext;
+    if (_checkInType == CheckInType.count) {
+      return CountCheckInContext(
+        targetValue: _targetValue,
+        currentValue: widget.habit == null
+            ? 0
+            : (initial is CountCheckInContext ? _currentValue : 0),
+        unit: _unit,
+      );
+    }
+    return YesNoCheckInContext(
+      isCompleted: widget.habit == null
+          ? false
+          : (initial is YesNoCheckInContext ? initial.isCompleted : false),
+    );
   }
 
   String? _positiveIntegerValidator(String? value) {

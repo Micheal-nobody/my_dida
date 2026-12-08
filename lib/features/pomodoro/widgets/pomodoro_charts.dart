@@ -1,28 +1,22 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 
 // ==========================================
 // 1. 时段分布图 (24小时柱状图)
 // ==========================================
 class PomodoroHourlyDistributionChart extends StatelessWidget {
-  const PomodoroHourlyDistributionChart({required this.records, super.key});
+  const PomodoroHourlyDistributionChart({
+    required this.hourlyMinutes,
+    super.key,
+  });
 
-  final List<PomodoroRecord> records;
+  /// 固定 6 段的已完成专注分钟数。
+  final List<int> hourlyMinutes;
 
   @override
   Widget build(BuildContext context) {
-    // 将 24 小时划分为 6 个时段，每个时段 4 小时
-    // 0: 00-04, 1: 04-08, 2: 08-12, 3: 12-16, 4: 16-20, 5: 20-24
-    final List<int> hourlyMinutes = List.filled(6, 0);
-    for (final r in records) {
-      if (!r.isCompleted) continue;
-      final hour = r.startTime.hour;
-      final index = (hour / 4).floor().clamp(0, 5);
-      hourlyMinutes[index] += r.durationMinutes;
-    }
-
     final maxVal = hourlyMinutes.reduce(max);
     final maxLimit = maxVal == 0 ? 30 : maxVal;
 
@@ -116,25 +110,17 @@ class PomodoroHourlyDistributionChart extends StatelessWidget {
 // 2. 任务/清单专注占比环形图
 // ==========================================
 class PomodoroCategoryRatioChart extends StatelessWidget {
-  const PomodoroCategoryRatioChart({required this.records, super.key});
+  const PomodoroCategoryRatioChart({required this.categories, super.key});
 
-  final List<PomodoroRecord> records;
+  /// 已按分钟倒序排列的分类占比。
+  final List<PomodoroCategoryShare> categories;
 
   @override
   Widget build(BuildContext context) {
-    // 统计各清单(分类)的专注时长
-    final Map<String, int> categoryMap = {};
-    int totalMinutes = 0;
-
-    for (final r in records) {
-      if (!r.isCompleted) continue;
-      final name = r.categoryName ?? '默认收集箱';
-      categoryMap[name] = (categoryMap[name] ?? 0) + r.durationMinutes;
-      totalMinutes += r.durationMinutes;
-    }
-
-    final list = categoryMap.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final totalMinutes = categories.fold(
+      0,
+      (sum, category) => sum + category.minutes,
+    );
 
     // 配色方案
     final colors = [
@@ -213,9 +199,11 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                 height: 120,
                 child: CustomPaint(
                   painter: _DonutChartPainter(
-                    data: list.map((e) => e.value.toDouble()).toList(),
+                    data: categories
+                        .map((category) => category.minutes.toDouble())
+                        .toList(),
                     colors: List.generate(
-                      list.length,
+                      categories.length,
                       (i) => colors[i % colors.length],
                     ),
                   ),
@@ -253,10 +241,10 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
               // 图例与排行列表
               Expanded(
                 child: Column(
-                  children: List.generate(list.length, (i) {
-                    final item = list[i];
+                  children: List.generate(categories.length, (i) {
+                    final item = categories[i];
                     final color = colors[i % colors.length];
-                    final pct = (item.value / totalMinutes * 100)
+                    final pct = (item.minutes / totalMinutes * 100)
                         .toStringAsFixed(1);
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -273,7 +261,7 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              item.key,
+                              item.name,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: colorScheme.onSurface,
@@ -283,7 +271,7 @@ class PomodoroCategoryRatioChart extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${item.value}分 ($pct%)',
+                            '${item.minutes}分 ($pct%)',
                             style: TextStyle(
                               fontSize: 11,
                               color: colorScheme.onSurfaceVariant,
@@ -347,42 +335,30 @@ class _DonutChartPainter extends CustomPainter {
 // 3. 专注趋势折线图
 // ==========================================
 class PomodoroTrendChart extends StatelessWidget {
-  const PomodoroTrendChart({
-    required this.records,
-    required this.daysCount,
-    super.key,
-  });
+  const PomodoroTrendChart({required this.buckets, super.key});
 
-  final List<PomodoroRecord> records;
-  final int daysCount; // 显示最近多少天的数据
+  /// 周期内每天（含 0 分钟）的专注分钟数。
+  final List<PomodoroDayBucket> buckets;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final List<int> dailyMinutes = List.filled(daysCount, 0);
+    final daysCount = buckets.length;
+    final List<int> dailyMinutes = buckets
+        .map((bucket) => bucket.minutes)
+        .toList();
     final List<String> labels = [];
 
-    for (int i = daysCount - 1; i >= 0; i--) {
-      final date = now.subtract(Duration(days: i));
-      // 匹配日期数据
-      int minutes = 0;
-      for (final r in records) {
-        if (!r.isCompleted) continue;
-        if (r.startTime.year == date.year &&
-            r.startTime.month == date.month &&
-            r.startTime.day == date.day) {
-          minutes += r.durationMinutes;
-        }
-      }
-      dailyMinutes[daysCount - 1 - i] = minutes;
-
-      // 日期 label (如 "06-19" 或周几)
+    for (var index = 0; index < buckets.length; index++) {
+      final date = buckets[index].date;
       if (daysCount == 7) {
         final weekdayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
         labels.add(weekdayNames[date.weekday - 1]);
       } else {
         // 月视图只标示关键刻度以防重叠
-        if (i % 5 == 0 || i == 0 || i == daysCount - 1) {
+        final reverseIndex = daysCount - 1 - index;
+        if (reverseIndex % 5 == 0 ||
+            reverseIndex == 0 ||
+            reverseIndex == daysCount - 1) {
           labels.add('${date.month}/${date.day}');
         } else {
           labels.add('');

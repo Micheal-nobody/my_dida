@@ -4,7 +4,7 @@ import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
-import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
+import 'package:my_dida/features/habits/widgets/habit_form_dialog.dart';
 import 'package:my_dida/shared/widgets/dialog_utils.dart';
 import 'package:provider/provider.dart';
 
@@ -86,7 +86,8 @@ class _HabitManagePageState extends State<HabitManagePage> {
                         Icons.edit,
                         color: Theme.of(context).colorScheme.primary,
                       ),
-                      onPressed: () => EditHabitDialog.show(context, habit),
+                      onPressed: () =>
+                          HabitFormDialog.show(context, habit: habit),
                     ),
                     IconButton(
                       icon: Icon(

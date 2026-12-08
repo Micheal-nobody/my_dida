@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 import 'package:my_dida/features/pomodoro/widgets/pomodoro_charts.dart';
 import 'package:my_dida/features/pomodoro/widgets/pomodoro_metric_card.dart';
 import 'package:my_dida/features/pomodoro/widgets/pomodoro_preset_stats_section.dart';
@@ -78,27 +79,22 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
 
   // 本日视图
   Widget _buildDayView(PomodoroProvider provider) =>
-      FutureBuilder<Map<String, dynamic>>(
-        future: provider.getSummaryData(_today),
+      FutureBuilder<PomodoroPeriodSummary>(
+        future: provider.getDaySummary(_today),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final data = snapshot.data!;
-          final List<PomodoroRecord> records = List<PomodoroRecord>.from(
-            data['records'] ?? [],
-          );
-          final completedCount = data['completedCount'] as int;
-          final totalMinutes = data['totalMinutes'] as int;
+          final summary = snapshot.data!;
 
           return _buildScrollContent(
-            records: records,
-            completedCount: completedCount,
-            totalMinutes: totalMinutes,
+            summary: summary,
             children: [
-              PomodoroHourlyDistributionChart(records: records),
+              PomodoroHourlyDistributionChart(
+                hourlyMinutes: summary.hourlyMinutes,
+              ),
               const SizedBox(height: 16),
-              PomodoroCategoryRatioChart(records: records),
+              PomodoroCategoryRatioChart(categories: summary.categories),
             ],
           );
         },
@@ -106,28 +102,20 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
 
   // 本周视图
   Widget _buildWeekView(PomodoroProvider provider) =>
-      FutureBuilder<List<PomodoroRecord>>(
-        future: provider.getWeeklyRecords(_today),
+      FutureBuilder<PomodoroPeriodSummary>(
+        future: provider.getWeekSummary(_today),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final records = snapshot.data!;
-          final completed = records.where((r) => r.isCompleted).toList();
-          final completedCount = completed.length;
-          final totalMinutes = completed.fold(
-            0,
-            (sum, r) => sum + r.durationMinutes,
-          );
+          final summary = snapshot.data!;
 
           return _buildScrollContent(
-            records: records,
-            completedCount: completedCount,
-            totalMinutes: totalMinutes,
+            summary: summary,
             children: [
-              PomodoroTrendChart(records: records, daysCount: 7),
+              PomodoroTrendChart(buckets: summary.dailyBuckets),
               const SizedBox(height: 16),
-              PomodoroCategoryRatioChart(records: records),
+              PomodoroCategoryRatioChart(categories: summary.categories),
             ],
           );
         },
@@ -135,28 +123,20 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
 
   // 本月视图
   Widget _buildMonthView(PomodoroProvider provider) =>
-      FutureBuilder<List<PomodoroRecord>>(
-        future: provider.getMonthlyRecords(_today),
+      FutureBuilder<PomodoroPeriodSummary>(
+        future: provider.getMonthSummary(_today),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final records = snapshot.data!;
-          final completed = records.where((r) => r.isCompleted).toList();
-          final completedCount = completed.length;
-          final totalMinutes = completed.fold(
-            0,
-            (sum, r) => sum + r.durationMinutes,
-          );
+          final summary = snapshot.data!;
 
           return _buildScrollContent(
-            records: records,
-            completedCount: completedCount,
-            totalMinutes: totalMinutes,
+            summary: summary,
             children: [
-              PomodoroTrendChart(records: records, daysCount: 30),
+              PomodoroTrendChart(buckets: summary.dailyBuckets),
               const SizedBox(height: 16),
-              PomodoroCategoryRatioChart(records: records),
+              PomodoroCategoryRatioChart(categories: summary.categories),
             ],
           );
         },
@@ -164,41 +144,29 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
 
   // 总览视图
   Widget _buildAllView(PomodoroProvider provider) =>
-      FutureBuilder<List<PomodoroRecord>>(
-        future: provider.getAllRecords(),
+      FutureBuilder<PomodoroPeriodSummary>(
+        future: provider.getAllSummary(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final records = snapshot.data!;
-          final completed = records.where((r) => r.isCompleted).toList();
-          final completedCount = completed.length;
-          final totalMinutes = completed.fold(
-            0,
-            (sum, r) => sum + r.durationMinutes,
-          );
+          final summary = snapshot.data!;
 
           return _buildScrollContent(
-            records: records,
-            completedCount: completedCount,
-            totalMinutes: totalMinutes,
-            children: [PomodoroCategoryRatioChart(records: records)],
+            summary: summary,
+            children: [
+              PomodoroCategoryRatioChart(categories: summary.categories),
+            ],
           );
         },
       );
 
   // 通用的可滚动组件列表构建
   Widget _buildScrollContent({
-    required List<PomodoroRecord> records,
-    required int completedCount,
-    required int totalMinutes,
+    required PomodoroPeriodSummary summary,
     required List<Widget> children,
   }) {
-    final totalCount = records.length;
-    final double completionRate = totalCount == 0
-        ? 0.0
-        : (completedCount / totalCount);
-
+    final records = summary.records;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -208,7 +176,7 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
             Expanded(
               child: PomodoroMetricCard(
                 title: '完成番茄',
-                val: '$completedCount',
+                val: '${summary.completedCount}',
                 unit: '个',
                 color: Theme.of(context).colorScheme.error,
               ),
@@ -217,7 +185,7 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
             Expanded(
               child: PomodoroMetricCard(
                 title: '专注时长',
-                val: '$totalMinutes',
+                val: '${summary.totalMinutes}',
                 unit: '分钟',
                 color: context.semanticColors.warning,
               ),
@@ -226,7 +194,7 @@ class _PomodoroSummaryPageState extends State<PomodoroSummaryPage>
             Expanded(
               child: PomodoroMetricCard(
                 title: '番茄完成率',
-                val: (completionRate * 100).toStringAsFixed(0),
+                val: (summary.completionRate * 100).toStringAsFixed(0),
                 unit: '%',
                 color: context.semanticColors.success,
               ),

@@ -200,11 +200,11 @@ void main() {
       );
       expect(todayMins, 40);
 
-      final totalStats = await provider.getPomodoroTotalStats(
+      final totalStats = await provider.getPomodoroPresetStats(
         provider.customPomodoros[0].id,
       );
-      expect(totalStats['completedCount'], 1);
-      expect(totalStats['totalMinutes'], 40);
+      expect(totalStats.completedCount, 1);
+      expect(totalStats.totalMinutes, 40);
 
       // 删除自定义番茄钟
       final pomodoroId = provider.customPomodoros[0].id;
@@ -251,8 +251,10 @@ void main() {
         ),
       );
 
-      // 按预设A 查询只返回自己的记录
-      final presetARecords = await provider.getPomodoroRecords(presetA.id);
+      // 按预设A 查询只返回自己的已完成记录
+      final presetARecords = await provider.getCompletedPomodoroRecords(
+        presetA.id,
+      );
       expect(presetARecords.length, 1);
       expect(presetARecords.first.pomodoroId, presetA.id);
 
@@ -270,15 +272,15 @@ void main() {
       );
 
       // 查询结果包含新记录，并按开始时间倒序排列
-      final afterAdd = await provider.getPomodoroRecords(presetA.id);
+      final afterAdd = await provider.getCompletedPomodoroRecords(presetA.id);
       expect(afterAdd.length, 2);
       expect(afterAdd.first.startTime, addedStart);
       expect(afterAdd.first.startTime.isAfter(afterAdd.last.startTime), true);
 
       // 统计相应增加：共 2 条已完成记录，合计 60 分钟
-      final totalStats = await provider.getPomodoroTotalStats(presetA.id);
-      expect(totalStats['completedCount'], 2);
-      expect(totalStats['totalMinutes'], 60);
+      final totalStats = await provider.getPomodoroPresetStats(presetA.id);
+      expect(totalStats.completedCount, 2);
+      expect(totalStats.totalMinutes, 60);
     });
 
     test('在 Provider 运行中更新设置，定时器不应被停止', () async {

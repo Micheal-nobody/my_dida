@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 import 'package:provider/provider.dart';
 
 class PomodoroPresetStatsSection extends StatelessWidget {
@@ -45,12 +46,12 @@ class PomodoroPresetStatsSection extends StatelessWidget {
             separatorBuilder: (context, index) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final pomodoro = provider.customPomodoros[index];
-              return FutureBuilder<Map<String, dynamic>>(
-                future: provider.getPomodoroTotalStats(pomodoro.id),
+              return FutureBuilder<PomodoroPresetStats>(
+                future: provider.getPomodoroPresetStats(pomodoro.id),
                 builder: (context, snapshot) {
                   final stats = snapshot.data;
-                  final count = stats?['completedCount'] ?? 0;
-                  final minutes = stats?['totalMinutes'] ?? 0;
+                  final count = stats?.completedCount ?? 0;
+                  final minutes = stats?.totalMinutes ?? 0;
 
                   return ListTile(
                     leading: Icon(

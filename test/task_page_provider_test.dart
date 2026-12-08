@@ -4,8 +4,10 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/services/smart_list_membership.dart';
 
 import 'test_support/task_test_harness.dart';
 
@@ -140,8 +142,7 @@ void main() {
       expect(
         provider
             .getGroupedCurrentTasks()
-            .values
-            .expand((tasks) => tasks)
+            .expand((group) => group.tasks)
             .map((task) => task.name),
         contains('已完成'),
       );
@@ -326,10 +327,26 @@ void main() {
         ..setSortBy(ChecklistSortMode.priority);
       final groups = provider.getGroupedCurrentTasks();
 
-      expect(groups['高优先级']!.map((task) => task.name), ['高优先级']);
-      expect(groups['低优先级']!.map((task) => task.name), ['低优先级']);
       expect(
-        groups.values.expand((tasks) => tasks).map((task) => task.name),
+        groups
+            .firstWhere(
+              (group) => group.key == const PriorityGroupKey(TaskPriority.high),
+            )
+            .tasks
+            .map((task) => task.name),
+        ['高优先级'],
+      );
+      expect(
+        groups
+            .firstWhere(
+              (group) => group.key == const PriorityGroupKey(TaskPriority.low),
+            )
+            .tasks
+            .map((task) => task.name),
+        ['低优先级'],
+      );
+      expect(
+        groups.expand((group) => group.tasks).map((task) => task.name),
         isNot(contains('已完成')),
       );
       await _waitUntilAsync(
@@ -363,7 +380,7 @@ void main() {
         ChecklistColumn(checklistId: 41, name: '后', sortOrder: 9)..id = 8,
         ChecklistColumn(checklistId: 41, name: '前', sortOrder: 1)..id = 7,
       ]);
-      expect(groups.map((group) => group.title), ['已置顶', '未分组', '前', '后']);
+      expect(groups.map((group) => group.label), ['已置顶', '未分组', '前', '后']);
       expect(groups.last.tasks.map((task) => task.name), ['父任务']);
       expect(provider.childrenOf(parent).map((task) => task.name), ['子任务']);
     });
@@ -394,28 +411,31 @@ void main() {
       final task = Task(name: '待移动', checklistId: 41, tags: ['旧标签']);
       await harness.taskRepository.addTask(task);
 
-      await provider.moveTaskToGroup(task, groupTitle: '已置顶');
+      await provider.moveTaskToGroup(task, key: const PinnedGroupKey());
       expect(
         (await harness.taskRepository.selectById(task.id))!.isPinned,
         isTrue,
       );
 
       provider.setGroupBy(ChecklistGroupMode.priority);
-      await provider.moveTaskToGroup(task, groupTitle: TaskPriority.high.label);
+      await provider.moveTaskToGroup(
+        task,
+        key: const PriorityGroupKey(TaskPriority.high),
+      );
       expect(
         (await harness.taskRepository.selectById(task.id))!.priority,
         TaskPriority.high,
       );
 
       provider.setGroupBy(ChecklistGroupMode.tag);
-      await provider.moveTaskToGroup(task, groupTitle: '新标签');
+      await provider.moveTaskToGroup(task, key: const TagGroupKey('新标签'));
       expect((await harness.taskRepository.selectById(task.id))!.tags, [
         '新标签',
         '旧标签',
       ]);
 
       provider.setGroupBy(ChecklistGroupMode.checklist);
-      await provider.moveTaskToGroup(task, groupTitle: '目标');
+      await provider.moveTaskToGroup(task, key: const ChecklistGroupKey(42));
       expect(
         (await harness.taskRepository.selectById(task.id))!.checklistId,
         42,
@@ -428,8 +448,7 @@ void main() {
       );
       await provider.moveTaskToGroup(
         task,
-        groupTitle: '目标列',
-        columnId: 9,
+        key: const ColumnGroupKey(9),
         targetIndex: 2,
       );
       final moved = (await harness.taskRepository.selectById(task.id))!;
@@ -447,7 +466,10 @@ void main() {
       await harness.taskRepository.addTask(task);
       provider.setGroupBy(ChecklistGroupMode.date);
 
-      await provider.moveTaskToGroup(task, groupTitle: '明天');
+      await provider.moveTaskToGroup(
+        task,
+        key: const DateGroupKey(TaskDateBucket.tomorrow),
+      );
       var stored = (await harness.taskRepository.selectById(task.id))!;
       final tomorrow = DateTime.now().add(const Duration(days: 1));
       expect(stored.startTime, isNotNull);
@@ -461,7 +483,10 @@ void main() {
         (tomorrow.year, tomorrow.month, tomorrow.day),
       );
 
-      await provider.moveTaskToGroup(stored, groupTitle: '无日期');
+      await provider.moveTaskToGroup(
+        stored,
+        key: const DateGroupKey(TaskDateBucket.none),
+      );
       stored = (await harness.taskRepository.selectById(task.id))!;
       expect(stored.scheduleAnchor, isNull);
     });

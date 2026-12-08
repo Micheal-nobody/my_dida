@@ -11,7 +11,7 @@ import 'package:my_dida/features/checklist/models/checklist_view_preference.dart
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_column_group.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
@@ -267,7 +267,7 @@ class TaskPageProvider with ChangeNotifier {
     });
   }
 
-  Map<String, List<Task>> getGroupedCurrentTasks() {
+  List<TaskGroup> getGroupedCurrentTasks() {
     final filtered = _filterVisible(_currentTasks);
     _sortTasksForView(filtered);
     return TaskFilter.groupTasks(
@@ -278,27 +278,13 @@ class TaskPageProvider with ChangeNotifier {
     );
   }
 
-  List<TaskColumnGroup> getPhysicalTaskGroups(List<ChecklistColumn> columns) {
+  List<TaskGroup> getPhysicalTaskGroups(List<ChecklistColumn> columns) {
     if (_currentChecklist.isSmartList) return const [];
     final visible = _filterVisible(
       _currentTasks,
     ).where((task) => task.parentTaskId == null).toList();
-    final orderedColumns = List<ChecklistColumn>.from(columns)
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    final groups = <TaskColumnGroup>[
-      TaskColumnGroup(columnId: null, title: '已置顶', isPinnedGroup: true),
-      TaskColumnGroup(columnId: null, title: '未分组'),
-      for (final column in orderedColumns)
-        TaskColumnGroup(columnId: column.id, title: column.name),
-    ];
+    final groups = TaskFilter.groupPhysicalColumns(visible, columns);
     for (final group in groups) {
-      group.tasks.addAll(
-        visible.where(
-          (task) => group.isPinnedGroup
-              ? task.isPinned
-              : !task.isPinned && task.columnId == group.columnId,
-        ),
-      );
       _sortTasksForView(group.tasks);
     }
     return groups;
@@ -311,8 +297,8 @@ class TaskPageProvider with ChangeNotifier {
         columns,
       ).expand((group) => group.tasks).toList(growable: false);
     }
-    return getGroupedCurrentTasks().values
-        .expand((tasks) => tasks)
+    return getGroupedCurrentTasks()
+        .expand((group) => group.tasks)
         .toList(growable: false);
   }
 
@@ -347,16 +333,12 @@ class TaskPageProvider with ChangeNotifier {
 
   Future<void> moveTaskToGroup(
     Task task, {
-    required String groupTitle,
-    int? columnId,
+    required TaskGroupKey key,
     int targetIndex = 0,
   }) async {
     final target = groupingService.resolveTarget(
-      mode: viewState.groupBy,
-      title: groupTitle,
+      key: key,
       currentChecklistId: _currentChecklist.id,
-      checklists: _allChecklists,
-      columnId: columnId,
       index: targetIndex,
     );
     await groupingService.move(task.id, target);

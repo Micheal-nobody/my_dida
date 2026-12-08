@@ -13,9 +13,8 @@ import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/repositories/habit_check_in_record_repository.dart';
 import 'package:my_dida/features/habits/repositories/habit_repository.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
-import 'package:my_dida/features/habits/widgets/add_habit_dialog.dart';
-import 'package:my_dida/features/habits/widgets/edit_habit_dialog.dart';
 import 'package:my_dida/features/habits/widgets/habit_check_in_dialog.dart';
+import 'package:my_dida/features/habits/widgets/habit_form_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/shared/widgets/numeric_stepper.dart';
 import 'package:provider/provider.dart';
@@ -106,7 +105,7 @@ void main() {
 
   testWidgets('可以创建 Count 习惯且正整数验证阻止零目标', (tester) async {
     useLargeSurface(tester);
-    await tester.pumpWidget(app(const AddHabitDialog()));
+    await tester.pumpWidget(app(const HabitFormDialog()));
     await tester.enterText(find.widgetWithText(TextFormField, '习惯名称'), '喝水');
     await selectCount(tester);
 
@@ -129,7 +128,7 @@ void main() {
     final completed = habit(YesNoCheckInContext(isCompleted: true));
     completed.id = 1;
 
-    await tester.pumpWidget(app(EditHabitDialog(habit: completed)));
+    await tester.pumpWidget(app(HabitFormDialog(habit: completed)));
     await tester.tap(find.text('保存'));
     await tester.pump();
     final stored = commands.updated!;
@@ -140,7 +139,7 @@ void main() {
     useLargeSurface(tester);
     final completed = habit(YesNoCheckInContext(isCompleted: true));
     completed.id = 1;
-    await tester.pumpWidget(app(EditHabitDialog(habit: completed)));
+    await tester.pumpWidget(app(HabitFormDialog(habit: completed)));
     await selectCount(tester);
     expect(tester.takeException(), isNull);
     expect(find.widgetWithText(TextFormField, '目标数值'), findsOneWidget);

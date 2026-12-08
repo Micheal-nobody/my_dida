@@ -7,7 +7,7 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_column_group.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_trash_service.dart';
@@ -83,9 +83,13 @@ void main() {
       tester,
       provider,
       TaskListView(
-        groupedTasks: {
-          '全部': [first, second],
-        },
+        groups: [
+          TaskGroup(
+            key: const AllTasksGroupKey(),
+            label: '全部',
+            tasks: [first, second],
+          ),
+        ],
         allChecklists: const [checklist],
         currentChecklist: checklist,
         isTodayTasks: false,
@@ -119,8 +123,11 @@ void main() {
     final provider = (await tester.runAsync(
       () => createProvider([first, second]),
     ))!;
-    final group = TaskColumnGroup(columnId: null, title: '未分组')
-      ..tasks.addAll([first, second]);
+    final group = TaskGroup(
+      key: const UngroupedGroupKey(),
+      label: '未分组',
+      tasks: [first, second],
+    );
     const checklist = ChecklistVO(id: 41, name: '工作');
     await pumpView(
       tester,

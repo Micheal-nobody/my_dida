@@ -1,35 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
-import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_column_group.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/grouped_task_section.dart';
 
 class TaskListView extends StatelessWidget {
   const TaskListView({
-    required this.groupedTasks,
+    required this.groups,
     required this.allChecklists,
     required this.currentChecklist,
     required this.isTodayTasks,
     required this.onSwipeRightOnBlank,
-    this.physicalGroups = const [],
     super.key,
   });
 
-  final Map<String, List<Task>> groupedTasks;
+  final List<TaskGroup> groups;
   final List<ChecklistVO> allChecklists;
   final ChecklistVO currentChecklist;
   final bool isTodayTasks;
   final VoidCallback onSwipeRightOnBlank;
-  final List<TaskColumnGroup> physicalGroups;
 
   @override
   Widget build(BuildContext context) {
-    final sections = groupedTasks.entries
-        .where((entry) => entry.value.isNotEmpty)
+    final sections = groups
+        .where((group) => group.tasks.isNotEmpty)
         .map(
-          (entry) => GroupedTaskSection(
-            groupTitle: entry.key,
-            tasks: entry.value,
+          (group) => GroupedTaskSection(
+            groupTitle: group.label,
+            tasks: group.tasks,
             allChecklists: allChecklists,
             currentChecklist: currentChecklist,
           ),

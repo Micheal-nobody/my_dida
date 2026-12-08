@@ -2,6 +2,7 @@ import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_ticker.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 abstract class EngineManager {
@@ -86,24 +87,24 @@ abstract class EngineManager {
   Future<int> getPomodoroTodayMinutes(int pomodoroId) =>
       _engine.getPomodoroTodayMinutes(pomodoroId);
 
-  Future<Map<String, dynamic>> getPomodoroTotalStats(int pomodoroId) =>
-      _engine.getPomodoroTotalStats(pomodoroId);
+  Future<PomodoroPresetStats> getPomodoroPresetStats(int pomodoroId) =>
+      _engine.getPomodoroPresetStats(pomodoroId);
 
-  Future<List<PomodoroRecord>> getPomodoroRecords(int pomodoroId) =>
-      _engine.getPomodoroRecords(pomodoroId);
+  Future<List<PomodoroRecord>> getCompletedPomodoroRecords(int pomodoroId) =>
+      _engine.getCompletedPomodoroRecords(pomodoroId);
 
   Future<void> addRecord(PomodoroRecord record) => _engine.addRecord(record);
 
-  Future<Map<String, dynamic>> getSummaryData(DateTime date) =>
-      _engine.getSummaryData(date);
+  Future<PomodoroPeriodSummary> getDaySummary(DateTime date) =>
+      _engine.getDaySummary(date);
 
-  Future<List<PomodoroRecord>> getWeeklyRecords(DateTime date) =>
-      _engine.getWeeklyRecords(date);
+  Future<PomodoroPeriodSummary> getWeekSummary(DateTime date) =>
+      _engine.getWeekSummary(date);
 
-  Future<List<PomodoroRecord>> getMonthlyRecords(DateTime date) =>
-      _engine.getMonthlyRecords(date);
+  Future<PomodoroPeriodSummary> getMonthSummary(DateTime date) =>
+      _engine.getMonthSummary(date);
 
-  Future<List<PomodoroRecord>> getAllRecords() => _engine.getAllRecords();
+  Future<PomodoroPeriodSummary> getAllSummary() => _engine.getAllSummary();
 
   Future<void> deleteRecord(int id) => _engine.deleteRecord(id);
 

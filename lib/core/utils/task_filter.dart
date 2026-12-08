@@ -1,7 +1,10 @@
 import 'package:my_dida/features/checklist/models/checklist.dart';
+import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
+import 'package:my_dida/features/tasks/services/smart_list_membership.dart';
 
 extension TaskFilters on List<Task> {
   List<Task> filterByPriority(TaskPriority priority) =>
@@ -25,106 +28,153 @@ class TaskFilter {
     return tasks;
   }
 
-  static Map<String, List<Task>> groupTasks(
+  static List<TaskGroup> groupTasks(
     List<Task> tasks,
     ChecklistGroupMode groupBy,
     List<ChecklistVO> allChecklists, {
     List<String> allTags = const [],
   }) {
-    final Map<String, List<Task>> grouped = {'已置顶': []};
+    final pinned = TaskGroup(key: const PinnedGroupKey(), label: '已置顶');
     final regularTasks = <Task>[];
     for (final task in tasks) {
-      (task.isPinned ? grouped['已置顶']! : regularTasks).add(task);
+      (task.isPinned ? pinned.tasks : regularTasks).add(task);
     }
+    final groups = <TaskGroup>[pinned];
 
-    if (groupBy == ChecklistGroupMode.none) {
-      grouped['所有任务'] = regularTasks;
-      return grouped;
-    }
-
-    if (groupBy == ChecklistGroupMode.priority) {
-      for (final k in TaskPriority.values) {
-        grouped[k.label] = [];
-      }
-      for (final t in regularTasks) {
-        grouped[t.priority.label]!.add(t);
-      }
-      return grouped;
-    }
-
-    if (groupBy == ChecklistGroupMode.checklist) {
-      final Map<int, String> checklistMap = {
-        for (final cl in allChecklists) cl.id: cl.name,
-      };
-      for (final checklist in allChecklists) {
-        grouped[checklist.name] = [];
-      }
-      for (final t in regularTasks) {
-        final clName = checklistMap[t.checklistId] ?? '其他清单';
-        grouped.putIfAbsent(clName, () => []).add(t);
-      }
-      return grouped;
-    }
-
-    if (groupBy == ChecklistGroupMode.tag) {
-      for (final tag in allTags) {
-        grouped[tag] = [];
-      }
-      grouped['无标签'] = [];
-      for (final t in regularTasks) {
-        if (t.tags.isNotEmpty) {
-          grouped.putIfAbsent(t.tags.first, () => []).add(t);
-        } else {
-          grouped.putIfAbsent('无标签', () => []).add(t);
-        }
-      }
-      return grouped;
-    }
-
-    if (groupBy == ChecklistGroupMode.date) {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final tomorrow = today.add(const Duration(days: 1));
-      final sevenDaysLater = today.add(const Duration(days: 7));
-
-      grouped['已过期'] = [];
-      grouped['更早'] = [];
-      grouped['今天'] = [];
-      grouped['明天'] = [];
-      grouped['最近7天'] = [];
-      grouped['稍后'] = [];
-      grouped['无日期'] = [];
-
-      for (final t in regularTasks) {
-        if (t.scheduleAnchor == null) {
-          grouped['无日期']!.add(t);
-        } else {
-          final date = DateTime(
-            t.scheduleAnchor!.year,
-            t.scheduleAnchor!.month,
-            t.scheduleAnchor!.day,
+    switch (groupBy) {
+      case ChecklistGroupMode.none:
+        groups.add(
+          TaskGroup(
+            key: const AllTasksGroupKey(),
+            label: '所有任务',
+            tasks: regularTasks,
+          ),
+        );
+      case ChecklistGroupMode.priority:
+        final byPriority = <TaskPriority, TaskGroup>{};
+        for (final priority in TaskPriority.values) {
+          final group = TaskGroup(
+            key: PriorityGroupKey(priority),
+            label: priority.label,
           );
-          if (date.isBefore(today)) {
-            if (!t.isDone) {
-              grouped['已过期']!.add(t);
-            } else {
-              grouped['更早']!.add(t);
-            }
-          } else if (date.isAtSameMomentAs(today)) {
-            grouped['今天']!.add(t);
-          } else if (date.isAtSameMomentAs(tomorrow)) {
-            grouped['明天']!.add(t);
-          } else if (date.isAfter(tomorrow) && date.isBefore(sevenDaysLater)) {
-            grouped['最近7天']!.add(t);
-          } else {
-            grouped['稍后']!.add(t);
-          }
+          byPriority[priority] = group;
+          groups.add(group);
         }
-      }
-
-      return grouped;
+        for (final task in regularTasks) {
+          byPriority[task.priority]!.tasks.add(task);
+        }
+      case ChecklistGroupMode.checklist:
+        final byChecklist = <int, TaskGroup>{};
+        for (final checklist in allChecklists) {
+          final group = TaskGroup(
+            key: ChecklistGroupKey(checklist.id),
+            label: checklist.name,
+          );
+          byChecklist[checklist.id] = group;
+          groups.add(group);
+        }
+        final others = <int, TaskGroup>{};
+        for (final task in regularTasks) {
+          final known = byChecklist[task.checklistId];
+          if (known != null) {
+            known.tasks.add(task);
+            continue;
+          }
+          final checklistId = task.checklistId ?? 0;
+          others
+              .putIfAbsent(checklistId, () {
+                final group = TaskGroup(
+                  key: ChecklistGroupKey(checklistId),
+                  label: '其他清单',
+                );
+                groups.add(group);
+                return group;
+              })
+              .tasks
+              .add(task);
+        }
+      case ChecklistGroupMode.tag:
+        final byTag = <String, TaskGroup>{};
+        for (final tag in allTags) {
+          final group = TaskGroup(key: TagGroupKey(tag), label: tag);
+          byTag[tag] = group;
+          groups.add(group);
+        }
+        final noTag = TaskGroup(key: const TagGroupKey(null), label: '无标签');
+        groups.add(noTag);
+        final extraTags = <String, TaskGroup>{};
+        for (final task in regularTasks) {
+          if (task.tags.isEmpty) {
+            noTag.tasks.add(task);
+            continue;
+          }
+          final tag = task.tags.first;
+          final group =
+              byTag[tag] ??
+              extraTags.putIfAbsent(tag, () {
+                final created = TaskGroup(key: TagGroupKey(tag), label: tag);
+                groups.add(created);
+                return created;
+              });
+          group.tasks.add(task);
+        }
+      case ChecklistGroupMode.date:
+        const labels = <TaskDateBucket, String>{
+          TaskDateBucket.overdue: '已过期',
+          TaskDateBucket.earlier: '更早',
+          TaskDateBucket.today: '今天',
+          TaskDateBucket.tomorrow: '明天',
+          TaskDateBucket.nextSevenDays: '最近7天',
+          TaskDateBucket.later: '稍后',
+          TaskDateBucket.none: '无日期',
+        };
+        final byBucket = <TaskDateBucket, TaskGroup>{};
+        for (final bucket in TaskDateBucket.values) {
+          final group = TaskGroup(
+            key: DateGroupKey(bucket),
+            label: labels[bucket]!,
+          );
+          byBucket[bucket] = group;
+          groups.add(group);
+        }
+        final now = DateTime.now();
+        for (final task in regularTasks) {
+          byBucket[SmartListMembership.dateBucketOf(task, now: now)]!.tasks.add(
+            task,
+          );
+        }
     }
 
-    return grouped;
+    return groups;
+  }
+
+  static List<TaskGroup> groupPhysicalColumns(
+    List<Task> tasks,
+    List<ChecklistColumn> columns,
+  ) {
+    final orderedColumns = List<ChecklistColumn>.from(columns)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final pinned = TaskGroup(key: const PinnedGroupKey(), label: '已置顶');
+    final ungrouped = TaskGroup(key: const UngroupedGroupKey(), label: '未分组');
+    final columnGroups = <TaskGroup>[
+      for (final column in orderedColumns)
+        TaskGroup(key: ColumnGroupKey(column.id), label: column.name),
+    ];
+    final byColumn = <int, TaskGroup>{
+      for (final group in columnGroups)
+        (group.key as ColumnGroupKey).columnId: group,
+    };
+
+    for (final task in tasks) {
+      if (task.isPinned) {
+        pinned.tasks.add(task);
+      } else if (task.columnId == null) {
+        ungrouped.tasks.add(task);
+      } else {
+        byColumn[task.columnId]?.tasks.add(task);
+      }
+    }
+
+    return [pinned, ungrouped, ...columnGroups];
   }
 }

@@ -1,6 +1,7 @@
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_ticker.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 
 abstract interface class PomodoroSessionController {
@@ -90,19 +91,19 @@ abstract interface class PomodoroHistoryQuery {
 
   Future<int> getPomodoroTodayMinutes(int customTomatoId);
 
-  Future<Map<String, dynamic>> getPomodoroTotalStats(int customTomatoId);
+  Future<PomodoroPresetStats> getPomodoroPresetStats(int pomodoroId);
 
-  Future<List<PomodoroRecord>> getPomodoroRecords(int pomodoroId);
+  Future<List<PomodoroRecord>> getCompletedPomodoroRecords(int pomodoroId);
 
   Future<void> addRecord(PomodoroRecord record);
 
-  Future<Map<String, dynamic>> getSummaryData(DateTime date);
+  Future<PomodoroPeriodSummary> getDaySummary(DateTime date);
 
-  Future<List<PomodoroRecord>> getWeeklyRecords(DateTime date);
+  Future<PomodoroPeriodSummary> getWeekSummary(DateTime date);
 
-  Future<List<PomodoroRecord>> getMonthlyRecords(DateTime date);
+  Future<PomodoroPeriodSummary> getMonthSummary(DateTime date);
 
-  Future<List<PomodoroRecord>> getAllRecords();
+  Future<PomodoroPeriodSummary> getAllSummary();
 
   Future<void> deleteRecord(int id);
 }

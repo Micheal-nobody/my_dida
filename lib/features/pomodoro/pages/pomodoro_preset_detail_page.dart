@@ -7,6 +7,7 @@ import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
 import 'package:my_dida/features/pomodoro/pages/pomodoro_add_record_page.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 import 'package:provider/provider.dart';
 
 class PomodoroPresetDetailPage extends StatefulWidget {
@@ -66,11 +67,8 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
   }
 
   // 当前自然周的周一
-  DateTime get _currentWeekStart {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return today.subtract(Duration(days: today.weekday - 1));
-  }
+  DateTime get _currentWeekStart =>
+      PomodoroRecordStats.weekStartOf(DateTime.now());
 
   // 分页序号对应的周起始日（周一）
   DateTime _weekStartForPage(int page) =>
@@ -79,10 +77,12 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
   // 加载该预设的已完成记录
   Future<void> _loadRecords() async {
     final provider = context.read<PomodoroProvider>();
-    final records = await provider.getPomodoroRecords(widget.pomodoro.id);
+    final records = await provider.getCompletedPomodoroRecords(
+      widget.pomodoro.id,
+    );
     if (!mounted) return;
     setState(() {
-      _records = records.where((record) => record.isCompleted).toList();
+      _records = records;
       _loading = false;
     });
   }
@@ -115,35 +115,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
 
   // 头部：预设信息、三列统计与操作按钮
   Widget _buildHeaderCard(ColorScheme colorScheme) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    final focusDays = _records
-        .map(
-          (record) => DateTime(
-            record.startTime.year,
-            record.startTime.month,
-            record.startTime.day,
-          ),
-        )
-        .toSet()
-        .length;
-
-    final todayMinutes = _records
-        .where((record) {
-          final date = DateTime(
-            record.startTime.year,
-            record.startTime.month,
-            record.startTime.day,
-          );
-          return date == today;
-        })
-        .fold(0, (sum, record) => sum + record.durationMinutes);
-
-    final totalMinutes = _records.fold(
-      0,
-      (sum, record) => sum + record.durationMinutes,
-    );
+    final stats = PomodoroRecordStats.presetStatsFrom(_records);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -200,9 +172,17 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
           const SizedBox(height: 20),
           Row(
             children: [
-              _buildStatItem(colorScheme, '$focusDays', '专注天数'),
-              _buildStatItem(colorScheme, _formatMinutes(todayMinutes), '今日时长'),
-              _buildStatItem(colorScheme, _formatMinutes(totalMinutes), '总时长'),
+              _buildStatItem(colorScheme, '${stats.focusDays}', '专注天数'),
+              _buildStatItem(
+                colorScheme,
+                PomodoroRecordStats.formatMinutes(stats.todayMinutes),
+                '今日时长',
+              ),
+              _buildStatItem(
+                colorScheme,
+                PomodoroRecordStats.formatMinutes(stats.totalMinutes),
+                '总时长',
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -261,6 +241,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
   Widget _buildWeekChartCard(ColorScheme colorScheme) {
     final weekStart = _weekStartForPage(_weekPage);
     final weekEnd = weekStart.add(const Duration(days: 6));
+    final weekStats = PomodoroRecordStats.weekStatsFrom(_records, weekStart);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -272,7 +253,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _formatMinutes(_minutesInWeek(weekStart)),
+            PomodoroRecordStats.formatMinutes(weekStats.totalMinutes),
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -307,18 +288,10 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
     final today = DateTime(now.year, now.month, now.day);
     final isCurrentWeek = weekStart == _currentWeekStart;
 
-    final dayMinutes = List<int>.filled(7, 0);
-    for (final record in _records) {
-      final date = DateTime(
-        record.startTime.year,
-        record.startTime.month,
-        record.startTime.day,
-      );
-      final index = date.difference(weekStart).inDays;
-      if (index >= 0 && index < 7) {
-        dayMinutes[index] += record.durationMinutes;
-      }
-    }
+    final dayMinutes = PomodoroRecordStats.weekStatsFrom(
+      _records,
+      weekStart,
+    ).dayMinutes;
 
     final peak = dayMinutes.fold<int>(
       0,
@@ -424,7 +397,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
                         right: 0,
                         top: (peakY - 14).clamp(0.0, chartHeight - 14),
                         child: Text(
-                          _formatMinutes(peak),
+                          PomodoroRecordStats.formatMinutes(peak),
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -462,32 +435,12 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
     );
   }
 
-  // 统计某一周的已完成专注分钟数
-  int _minutesInWeek(DateTime weekStart) {
-    final weekEnd = weekStart.add(const Duration(days: 7));
-    var total = 0;
-    for (final record in _records) {
-      if (!record.startTime.isBefore(weekStart) &&
-          record.startTime.isBefore(weekEnd)) {
-        total += record.durationMinutes;
-      }
-    }
-    return total;
-  }
-
   // 历史记录：按所选周筛选，按日期倒序分组
   Widget _buildHistoryCard(ColorScheme colorScheme) {
     final weekStart = _weekStartForPage(_weekPage);
-    final weekEnd = weekStart.add(const Duration(days: 7));
-    final weekRecords = _records
-        .where(
-          (record) =>
-              !record.startTime.isBefore(weekStart) &&
-              record.startTime.isBefore(weekEnd),
-        )
-        .toList();
+    final groups = PomodoroRecordStats.weekHistoryFrom(_records, weekStart);
 
-    if (weekRecords.isEmpty) {
+    if (groups.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -506,27 +459,13 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
       );
     }
 
-    // 记录已按开始时间倒序，分组后仍按日期倒序
-    final groups = <DateTime, List<PomodoroRecord>>{};
-    for (final record in weekRecords) {
-      final date = DateTime(
-        record.startTime.year,
-        record.startTime.month,
-        record.startTime.day,
-      );
-      groups.putIfAbsent(date, () => []).add(record);
-    }
-    final groupEntries = groups.entries.toList()
-      ..sort((a, b) => b.key.compareTo(a.key));
-
-    final groupWidgets = <Widget>[];
-    for (final entry in groupEntries) {
-      groupWidgets.add(
+    final groupWidgets = <Widget>[
+      for (final group in groups)
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${entry.key.month}月${entry.key.day}日',
+              '${group.date.month}月${group.date.day}日',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
@@ -535,16 +474,15 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
             ),
             const SizedBox(height: 10),
             ...List.generate(
-              entry.value.length,
+              group.records.length,
               (index) => Padding(
                 padding: EdgeInsets.only(top: index == 0 ? 0 : 10),
-                child: _buildRecordRow(colorScheme, entry.value[index]),
+                child: _buildRecordRow(colorScheme, group.records[index]),
               ),
             ),
           ],
         ),
-      );
-    }
+    ];
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -610,15 +548,6 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
       ..setActivePomodoro(widget.pomodoro)
       ..start();
     context.push('/pomodoro/timer');
-  }
-
-  // 分钟格式化：0m / Nm / Nh Mm
-  String _formatMinutes(int minutes) {
-    if (minutes <= 0) return '0m';
-    if (minutes < 60) return '${minutes}m';
-    final hours = minutes ~/ 60;
-    final remaining = minutes % 60;
-    return '${hours}h ${remaining}m';
   }
 
   // 时间格式化：HH:mm

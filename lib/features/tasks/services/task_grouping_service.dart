@@ -1,10 +1,11 @@
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:flutter/foundation.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
-import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
+import 'package:my_dida/features/tasks/services/smart_list_membership.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_organization_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
@@ -57,38 +58,33 @@ class TaskGroupingService {
   final TaskScheduleService scheduleService;
 
   TaskGroupTarget resolveTarget({
-    required ChecklistGroupMode mode,
-    required String title,
+    required TaskGroupKey key,
     required int currentChecklistId,
-    required List<ChecklistVO> checklists,
-    int? columnId,
     int index = 0,
-  }) {
-    if (title == '已置顶') return const PinnedTaskGroup();
-    return switch (mode) {
-      ChecklistGroupMode.priority => PriorityTaskGroup(
-        TaskPriority.values.firstWhere((item) => item.label == title),
-      ),
-      ChecklistGroupMode.tag => TagTaskGroup(title == '无标签' ? null : title),
-      ChecklistGroupMode.checklist => ChecklistTaskGroup(
-        checklists.firstWhere((item) => item.name == title).id,
-      ),
-      ChecklistGroupMode.date => DateTaskGroup(switch (title) {
-        '无日期' => null,
-        '已过期' || '更早' => -1,
-        '今天' => 0,
-        '明天' => 1,
-        '最近7天' => 2,
-        '稍后' => 7,
-        _ => 0,
-      }),
-      ChecklistGroupMode.none => ChecklistTaskGroup(
-        currentChecklistId,
-        columnId: columnId,
-        index: index,
-      ),
-    };
-  }
+  }) => switch (key) {
+    PinnedGroupKey() => const PinnedTaskGroup(),
+    PriorityGroupKey(:final priority) => PriorityTaskGroup(priority),
+    TagGroupKey(:final tag) => TagTaskGroup(tag),
+    ChecklistGroupKey(:final checklistId) => ChecklistTaskGroup(checklistId),
+    AllTasksGroupKey() ||
+    UngroupedGroupKey() => ChecklistTaskGroup(currentChecklistId, index: index),
+    ColumnGroupKey(:final columnId) => ChecklistTaskGroup(
+      currentChecklistId,
+      columnId: columnId,
+      index: index,
+    ),
+    DateGroupKey(:final bucket) => DateTaskGroup(dateOffsetOf(bucket)),
+  };
+
+  @visibleForTesting
+  static int? dateOffsetOf(TaskDateBucket bucket) => switch (bucket) {
+    TaskDateBucket.overdue || TaskDateBucket.earlier => -1,
+    TaskDateBucket.today => 0,
+    TaskDateBucket.tomorrow => 1,
+    TaskDateBucket.nextSevenDays => 2,
+    TaskDateBucket.later => 7,
+    TaskDateBucket.none => null,
+  };
 
   Future<TaskMutationResult> move(int taskId, TaskGroupTarget target) async {
     final task = await taskRepository.selectById(taskId);

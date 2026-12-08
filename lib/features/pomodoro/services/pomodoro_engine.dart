@@ -15,6 +15,7 @@ import 'package:my_dida/features/pomodoro/models/pomodoro_ticker.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repository.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine_interfaces.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
 import 'package:my_dida/features/tasks/repositories/task_repository.dart';
@@ -37,6 +38,7 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     NotificationRepository? notificationRepository,
     PomodoroTicker? ticker,
   }) : _pomodoroRecordRepository = pomodoroRecordRepository,
+       _recordStats = PomodoroRecordStats(pomodoroRecordRepository),
        _pomodoroRepository = pomodoroRepository,
        _eventBus = eventBus,
        _notificationService = notificationService,
@@ -64,6 +66,7 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   Stream<void> get stateChanges => _stateChangesController.stream;
 
   final PomodoroRecordRepository _pomodoroRecordRepository;
+  final PomodoroRecordStats _recordStats;
   final PomodoroRepository _pomodoroRepository;
   final EventBus _eventBus;
   final NotificationService _notificationService;
@@ -465,40 +468,16 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   }
 
   @override
-  Future<int> getPomodoroTodayMinutes(int pomodoroId) async {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day);
-    final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    final records = await _pomodoroRecordRepository.getRecordsInPeriod(
-      start,
-      end,
-    );
-    int total = 0;
-    for (final r in records) {
-      if (r.pomodoroId == pomodoroId && r.isCompleted) {
-        total += r.durationMinutes;
-      }
-    }
-    return total;
-  }
+  Future<int> getPomodoroTodayMinutes(int pomodoroId) async =>
+      (await _recordStats.presetStats(pomodoroId)).todayMinutes;
 
   @override
-  Future<Map<String, dynamic>> getPomodoroTotalStats(int pomodoroId) async {
-    final records = await _pomodoroRecordRepository.selectAll();
-    int completedCount = 0;
-    int totalMinutes = 0;
-    for (final r in records) {
-      if (r.pomodoroId == pomodoroId && r.isCompleted) {
-        completedCount++;
-        totalMinutes += r.durationMinutes;
-      }
-    }
-    return {'completedCount': completedCount, 'totalMinutes': totalMinutes};
-  }
+  Future<PomodoroPresetStats> getPomodoroPresetStats(int pomodoroId) =>
+      _recordStats.presetStats(pomodoroId);
 
   @override
-  Future<List<PomodoroRecord>> getPomodoroRecords(int pomodoroId) =>
-      _pomodoroRecordRepository.getByPomodoroId(pomodoroId);
+  Future<List<PomodoroRecord>> getCompletedPomodoroRecords(int pomodoroId) =>
+      _recordStats.completedRecordsForPreset(pomodoroId);
 
   @override
   Future<void> addRecord(PomodoroRecord record) async {
@@ -580,52 +559,19 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   }
 
   @override
-  Future<Map<String, dynamic>> getSummaryData(DateTime date) async {
-    final start = DateTime(date.year, date.month, date.day);
-    final end = DateTime(date.year, date.month, date.day, 23, 59, 59);
-    final records = await _pomodoroRecordRepository.getRecordsInPeriod(
-      start,
-      end,
-    );
-
-    int completedCount = 0;
-    int totalMinutes = 0;
-    for (final r in records) {
-      if (r.isCompleted) {
-        completedCount++;
-        totalMinutes += r.durationMinutes;
-      }
-    }
-    return {
-      'completedCount': completedCount,
-      'totalMinutes': totalMinutes,
-      'records': records,
-    };
-  }
+  Future<PomodoroPeriodSummary> getDaySummary(DateTime date) =>
+      _recordStats.daySummary(date);
 
   @override
-  Future<List<PomodoroRecord>> getWeeklyRecords(DateTime date) async {
-    final start = date.subtract(Duration(days: date.weekday - 1));
-    final weekStart = DateTime(start.year, start.month, start.day);
-    final end = weekStart.add(
-      const Duration(days: 6, hours: 23, minutes: 59, seconds: 59),
-    );
-    return _pomodoroRecordRepository.getRecordsInPeriod(weekStart, end);
-  }
+  Future<PomodoroPeriodSummary> getWeekSummary(DateTime date) =>
+      _recordStats.weekSummary(date);
 
   @override
-  Future<List<PomodoroRecord>> getMonthlyRecords(DateTime date) async {
-    final start = DateTime(date.year, date.month);
-    final nextMonth = date.month == 12
-        ? DateTime(date.year + 1)
-        : DateTime(date.year, date.month + 1);
-    final end = nextMonth.subtract(const Duration(seconds: 1));
-    return _pomodoroRecordRepository.getRecordsInPeriod(start, end);
-  }
+  Future<PomodoroPeriodSummary> getMonthSummary(DateTime date) =>
+      _recordStats.monthSummary(date);
 
   @override
-  Future<List<PomodoroRecord>> getAllRecords() async =>
-      _pomodoroRecordRepository.selectAll();
+  Future<PomodoroPeriodSummary> getAllSummary() => _recordStats.allSummary();
 
   @override
   Future<void> deleteRecord(int id) async {

@@ -10,7 +10,7 @@ import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/settings/widgets/sort_and_group_dialog.dart';
 import 'package:my_dida/features/settings/widgets/visible_range_dialog.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_column_group.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
@@ -239,22 +239,14 @@ class _TaskPageState extends State<TaskPage> {
               (context, pageProvider, habitProvider, checklistProvider, _) {
                 final isTodayTasks =
                     currentChecklist.id == AppConstants.todayCheckList.id;
-                final groupedTasks = pageProvider.getGroupedCurrentTasks();
-                final physicalGroups = pageProvider.getPhysicalTaskGroups(
-                  checklistProvider.currentColumns,
-                );
-
-                final groups =
+                final List<TaskGroup> groups =
                     pageProvider.viewState.groupBy == ChecklistGroupMode.none
-                    ? physicalGroups
-                    : groupedTasks.entries
-                          .where((entry) => entry.value.isNotEmpty)
-                          .map(
-                            (entry) => TaskColumnGroup(
-                              columnId: null,
-                              title: entry.key,
-                            )..tasks.addAll(entry.value),
-                          )
+                    ? pageProvider.getPhysicalTaskGroups(
+                        checklistProvider.currentColumns,
+                      )
+                    : pageProvider
+                          .getGroupedCurrentTasks()
+                          .where((group) => group.tasks.isNotEmpty)
                           .toList();
 
                 if (taskPageProvider.viewState.viewMode ==
@@ -266,11 +258,10 @@ class _TaskPageState extends State<TaskPage> {
                 }
 
                 return TaskListView(
-                  groupedTasks: groupedTasks,
+                  groups: groups,
                   allChecklists: allChecklists,
                   currentChecklist: currentChecklist,
                   isTodayTasks: isTodayTasks,
-                  physicalGroups: physicalGroups,
                   onSwipeRightOnBlank: () =>
                       shellScaffoldKey.currentState?.openDrawer(),
                 );

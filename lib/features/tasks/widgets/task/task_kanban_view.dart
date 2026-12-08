@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
-import 'package:my_dida/features/tasks/models/task_column_group.dart';
+import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
@@ -14,7 +14,7 @@ class TaskKanbanView extends StatefulWidget {
     super.key,
   });
 
-  final List<TaskColumnGroup> groups;
+  final List<TaskGroup> groups;
   final ChecklistVO currentChecklist;
 
   @override
@@ -123,7 +123,7 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
             tabs: widget.groups
                 .map(
                   (group) =>
-                      Tab(text: '${group.title} (${group.tasks.length})'),
+                      Tab(text: '${group.label} (${group.tasks.length})'),
                 )
                 .toList(),
             onTap: (index) {
@@ -155,8 +155,7 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
                 onAcceptWithDetails: (details) =>
                     taskPageProvider.moveTaskToGroup(
                       details.data,
-                      groupTitle: group.title,
-                      columnId: group.columnId,
+                      key: group.key,
                       targetIndex: group.tasks.length,
                     ),
                 builder: (context, candidates, rejected) => ListView.builder(
@@ -190,8 +189,7 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
                       onAcceptWithDetails: (details) =>
                           taskPageProvider.moveTaskToGroup(
                             details.data,
-                            groupTitle: group.title,
-                            columnId: group.columnId,
+                            key: group.key,
                             targetIndex: index,
                           ),
                       builder: (context, candidates, rejected) => card,
