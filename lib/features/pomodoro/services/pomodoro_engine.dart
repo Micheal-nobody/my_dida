@@ -496,6 +496,16 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     return {'completedCount': completedCount, 'totalMinutes': totalMinutes};
   }
 
+  @override
+  Future<List<PomodoroRecord>> getPomodoroRecords(int pomodoroId) =>
+      _pomodoroRecordRepository.getByPomodoroId(pomodoroId);
+
+  @override
+  Future<void> addRecord(PomodoroRecord record) async {
+    await _pomodoroRecordRepository.insert(record);
+    _notifyStateChanged();
+  }
+
   Future<void> _loadConfig() async {
     try {
       final existing = await _isar.pomodoroConfigs.where().findFirst();

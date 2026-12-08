@@ -6,11 +6,13 @@ import 'package:provider/provider.dart';
 
 class PomodoroPresetCard extends StatelessWidget {
   final Pomodoro pomodoro;
+  final VoidCallback onTap;
   final VoidCallback onLongPress;
 
   const PomodoroPresetCard({
     super.key,
     required this.pomodoro,
+    required this.onTap,
     required this.onLongPress,
   });
 
@@ -31,6 +33,7 @@ class PomodoroPresetCard extends StatelessWidget {
         isCurrentActive && provider.isRunning && !provider.isPaused;
 
     return GestureDetector(
+      onTap: onTap,
       onLongPress: onLongPress,
       child: Card(
         color: Theme.of(context).colorScheme.surfaceContainerLowest,

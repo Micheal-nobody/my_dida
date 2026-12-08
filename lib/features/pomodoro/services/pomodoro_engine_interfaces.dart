@@ -92,6 +92,10 @@ abstract interface class PomodoroHistoryQuery {
 
   Future<Map<String, dynamic>> getPomodoroTotalStats(int customTomatoId);
 
+  Future<List<PomodoroRecord>> getPomodoroRecords(int pomodoroId);
+
+  Future<void> addRecord(PomodoroRecord record);
+
   Future<Map<String, dynamic>> getSummaryData(DateTime date);
 
   Future<List<PomodoroRecord>> getWeeklyRecords(DateTime date);

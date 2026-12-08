@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
+import 'package:my_dida/features/pomodoro/pages/pomodoro_preset_detail_page.dart';
 import 'package:my_dida/features/pomodoro/pages/pomodoro_summary_page.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/pomodoro/widgets/add_pomodoro_dialog.dart';
@@ -121,6 +122,8 @@ class PomodoroPage extends StatelessWidget {
                         final pomodoro = provider.customPomodoros[index];
                         return PomodoroPresetCard(
                           pomodoro: pomodoro,
+                          onTap: () =>
+                              PomodoroPresetDetailPage.open(context, pomodoro),
                           onLongPress: () =>
                               _confirmDelete(context, provider, pomodoro),
                         );

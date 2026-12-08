@@ -89,6 +89,11 @@ abstract class EngineManager {
   Future<Map<String, dynamic>> getPomodoroTotalStats(int pomodoroId) =>
       _engine.getPomodoroTotalStats(pomodoroId);
 
+  Future<List<PomodoroRecord>> getPomodoroRecords(int pomodoroId) =>
+      _engine.getPomodoroRecords(pomodoroId);
+
+  Future<void> addRecord(PomodoroRecord record) => _engine.addRecord(record);
+
   Future<Map<String, dynamic>> getSummaryData(DateTime date) =>
       _engine.getSummaryData(date);
 

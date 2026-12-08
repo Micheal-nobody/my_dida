@@ -213,6 +213,74 @@ void main() {
       expect(provider.activePomodoro, null);
     });
 
+    test('按预设查询记录与手动写入记录测试', () async {
+      final provider = createProvider();
+      await provider.initialization;
+
+      // 创建两个自定义番茄钟
+      await provider.addPomodoro('预设A', 30);
+      await provider.addPomodoro('预设B', 45);
+      final presetA = provider.customPomodoros.firstWhere(
+        (p) => p.name == '预设A',
+      );
+      final presetB = provider.customPomodoros.firstWhere(
+        (p) => p.name == '预设B',
+      );
+
+      // 两个预设各写入一条记录，预设B 的记录开始时间更晚
+      final now = DateTime.now();
+      final baseStart = DateTime(now.year, now.month, now.day, 10);
+      await pomodoroRecordRepository.insert(
+        PomodoroRecord(
+          pomodoroId: presetA.id,
+          taskName: '预设A',
+          categoryName: '自定义番茄钟',
+          startTime: baseStart,
+          endTime: baseStart.add(const Duration(minutes: 30)),
+          durationMinutes: 30,
+        ),
+      );
+      await pomodoroRecordRepository.insert(
+        PomodoroRecord(
+          pomodoroId: presetB.id,
+          taskName: '预设B',
+          categoryName: '自定义番茄钟',
+          startTime: baseStart.add(const Duration(hours: 1)),
+          endTime: baseStart.add(const Duration(hours: 1, minutes: 45)),
+          durationMinutes: 45,
+        ),
+      );
+
+      // 按预设A 查询只返回自己的记录
+      final presetARecords = await provider.getPomodoroRecords(presetA.id);
+      expect(presetARecords.length, 1);
+      expect(presetARecords.first.pomodoroId, presetA.id);
+
+      // 手动写入一条更晚的已完成记录
+      final addedStart = baseStart.add(const Duration(hours: 2));
+      await provider.addRecord(
+        PomodoroRecord(
+          pomodoroId: presetA.id,
+          taskName: '预设A',
+          categoryName: '自定义番茄钟',
+          startTime: addedStart,
+          endTime: addedStart.add(const Duration(minutes: 30)),
+          durationMinutes: 30,
+        ),
+      );
+
+      // 查询结果包含新记录，并按开始时间倒序排列
+      final afterAdd = await provider.getPomodoroRecords(presetA.id);
+      expect(afterAdd.length, 2);
+      expect(afterAdd.first.startTime, addedStart);
+      expect(afterAdd.first.startTime.isAfter(afterAdd.last.startTime), true);
+
+      // 统计相应增加：共 2 条已完成记录，合计 60 分钟
+      final totalStats = await provider.getPomodoroTotalStats(presetA.id);
+      expect(totalStats['completedCount'], 2);
+      expect(totalStats['totalMinutes'], 60);
+    });
+
     test('在 Provider 运行中更新设置，定时器不应被停止', () async {
       final provider = createProvider();
       await provider.initialization;

@@ -15,4 +15,14 @@ class PomodoroRecordRepository extends BaseRepository<PomodoroRecord> {
     DateTime start,
     DateTime end,
   ) async => collection.where().filter().startTimeBetween(start, end).findAll();
+
+  // 获取某个自定义番茄钟的全部专注记录，按开始时间倒序
+  Future<List<PomodoroRecord>> getByPomodoroId(int pomodoroId) async {
+    final records = await collection
+        .filter()
+        .pomodoroIdEqualTo(pomodoroId)
+        .findAll();
+    records.sort((a, b) => b.startTime.compareTo(a.startTime));
+    return records;
+  }
 }
