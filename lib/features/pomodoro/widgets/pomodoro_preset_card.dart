@@ -114,7 +114,7 @@ class PomodoroPresetCard extends StatelessWidget {
                           value: provider.totalDuration > 0
                               ? provider.duration / provider.totalDuration
                               : 1.0,
-                          strokeWidth: 5,
+                          strokeWidth: 4,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             Theme.of(context).colorScheme.primary,
                           ),

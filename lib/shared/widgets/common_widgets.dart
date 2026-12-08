@@ -1,6 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
 
+
+/// 验证必填字段
+ String? _required(String? value, {String? fieldName}) {
+if (value == null || value.trim().isEmpty) {
+return '请输入${fieldName ?? '内容'}';
+}
+return null;
+}
+
+/// 验证名称字段（习惯名称、任务名称等）
+ String? _name(String? value, {String? fieldName}) {
+final requiredResult = _required(value, fieldName: fieldName);
+if (requiredResult != null) return requiredResult;
+
+if (value!.trim().length < 2) {
+return '${fieldName ?? '名称'}至少需要2个字符';
+}
+
+if (value.trim().length > 50) {
+return '${fieldName ?? '名称'}不能超过50个字符';
+}
+
+return null;
+}
+
 /// 通用UI组件工具类，提取重复的UI组件
 class CommonWidgets {
   /// 创建标准的文本输入框
@@ -8,7 +33,7 @@ class CommonWidgets {
     required TextEditingController controller,
     required String labelText,
     String? hintText,
-    String? Function(String?)? validator,
+    String? Function(String?)? validator = _name,
     TextInputType? keyboardType,
     int? maxLines = 1,
     bool enabled = true,
@@ -92,34 +117,6 @@ class CommonWidgets {
           TimeFormatter.formatTimeOfDay(selectedTime),
           style: const TextStyle(fontSize: 16),
         ),
-      ),
-    ],
-  );
-
-  /// 创建数值滑块
-  static Widget buildNumberSlider({
-    required String label,
-    required int value,
-    required int min,
-    required int max,
-    required void Function(int) onChanged,
-    int? divisions,
-  }) => Row(
-    children: [
-      Text('$label: '),
-      Expanded(
-        child: Slider(
-          value: value.toDouble(),
-          min: min.toDouble(),
-          max: max.toDouble(),
-          divisions: divisions ?? (max - min),
-          label: value.toString(),
-          onChanged: (newValue) => onChanged(newValue.round()),
-        ),
-      ),
-      Text(
-        value.toString(),
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       ),
     ],
   );

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import 'package:my_dida/core/validators/form_validators.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/shared/widgets/base_form_dialog.dart';
@@ -63,7 +62,6 @@ class _AddChecklistDialogState extends BaseFormDialogState<AddChecklistDialog> {
       CommonWidgets.buildTextFormField(
         controller: _nameController,
         labelText: '清单名',
-        validator: FormValidators.name,
       ),
       CommonWidgets.buildSpacing(),
       const Align(

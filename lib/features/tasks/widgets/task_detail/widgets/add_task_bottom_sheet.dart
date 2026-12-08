@@ -8,8 +8,6 @@ import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_creation_service.dart';
-import 'package:my_dida/features/tasks/widgets/add_task/attribute_chips.dart';
-import 'package:my_dida/features/tasks/widgets/add_task/checkpoint_list_view.dart';
 import 'package:my_dida/features/tasks/widgets/add_task/tag_selector_bottom_sheet.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
@@ -261,8 +259,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
         padding: const EdgeInsets.only(
           left: 16,
           right: 16,
-          top: 16,
-          bottom: 16,
+          top: 8,
         ),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerLowest,
@@ -310,6 +307,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 decoration: const InputDecoration(
+                  isCollapsed: true,
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -323,43 +321,20 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   .map(
                     (tag) => InputChip(
                       label: Text(tag, style: const TextStyle(fontSize: 11)),
-                      onDeleted: () =>setState(() {
-                            task.tags.remove(tag);
-                          }),
+                      labelPadding: EdgeInsets.zero,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      onDeleted: () => setState(() {
+                        task.tags.remove(tag);
+                      }),
                     ),
                   )
                   .toList(),
               ),
-              
-              // checkpoints
-              if (task.checkpoints.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '检查点',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                CheckpointListView(
-                  checkpoints: task.checkpoints,
-                  setCheckpoint: (index, checkpoint) {
-                    setState(() {
-                      task.checkpoints[index] = checkpoint;
-                    });
-                  },
-                  onRemove: (index) {
-                    if (index == -999) {
-                      return;
-                    }
-                    setState(() {
-                      task.checkpoints.removeAt(index);
-                    });
-                  },
-                ),
-              ],
-              
+
               // 底部 toolbar
               Row(
                 children: [
@@ -446,6 +421,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                       ),
                     ),
                   ),
+
+                  // 占据所有的宽度
                   const SizedBox(width: 8),
                   IconButton(
                     icon: Icon(

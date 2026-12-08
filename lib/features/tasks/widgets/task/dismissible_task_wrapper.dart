@@ -90,7 +90,13 @@ class DismissibleTaskWrapper extends StatelessWidget {
           await completionService.setCompleted(task.id, true);
           return false;
         } else if (direction == DismissDirection.endToStart) {
-          return DialogUtils.showDeleteTaskConfirmDialog(context);
+          return DialogUtils.showConfirmDialog(
+            context: context,
+            title: '永久删除任务',
+            content: '确认要删除此任务吗？',
+            confirmText: UIStrings.delete,
+            isDestructive: true,
+          );
         }
         return false;
       },

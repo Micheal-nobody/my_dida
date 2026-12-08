@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/core/constants/ui_constants.dart';
 
 class DialogUtils {
   /// 显示通用的确认/取消对话框
@@ -37,18 +36,6 @@ class DialogUtils {
             ),
         ],
       ),
-    );
-  }
-
-  /// 显示删除任务确认对话框
-  static Future<bool?> showDeleteTaskConfirmDialog(BuildContext context) {
-    return showConfirmDialog(
-      context: context,
-      title: '永久删除任务',
-      content: '确认要删除此任务吗？',
-      confirmText: UIStrings.delete,
-      cancelText: UIStrings.cancel,
-      isDestructive: true,
     );
   }
 }

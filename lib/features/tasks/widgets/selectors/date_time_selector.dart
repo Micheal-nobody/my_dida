@@ -10,11 +10,13 @@ class DateTimeSelector extends StatelessWidget {
     required this.isHighlight,
     required this.onChanged,
     this.initialTime,
-    this.icon,
+    this.icon = const Icon(
+      Icons.calendar_today,
+    ),
     this.loadSchedule,
   });
 
-  final Icon? icon;
+  final Icon icon;
   final bool isHighlight;
   final TaskTime? initialTime;
   final void Function(TaskScheduleEditResult) onChanged;
@@ -46,14 +48,7 @@ class DateTimeSelector extends StatelessWidget {
       onTap: () => showDateTimePicker(context),
       child: Row(
         children: [
-          if (icon != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [const SizedBox(width: 15), icon!],
-            )
-          else
-            const SizedBox.shrink(),
-
+          icon,
           Text(
             formatInitialTime(initialTime),
             style: TextStyle(

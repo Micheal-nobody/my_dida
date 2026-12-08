@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
 import 'package:my_dida/core/utils/time_utils.dart';
-import 'package:my_dida/core/validators/form_validators.dart';
 import 'package:my_dida/features/habits/models/check_in_policy.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/services/habit_command_service.dart';
@@ -88,7 +87,6 @@ class _EditHabitDialogState extends BaseFormDialogState<EditHabitDialog> {
       CommonWidgets.buildTextFormField(
         controller: _nameController,
         labelText: '习惯名称',
-        validator: FormValidators.name,
       ),
       CommonWidgets.buildSpacing(),
 
