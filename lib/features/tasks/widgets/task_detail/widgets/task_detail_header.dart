@@ -216,43 +216,64 @@ class TaskDetailHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: DateTimeSelector(
-                    icon: const SizedBox.shrink(),
-                    isHighlight: true,
-                    initialTime: updatedTask.time,
-                    loadSchedule: () =>
-                        scheduleService.scheduleOf(updatedTask.id),
-                    onChanged: (result) async {
-                      final mutation = await scheduleService.reschedule(
-                        task.id,
-                        TaskSchedule(
-                          time: result.time,
-                          repeat: result.repeat,
-                          notificationEnabled: result.notificationEnabled,
-                          reminderOffsets: result.reminderOffsets,
-                          allDayReminders: result.allDayReminders,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DateTimeSelector(
+                        icon: const SizedBox.shrink(),
+                        isHighlight: true,
+                        initialTime: updatedTask.time,
+                        loadSchedule: () =>
+                            scheduleService.scheduleOf(updatedTask.id),
+                        onChanged: (result) async {
+                          final mutation = await scheduleService.reschedule(
+                            task.id,
+                            TaskSchedule(
+                              time: result.time,
+                              repeat: result.repeat,
+                              notificationEnabled: result.notificationEnabled,
+                              reminderOffsets: result.reminderOffsets,
+                              allDayReminders: result.allDayReminders,
+                            ),
+                            expectedRevision: updatedTask.revision,
+                          );
+                          for (final warning in mutation.warnings) {
+                            getIt<AppMessageService>().showWarning(
+                              warning.message,
+                            );
+                          }
+                        },
+                      ),
+                      if (!updatedTask.rrule.isNone)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                updatedTask.rrule.toReadableString(
+                                  updatedTask.time.startTime,
+                                ),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.repeat,
+                                size: 14,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
                         ),
-                        expectedRevision: updatedTask.revision,
-                      );
-                      for (final warning in mutation.warnings) {
-                        getIt<AppMessageService>().showWarning(warning.message);
-                      }
-                    },
+                    ],
                   ),
                 ),
               ],
             ),
-            if (!updatedTask.rrule.isNone)
-              Padding(
-                padding: const EdgeInsets.only(left: 32, top: 4),
-                child: Text(
-                  '重复：${updatedTask.rrule.toReadableString(updatedTask.time.startTime)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
             const SizedBox(height: 8),
 
             // 第三行：任务标题

@@ -238,7 +238,6 @@ class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
       )..checkInContext = _buildCheckInContext();
 
       await habitCommands.addHabit(habit);
-      showSuccess('习惯"${habit.name}"创建成功！');
       return;
     }
 

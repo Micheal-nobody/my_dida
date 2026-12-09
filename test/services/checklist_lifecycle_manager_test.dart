@@ -102,8 +102,6 @@ void main() {
         expect(checklists.length, 1);
         expect(checklists.first.name, 'Test Checklist');
         expect(checklists.first.colorValue, 0xFF0000);
-
-        expect(messageService.successMessages, contains('清单创建成功！'));
       },
     );
 

@@ -51,7 +51,6 @@ class ChecklistLifecycleManager {
 
       checklist.id = id;
 
-      _messageService.showSuccess('清单创建成功！');
       return checklist;
     } catch (e) {
       _messageService.showError('创建清单失败: $e');
