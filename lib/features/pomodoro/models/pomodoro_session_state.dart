@@ -8,10 +8,13 @@ part 'pomodoro_session_state.g.dart';
 ///
 /// 仅用于应用冷启动后恢复计时状态，不属于用户可感知的历史数据，
 /// 不参与备份导入导出，会话回到彻底空闲时即被删除。
+/// 与 `PomodoroStatus.idle.index` 对应；枚举 index 不是常量表达式，无法直接作默认值。
+const int _idleStatusIndex = 3;
+
 @Collection()
 class PomodoroSessionState extends BaseEntity {
   PomodoroSessionState({
-    int? statusIndex,
+    this.statusIndex = _idleStatusIndex,
     this.isRunning = false,
     this.isPaused = false,
     this.awaitingNextPhase = false,
@@ -27,7 +30,7 @@ class PomodoroSessionState extends BaseEntity {
     this.longBreakMinutes = 15,
     this.longBreakInterval = 4,
     this.autoCompletedTask = false,
-  }) : statusIndex = statusIndex ?? PomodoroStatus.idle.index {
+  }) {
     id = 1;
   }
 

@@ -9,6 +9,7 @@ import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
+import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/task_batch_service.dart';
 import 'package:my_dida/features/tasks/services/task_markdown_exporter.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/checklist_selector.dart';
@@ -176,16 +177,23 @@ class TaskBatchActionBar extends StatelessWidget {
   }
 
   Future<void> _exportMarkdown(BuildContext context) async {
-    final tasks = _selectedTasks(context);
-    if (tasks.isEmpty) return;
-    const exporter = TaskMarkdownExporter();
+    final pageProvider = Provider.of<TaskPageProvider>(context, listen: false);
     final checklistProvider = Provider.of<ChecklistProvider>(
       context,
       listen: false,
     );
+    final tasks = _selectedTasks(context);
+    if (tasks.isEmpty) return;
+    final childrenByParent = await _collectSubtaskTree(
+      pageProvider.taskRepository,
+      tasks,
+    );
+    if (!context.mounted) return;
+    const exporter = TaskMarkdownExporter();
     final content = exporter.format(
       tasks,
       checklistNameOf: (id) => checklistProvider.getById(id).name,
+      childrenOf: (task) => childrenByParent[task.id] ?? const [],
     );
     final bytes = Uint8List.fromList(utf8.encode(content));
     try {
@@ -207,6 +215,33 @@ class TaskBatchActionBar extends StatelessWidget {
       if (!context.mounted) return;
       getIt<AppMessageService>().showError('Markdown 导出失败：$error');
     }
+  }
+
+  /// 收集所选任务的全部后代任务，按父任务分组并按自定义顺序返回。
+  ///
+  /// 仅纳入未删除的子任务；用于导出时让 [TaskMarkdownExporter] 做深度优先遍历。
+  Future<Map<int, List<Task>>> _collectSubtaskTree(
+    TaskRepository repository,
+    Iterable<Task> roots,
+  ) async {
+    final childrenByParent = <int, List<Task>>{};
+    final queue = <int>[for (final task in roots) task.id];
+    final visited = <int>{...queue};
+    while (queue.isNotEmpty) {
+      final parentId = queue.removeAt(0);
+      final children = await repository.selectByParentId(parentId);
+      children.sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        return byOrder != 0 ? byOrder : a.id.compareTo(b.id);
+      });
+      childrenByParent[parentId] = children;
+      for (final child in children) {
+        if (visited.add(child.id)) {
+          queue.add(child.id);
+        }
+      }
+    }
+    return childrenByParent;
   }
 
   Future<void> _run(
