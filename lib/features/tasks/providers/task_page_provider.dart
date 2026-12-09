@@ -326,9 +326,17 @@ class TaskPageProvider with ChangeNotifier {
   void _sortTasksForView(List<Task> tasks) {
     if (pageViewState.sortBy == ChecklistSortMode.custom) {
       tasks.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-      return;
+    } else {
+      TaskFilter.sortTasks(tasks, pageViewState.sortBy);
     }
-    TaskFilter.sortTasks(tasks, pageViewState.sortBy);
+    if (pageViewState.visibleRange == TaskVisibleRange.all) {
+      final undone = tasks.where((task) => !task.isDone).toList();
+      final done = tasks.where((task) => task.isDone).toList();
+      tasks
+        ..clear()
+        ..addAll(undone)
+        ..addAll(done);
+    }
   }
 
   Future<void> moveTaskToGroup(

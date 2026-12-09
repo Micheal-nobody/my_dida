@@ -236,8 +236,9 @@ void main() {
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('标签'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
-    expect(find.text('子任务'), findsOneWidget);
-    expect(find.text('1/3'), findsOneWidget);
+    expect(find.text('已完成子任务'), findsOneWidget);
+    expect(find.text('未完成子任务一'), findsOneWidget);
+    expect(find.text('未完成子任务二'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     final pageScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
@@ -266,7 +267,7 @@ void main() {
           return decoration is BoxDecoration && decoration.color != null;
         }),
       ),
-      findsNothing,
+      findsOneWidget,
     );
 
     final titleField = find.descendant(
@@ -539,6 +540,11 @@ class _FakeChecklistProvider extends ChangeNotifier
 }
 
 class _FakeTaskPageProvider extends ChangeNotifier implements TaskPageProvider {
+  final TaskPageViewState _viewState = TaskPageViewState();
+
+  @override
+  TaskPageViewState get viewState => _viewState;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

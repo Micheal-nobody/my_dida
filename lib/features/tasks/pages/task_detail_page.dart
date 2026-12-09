@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/utils/debounce_utils.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
 import 'package:my_dida/features/tasks/services/task_content_service.dart';
@@ -319,7 +320,13 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   ],
 
                   // 子任务
-                  SubTaskSection(taskId: task!.id),
+                  SubTaskSection(
+                    taskId: task!.id,
+                    visibleRange: Provider.of<TaskPageProvider>(
+                      context,
+                      listen: false,
+                    ).viewState.visibleRange,
+                  ),
                   const SizedBox(height: 20),
                 ],
               ),
