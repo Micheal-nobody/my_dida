@@ -62,7 +62,8 @@ class CalendarTimedTaskEntry extends StatelessWidget {
       ),
     );
 
-    return Draggable<Task>(
+    // LongPressDraggable 默认延迟 500ms，避免普通上下滑动被拖动抢占。
+    return LongPressDraggable<Task>(
       data: task,
       feedback: Material(
         color: Colors.transparent,
@@ -166,7 +167,8 @@ class CalendarAllDayTaskEntry extends StatelessWidget {
       left: 0,
       width: columnWidth,
       height: kCalendarEntryHeight,
-      child: Draggable<Task>(
+      // 长按 500ms 后才进入拖动，短距离滑动交给页面滚动。
+      child: LongPressDraggable<Task>(
         data: task,
         feedback: Material(
           color: Colors.transparent,

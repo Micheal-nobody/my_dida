@@ -6,6 +6,7 @@ import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/inline_markdown_text.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
@@ -72,17 +73,13 @@ class TaskCard extends StatelessWidget {
               child: ListTile(
                 titleAlignment: ListTileTitleAlignment.titleHeight,
                 // 多选时显示选择框；普通模式复选框边框颜色与优先级一致
-                leading: isSelectionMode
-                    ? Checkbox(
-                        value: isSelected,
-                        onChanged: onTap == null ? null : (_) => onTap!(),
-                      )
-                    : TaskCheckbox(
-                        value: task.isDone,
-                        onChanged: (value) =>
-                            taskCommands.setCompleted(task.id, value),
-                        borderColor: task.priority.color,
-                      ),
+                leading: TaskCheckbox(
+                  value: isSelectionMode ? isSelected : task.isDone,
+                  onChanged: isSelectionMode
+                      ? (onTap == null ? null : (_) => onTap!())
+                      : (value) => taskCommands.setCompleted(task.id, value),
+                  borderColor: isSelectionMode ? null : task.priority.color,
+                ),
 
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,10 +127,9 @@ class TaskCard extends StatelessWidget {
                       ],
                     ),
                     if (description.isNotEmpty)
-                      Text(
+                      InlineMarkdownText(
                         description,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

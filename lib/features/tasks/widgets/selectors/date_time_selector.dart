@@ -14,7 +14,7 @@ class DateTimeSelector extends StatelessWidget {
     this.loadSchedule,
   });
 
-  final Icon icon;
+  final Widget icon;
   final bool isHighlight;
   final TaskTime? initialTime;
   final void Function(TaskScheduleEditResult) onChanged;

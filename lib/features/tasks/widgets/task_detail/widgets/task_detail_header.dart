@@ -84,7 +84,7 @@ class TaskDetailHeader extends StatelessWidget {
         );
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -217,6 +217,7 @@ class TaskDetailHeader extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DateTimeSelector(
+                    icon: const SizedBox.shrink(),
                     isHighlight: true,
                     initialTime: updatedTask.time,
                     loadSchedule: () =>
@@ -241,6 +242,17 @@ class TaskDetailHeader extends StatelessWidget {
                 ),
               ],
             ),
+            if (!updatedTask.rrule.isNone)
+              Padding(
+                padding: const EdgeInsets.only(left: 32, top: 4),
+                child: Text(
+                  '重复：${updatedTask.rrule.toReadableString(updatedTask.time.startTime)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             const SizedBox(height: 8),
 
             // 第三行：任务标题
@@ -253,7 +265,7 @@ class TaskDetailHeader extends StatelessWidget {
               textInputAction: TextInputAction.done,
               style: TextStyle(
                 color: colorScheme.onSurface,
-                fontSize: 16,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
               decoration: const InputDecoration(

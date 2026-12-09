@@ -17,14 +17,12 @@ class TaskDescriptionEditor extends StatefulWidget {
     required this.onSubmit,
     super.key,
     this.onChanged,
-    this.hintText = '添加备注...',
   });
 
   final int taskId;
   final String value;
   final Future<void> Function(String value) onSubmit;
   final void Function(String value)? onChanged;
-  final String hintText;
 
   @override
   State<TaskDescriptionEditor> createState() => _TaskDescriptionEditorState();
@@ -97,6 +95,68 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNode.requestFocus();
     });
+  }
+
+  void _handleChanged(String value) {
+    setState(() {});
+    widget.onChanged?.call(value);
+  }
+
+  Widget _buildMarkdownPreview(String data) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return MarkdownBody(
+      data: data,
+      imageBuilder: (uri, title, alt) {
+        final ref = uri.toString();
+        return FutureBuilder<String>(
+          future: _attachmentService.resolvePath(ref),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const SizedBox(
+                height: 100,
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              );
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return _buildFileLostWidget(alt ?? '图片已丢失');
+            }
+            final path = snapshot.data!;
+            final file = File(path);
+            if (!file.existsSync()) {
+              return _buildFileLostWidget(alt ?? '图片已丢失');
+            }
+            return Container(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              constraints: const BoxConstraints(maxHeight: 200),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.file(
+                  file,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) =>
+                      _buildFileLostWidget('加载图片失败'),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      onTapLink: (text, href, title) {
+        if (href != null && href.startsWith(MarkdownUtils.attachmentScheme)) {
+          _handleAttachmentClick(context, text, href);
+        }
+      },
+      styleSheet: MarkdownStyleSheet(
+        p: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+        listBullet: TextStyle(fontSize: 14, color: colorScheme.onSurface),
+        code: TextStyle(
+          fontSize: 12,
+          color: colorScheme.onSurface,
+          backgroundColor: colorScheme.surfaceContainer,
+          fontFamily: 'monospace',
+        ),
+      ),
+    );
   }
 
   // 插入图片的底部分享/选择菜单
@@ -212,29 +272,9 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
     final isEmpty = MarkdownUtils.isEffectivelyEmpty(widget.value);
 
     if (isEmpty && !_isEditing) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: _startEditing,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.notes_rounded,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  widget.hintText,
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-        ),
+      return InkWell(
+        onTap: _startEditing,
+        child: const SizedBox(width: double.infinity, height: 36),
       );
     }
 
@@ -242,159 +282,57 @@ class _TaskDescriptionEditorState extends State<TaskDescriptionEditor> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 当 _isEditing 时，才在 description (输入框) 上方显示 Markdown 工具栏
-          if (_isEditing)
-            Container(
-              color: colorScheme.surfaceContainer,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                children: [
-                  _buildToolbarButton(
-                    icon: Icons.format_bold,
-                    tooltip: '加粗',
-                    onPressed: () => _mepToolbar.action('**', '**'),
-                  ),
-                  _buildToolbarButton(
-                    icon: Icons.format_italic,
-                    tooltip: '斜体',
-                    onPressed: () => _mepToolbar.action('_', '_'),
-                  ),
-                  _buildToolbarButton(
-                    icon: Icons.format_strikethrough,
-                    tooltip: '中划线',
-                    onPressed: () => _mepToolbar.action('~~', '~~'),
-                  ),
-                  _buildToolbarButton(
-                    icon: Icons.format_list_bulleted,
-                    tooltip: '列表',
-                    onPressed: () => _mepToolbar.action('\n- ', ''),
-                  ),
-                  _buildToolbarButton(
-                    icon: Icons.add_task,
-                    tooltip: '任务列表',
-                    onPressed: () => _mepToolbar.action('\n- [ ] ', ''),
-                  ),
-                  const VerticalDivider(width: 8, thickness: 1),
-                  _buildToolbarButton(
-                    icon: Icons.image,
-                    tooltip: '插入图片',
-                    onPressed: () => _showImagePickerSourceDialog(context),
-                  ),
-                  _buildToolbarButton(
-                    icon: Icons.insert_drive_file,
-                    tooltip: '插入文件',
-                    onPressed: () => _pickFile(context),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: Icon(Icons.check, color: colorScheme.primary),
-                    tooltip: '保存',
-                    onPressed: _commit,
-                  ),
-                ],
+          // 仅保留附件插入入口，不再提供 Markdown 格式化工具栏
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              _buildToolbarButton(
+                icon: Icons.image,
+                tooltip: '插入图片',
+                onPressed: () => _showImagePickerSourceDialog(context),
               ),
-            ),
+              _buildToolbarButton(
+                icon: Icons.insert_drive_file,
+                tooltip: '插入文件',
+                onPressed: () => _pickFile(context),
+              ),
+            ],
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: MarkdownField(
               controller: _controller,
               focusNode: _focusNode,
-              minLines: 3,
+              minLines: 1,
               maxLines: 8,
-              decoration: InputDecoration(
-                hintText: widget.hintText,
+              decoration: const InputDecoration(
                 border: InputBorder.none,
                 isDense: true,
               ),
-              onChanged: widget.onChanged,
-              onTap: () {
-                if (!_isEditing) {
-                  setState(() {
-                    _isEditing = true;
-                  });
-                }
-              },
+              onChanged: _handleChanged,
             ),
           ),
+          if (!MarkdownUtils.isEffectivelyEmpty(_controller.text))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: _buildMarkdownPreview(_controller.text),
+            ),
         ],
       );
     }
 
     // 只读展示态
     return InkWell(
-      onTap: () {
-        setState(() {
-          _isEditing = true;
-        });
-        // 延时请求焦点，确保 widget tree 渲染出 MarkdownField 之后定位光标
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _focusNode.requestFocus();
-        });
-      },
+      onTap: _startEditing,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
           ),
         ),
-        child: MarkdownBody(
-          data: widget.value,
-          imageBuilder: (uri, title, alt) {
-            final ref = uri.toString();
-            return FutureBuilder<String>(
-              future: _attachmentService.resolvePath(ref),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const SizedBox(
-                    height: 100,
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  );
-                }
-                if (snapshot.hasError || !snapshot.hasData) {
-                  return _buildFileLostWidget(alt ?? '图片已丢失');
-                }
-                final path = snapshot.data!;
-                final file = File(path);
-                if (!file.existsSync()) {
-                  return _buildFileLostWidget(alt ?? '图片已丢失');
-                }
-                return Container(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  constraints: const BoxConstraints(maxHeight: 200),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.file(
-                      file,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) =>
-                          _buildFileLostWidget('加载图片失败'),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-          onTapLink: (text, href, title) {
-            if (href != null &&
-                href.startsWith(MarkdownUtils.attachmentScheme)) {
-              _handleAttachmentClick(context, text, href);
-            }
-          },
-          styleSheet: MarkdownStyleSheet(
-            p: TextStyle(fontSize: 14, color: colorScheme.onSurface),
-            listBullet: TextStyle(fontSize: 14, color: colorScheme.onSurface),
-            code: TextStyle(
-              fontSize: 12,
-              color: colorScheme.onSurface,
-              backgroundColor: colorScheme.surfaceContainer,
-              fontFamily: 'monospace',
-            ),
-          ),
-        ),
+        child: _buildMarkdownPreview(widget.value),
       ),
     );
   }

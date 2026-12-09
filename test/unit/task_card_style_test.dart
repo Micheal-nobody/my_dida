@@ -12,6 +12,8 @@ import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/inline_markdown_text.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
 class _FakeChecklistProvider extends ChangeNotifier
@@ -41,6 +43,9 @@ void main() {
     required bool isFirst,
     required bool isLast,
     Task? task,
+    bool isSelectionMode = false,
+    bool isSelected = false,
+    VoidCallback? onTap,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -59,6 +64,9 @@ void main() {
               task: task ?? Task(name: '任务'),
               isFirst: isFirst,
               isLast: isLast,
+              isSelectionMode: isSelectionMode,
+              isSelected: isSelected,
+              onTap: onTap,
             ),
           ),
         ),
@@ -90,12 +98,16 @@ void main() {
       task: Task(name: '任务', description: '这是一段任务描述'),
     );
 
-    final description = tester.widget<Text>(find.text('这是一段任务描述'));
+    final description = tester.widget<InlineMarkdownText>(
+      find.byType(InlineMarkdownText),
+    );
     expect(description.maxLines, 1);
     expect(description.overflow, TextOverflow.ellipsis);
 
     final titleTop = tester.getTopLeft(find.text('任务')).dy;
-    final descriptionTop = tester.getTopLeft(find.text('这是一段任务描述')).dy;
+    final descriptionTop = tester
+        .getTopLeft(find.byType(InlineMarkdownText))
+        .dy;
     final timeTop = tester
         .getTopLeft(find.text(TimeFormatter.formatTaskDate(null)))
         .dy;
@@ -111,7 +123,25 @@ void main() {
       task: Task(name: '任务', description: '   '),
     );
 
-    expect(find.text('   '), findsNothing);
+    expect(find.byType(InlineMarkdownText), findsNothing);
+  });
+
+  testWidgets('多选与普通模式使用同一复选框位置', (tester) async {
+    await pumpCard(tester, isFirst: true, isLast: true);
+    final normalPosition = tester.getTopLeft(find.byType(TaskCheckbox));
+
+    await pumpCard(
+      tester,
+      isFirst: true,
+      isLast: true,
+      isSelectionMode: true,
+      isSelected: true,
+      onTap: () {},
+    );
+    final selectionPosition = tester.getTopLeft(find.byType(TaskCheckbox));
+
+    expect(selectionPosition, normalPosition);
+    expect(find.byType(Checkbox), findsNothing);
   });
 
   testWidgets('无描述时时间信息不应更远离卡片底部', (tester) async {
@@ -134,7 +164,8 @@ void main() {
       Task(name: '有描述', description: '任务描述'),
     );
 
-    expect(withoutDescriptionGap, lessThanOrEqualTo(withDescriptionGap));
+    // Text.rich 与 Text 的行高可能存在 1px 舍入差异，允许该误差。
+    expect(withoutDescriptionGap, lessThanOrEqualTo(withDescriptionGap + 1));
   });
 
   testWidgets('分组首卡仅顶部保留圆角', (tester) async {

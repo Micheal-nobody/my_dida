@@ -9,6 +9,7 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
+import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
@@ -25,6 +26,7 @@ import 'package:my_dida/features/tasks/services/task_schedule_service.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/date_time_selector.dart';
 import 'package:my_dida/features/tasks/widgets/selectors/task_priority_selector.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
+import 'package:my_dida/features/tasks/widgets/task_detail/dialogs/task_description_editor.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/sub_task_section.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_bottom_bar.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/task_detail_header.dart';
@@ -202,6 +204,7 @@ void main() {
       Task(
         name: '分区任务',
         description: '任务描述',
+        rrule: const RepeatPattern.daily(),
         tags: ['工作'],
         checkpoints: [
           CheckPoint(name: '完成步骤', isDone: true),
@@ -228,6 +231,7 @@ void main() {
     expect(find.byType(TaskPrioritySelector), findsOneWidget);
     expect(find.text('任务描述'), findsOneWidget);
     expect(find.text('描述'), findsNothing);
+    expect(find.text('重复：每天'), findsOneWidget);
     expect(find.text('检查项'), findsOneWidget);
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('标签'), findsOneWidget);
@@ -349,14 +353,13 @@ void main() {
     repository.completeTask(Task(name: '空任务')..id = 1);
     await tester.pumpAndSettle();
 
-    expect(find.text('添加备注...'), findsOneWidget);
+    expect(find.text('添加备注...'), findsNothing);
     expect(find.text('检查项'), findsNothing);
     expect(find.text('标签'), findsNothing);
     expect(find.text('子任务'), findsNothing);
 
-    await tester.tap(find.text('添加备注...'));
+    await tester.tap(find.byType(TaskDescriptionEditor));
     await tester.pump();
-    expect(find.text('添加备注...'), findsOneWidget);
     expect(find.byType(TextField), findsAtLeastNWidgets(2));
   });
 

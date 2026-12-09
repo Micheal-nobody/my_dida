@@ -175,7 +175,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 4),
 
                   // 如果当前任务已关联主任务，则显示主任务标题（以及跳转按钮）
                   if (task!.parentTaskId != null)

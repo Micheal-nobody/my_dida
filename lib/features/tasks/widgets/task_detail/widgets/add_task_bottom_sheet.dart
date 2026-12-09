@@ -3,6 +3,7 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
@@ -44,6 +45,7 @@ class AddTaskBottomSheet extends StatefulWidget {
 class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   final TextEditingController textController = TextEditingController();
   final TextEditingController descController = TextEditingController();
+  final FocusNode _titleFocusNode = FocusNode();
   late final Task? parentTask;
   late final Task task;
 
@@ -52,6 +54,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
   bool hasError = false;
   bool hasInitPreset = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -94,10 +97,23 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   void dispose() {
     textController.dispose();
     descController.dispose();
+    _titleFocusNode.dispose();
     super.dispose();
   }
 
+  Future<TaskMutationResult> _createTaskFromName(String taskName) {
+    final Task newTask = _buildTaskFromForm(
+      taskName: taskName,
+      checklistProvider: context.read<ChecklistProvider>(),
+    );
+    return context.read<TaskCreationService>().create(
+      newTask,
+      schedule: _scheduleFromResult(),
+    );
+  }
+
   Future<void> addTask(BuildContext context) async {
+    if (_isSubmitting) return;
     final String taskName = textController.text.trim();
 
     if (taskName.isEmpty) {
@@ -107,18 +123,53 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       return;
     }
 
-    final Task newTask = _buildTaskFromForm(
-      taskName: taskName,
-      checklistProvider: context.read<ChecklistProvider>(),
-    );
+    setState(() {
+      _isSubmitting = true;
+    });
+    try {
+      await _createTaskFromName(taskName);
+      if (context.mounted) {
+        Navigator.pop(context);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
 
-    await context.read<TaskCreationService>().create(
-      newTask,
-      schedule: _scheduleFromResult(),
-    );
+  /// 回车创建后保留面板，清空输入并继承当前属性，方便连续录入。
+  Future<void> _addTaskAndContinue() async {
+    if (_isSubmitting) return;
+    final String taskName = textController.text.trim();
 
-    if (context.mounted) {
-      Navigator.pop(context);
+    if (taskName.isEmpty) {
+      setState(() {
+        hasError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+    try {
+      await _createTaskFromName(taskName);
+      if (!mounted) return;
+      textController.clear();
+      descController.clear();
+      setState(() {
+        hasError = false;
+      });
+      _titleFocusNode.requestFocus();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -269,6 +320,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
               // task name
               TextField(
                 controller: textController,
+                focusNode: _titleFocusNode,
                 autofocus: !hasInitPreset,
                 style: TextStyle(
                   fontSize: 16,
@@ -284,7 +336,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.only(top: 4),
                 ),
-                onSubmitted: (value) => addTask(context),
+                onSubmitted: (value) => _addTaskAndContinue(),
                 onChanged: (value) {
                   if (hasError && value.isNotEmpty) {
                     setState(() {
@@ -426,7 +478,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                       color: Theme.of(context).colorScheme.primary,
                       size: 20,
                     ),
-                    onPressed: () => addTask(context),
+                    onPressed: _isSubmitting ? null : () => addTask(context),
                   ),
                 ],
               ),

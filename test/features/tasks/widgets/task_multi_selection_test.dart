@@ -11,6 +11,7 @@ import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
 import 'package:my_dida/features/tasks/services/task_trash_service.dart';
+import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_kanban_view.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_list_view.dart';
 import 'package:provider/provider.dart';
@@ -103,7 +104,7 @@ void main() {
 
     expect(provider.isSelectionMode, isTrue);
     expect(provider.isSelected(first.id), isTrue);
-    expect(find.byType(Checkbox), findsNWidgets(2));
+    expect(find.byType(TaskCheckbox), findsNWidgets(2));
     expect(find.byType(Dismissible), findsNothing);
 
     await tester.tap(find.text('第二项'));
@@ -144,7 +145,7 @@ void main() {
 
     expect(provider.isSelectionMode, isTrue);
     expect(provider.isSelected(first.id), isTrue);
-    expect(find.byType(Checkbox), findsNWidgets(2));
+    expect(find.byType(TaskCheckbox), findsNWidgets(2));
     expect(find.byType(Dismissible), findsNothing);
     expect(find.byIcon(Icons.drag_indicator), findsNothing);
 
