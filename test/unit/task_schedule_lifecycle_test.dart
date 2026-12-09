@@ -94,6 +94,55 @@ void main() {
     expect(reloaded.completedAt!, completedAt);
   });
 
+  test('循环任务跳过本次时推进排期并保留任务与提醒', () async {
+    final harness = await TaskTestHarness.create();
+    addTearDown(harness.dispose);
+
+    final original = await harness.createTask(
+      Task(
+        name: '循环任务',
+        initialTime: TaskTime(startTime: DateTime(2026, 8, 1, 9)),
+        rrule: const RepeatPattern.daily(2),
+        notificationEnabled: true,
+        reminderOffsets: const [10],
+      ),
+    );
+
+    final result = await harness.scheduleService.skipCurrentOccurrence(
+      original.id,
+      expectedRevision: original.revision,
+    );
+    final reloaded = (await harness.taskRepository.selectById(original.id))!;
+
+    expect(result.primaryTaskId, original.id);
+    expect(reloaded.time.startTime, DateTime(2026, 8, 3, 9));
+    expect(reloaded.isDone, isFalse);
+    expect(reloaded.rrule, original.rrule);
+    expect(reloaded.reminderOffsets, [10]);
+    expect(reloaded.revision, original.revision + 1);
+    expect(await harness.taskRepository.selectAll(), hasLength(1));
+  });
+
+  test('非循环任务不能跳过本次', () async {
+    final harness = await TaskTestHarness.create();
+    addTearDown(harness.dispose);
+
+    final task = await harness.createTask(
+      Task(
+        name: '普通任务',
+        initialTime: TaskTime(startTime: DateTime(2026, 8, 1, 9)),
+      ),
+    );
+
+    await expectLater(
+      harness.scheduleService.skipCurrentOccurrence(task.id),
+      throwsStateError,
+    );
+    final reloaded = (await harness.taskRepository.selectById(task.id))!;
+    expect(reloaded.time.startTime, task.time.startTime);
+    expect(reloaded.revision, task.revision);
+  });
+
   test('复制任务树保留每个任务的本地时间与重复排期', () async {
     final harness = await TaskTestHarness.create();
     addTearDown(harness.dispose);

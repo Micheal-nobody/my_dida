@@ -131,6 +131,18 @@ class TaskDetailHeader extends StatelessWidget {
                       case 'associate':
                         AssociateMainTaskDialog.show(context, updatedTask);
                         break;
+                      case 'skip':
+                        final mutation = await scheduleService
+                            .skipCurrentOccurrence(
+                              updatedTask.id,
+                              expectedRevision: updatedTask.revision,
+                            );
+                        for (final warning in mutation.warnings) {
+                          getIt<AppMessageService>().showWarning(
+                            warning.message,
+                          );
+                        }
+                        break;
                       case 'pin':
                         await organizationService.setPinned(
                           updatedTask.id,
@@ -176,6 +188,20 @@ class TaskDetailHeader extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (!updatedTask.rrule.isNone)
+                      PopupMenuItem(
+                        value: 'skip',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.skip_next,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                            const Text('跳过本次'),
+                          ],
+                        ),
+                      ),
                     PopupMenuItem(
                       value: 'delete',
                       child: Row(

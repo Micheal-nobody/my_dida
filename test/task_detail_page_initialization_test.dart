@@ -146,6 +146,7 @@ void main() {
       taskCalendarProjectionService: _UnusedTaskCalendarProjectionService(),
     );
     final contentService = _RecordingTaskContentService();
+    final scheduleService = _RecordingTaskScheduleService();
     final checklistProvider = _FakeChecklistProvider();
     final taskPageProvider = _FakeTaskPageProvider();
     repository.subTasks = [
@@ -184,9 +185,7 @@ void main() {
           Provider<TaskOrganizationService>.value(
             value: _UnusedTaskOrganizationService(),
           ),
-          Provider<TaskScheduleService>.value(
-            value: _UnusedTaskScheduleService(),
-          ),
+          Provider<TaskScheduleService>.value(value: scheduleService),
         ],
         child: MaterialApp(
           theme: ThemeData(
@@ -231,14 +230,21 @@ void main() {
     expect(find.byType(TaskPrioritySelector), findsOneWidget);
     expect(find.text('任务描述'), findsOneWidget);
     expect(find.text('描述'), findsNothing);
-    expect(find.text('重复：每天'), findsOneWidget);
-    expect(find.text('检查项'), findsOneWidget);
-    expect(find.text('1/2'), findsOneWidget);
-    expect(find.text('标签'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('每天'), findsOneWidget);
+    expect(find.text('完成步骤'), findsOneWidget);
+    expect(find.text('待办步骤'), findsOneWidget);
+    expect(find.text('工作'), findsOneWidget);
     expect(find.text('已完成子任务'), findsOneWidget);
     expect(find.text('未完成子任务一'), findsOneWidget);
     expect(find.text('未完成子任务二'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('更多功能'));
+    await tester.pumpAndSettle();
+    expect(find.text('跳过本次'), findsOneWidget);
+    await tester.tap(find.text('跳过本次'));
+    await tester.pump();
+    expect(scheduleService.skippedTaskId, 1);
+    expect(scheduleService.expectedRevision, 0);
     expect(tester.takeException(), isNull);
 
     final pageScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
@@ -523,6 +529,24 @@ class _UnusedTaskOrganizationService implements TaskOrganizationService {
 class _UnusedTaskScheduleService implements TaskScheduleService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RecordingTaskScheduleService extends _UnusedTaskScheduleService {
+  int? skippedTaskId;
+  int? expectedRevision;
+
+  @override
+  Future<TaskMutationResult> skipCurrentOccurrence(
+    int taskId, {
+    int? expectedRevision,
+  }) async {
+    skippedTaskId = taskId;
+    this.expectedRevision = expectedRevision;
+    return TaskMutationResult(
+      primaryTaskId: taskId,
+      revisions: {taskId: (expectedRevision ?? 0) + 1},
+    );
+  }
 }
 
 class _UnusedAttachmentService implements AttachmentService {
