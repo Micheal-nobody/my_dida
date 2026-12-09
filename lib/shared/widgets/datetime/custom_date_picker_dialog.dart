@@ -26,11 +26,24 @@ class CustomDatePickerDialog extends StatelessWidget {
             },
           ),
           const SizedBox(height: 16),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-            child: const Text('取消'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: () {
+                  final now = DateTime.now();
+                  onDateSelected(DateTime(now.year, now.month, now.day));
+                  Navigator.of(context).pop();
+                },
+                child: const Text('今天'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('取消'),
+              ),
+            ],
           ),
         ],
       ),
