@@ -69,6 +69,7 @@ class CalendarTaskListBottom extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final task = tasks[index];
                     return DismissibleTaskWrapper(
+                      key: ValueKey('calendar_task_${task.id}'),
                       task: task,
                       isTrashList: false,
                     );

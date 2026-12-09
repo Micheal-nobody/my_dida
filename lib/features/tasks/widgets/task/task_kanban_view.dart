@@ -167,6 +167,7 @@ class _TaskKanbanViewState extends State<TaskKanbanView>
                         taskPageProvider.canDragCurrentTasks &&
                         !taskPageProvider.isSelectionMode;
                     final card = DismissibleTaskWrapper(
+                      key: ValueKey('kanban_task_${task.id}'),
                       task: task,
                       isTrashList: widget.currentChecklist.isTrash,
                       dragHandle: canDrag

@@ -19,6 +19,8 @@ class TaskCard extends StatelessWidget {
     this.isLast = false,
     this.isSelectionMode = false,
     this.isSelected = false,
+    this.completedOverride,
+    this.onCompletedToggle,
     this.onTap,
     this.onLongPress,
     this.dragHandle,
@@ -30,6 +32,8 @@ class TaskCard extends StatelessWidget {
   final bool isLast;
   final bool isSelectionMode;
   final bool isSelected;
+  final bool? completedOverride;
+  final void Function(bool value)? onCompletedToggle;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Widget? dragHandle;
@@ -74,10 +78,14 @@ class TaskCard extends StatelessWidget {
                 titleAlignment: ListTileTitleAlignment.titleHeight,
                 // 多选时显示选择框；普通模式复选框边框颜色与优先级一致
                 leading: TaskCheckbox(
-                  value: isSelectionMode ? isSelected : task.isDone,
+                  value: isSelectionMode
+                      ? isSelected
+                      : (completedOverride ?? task.isDone),
                   onChanged: isSelectionMode
                       ? (onTap == null ? null : (_) => onTap!())
-                      : (value) => taskCommands.setCompleted(task.id, value),
+                      : (onCompletedToggle ??
+                            (value) =>
+                                taskCommands.setCompleted(task.id, value)),
                   borderColor: isSelectionMode ? null : task.priority.color,
                 ),
 

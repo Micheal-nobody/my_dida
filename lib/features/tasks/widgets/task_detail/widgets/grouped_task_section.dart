@@ -71,6 +71,7 @@ class GroupedTaskSection extends StatelessWidget {
           children: [
             for (final entry in tasks.asMap().entries)
               DismissibleTaskWrapper(
+                key: ValueKey('task_row_${entry.value.id}'),
                 task: entry.value,
                 isFirst: entry.key == 0,
                 isLast: entry.key == tasks.length - 1,
