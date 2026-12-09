@@ -11,6 +11,8 @@ import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_notification.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 enum DidaImportIssueSeverity { warning, error }
 
@@ -54,6 +56,13 @@ class DidaImportService {
   DidaImportService(this._isar);
   final Isar _isar;
   static const int spacing = 65536;
+  static bool _timeZonesInitialized = false;
+
+  static void _ensureTimeZones() {
+    if (_timeZonesInitialized) return;
+    tzdata.initializeTimeZones();
+    _timeZonesInitialized = true;
+  }
 
   Future<DidaImportReport> importCsv(String csvText) async {
     final plan = _preflight(csvText);
@@ -68,6 +77,7 @@ class DidaImportService {
   DidaImportReport preview(String csvText) => _preflight(csvText).report;
 
   _Plan _preflight(String csvText) {
+    _ensureTimeZones();
     final matrix = DidaCsvParser.parseCsv(csvText);
     final issues = <DidaImportIssue>[];
     if (matrix.isEmpty) {
@@ -173,10 +183,15 @@ class DidaImportService {
       if (startText.isNotEmpty && start == null) error('Start Date 无法解析');
       if (dueText.isNotEmpty && due == null) error('Due Date 无法解析');
       final isAllDay = _bool(value(source, 'Is All Day'));
+      final timezoneName = value(source, 'Timezone');
+      final location = _location(timezoneName);
+      if (timezoneName.isNotEmpty && location == null) {
+        warning('未知时区 $timezoneName，已按设备本地时区导入');
+      }
       TaskTime importedTime;
       try {
-        final wallStart = _localWall(start);
-        final wallDue = _localWall(due);
+        final wallStart = _localWall(start, location);
+        final wallDue = _localWall(due, location);
         final point = wallStart ?? wallDue;
         final isRange =
             wallStart != null &&
@@ -414,31 +429,32 @@ class DidaImportService {
     return offsets;
   }
 
+  /// 将 CSV 中的时间解析为真实 UTC 瞬间，保留原始偏移语义。
   static DateTime? _date(String value) {
     if (value.trim().isEmpty) return null;
     final normalized = value.replaceFirstMapped(
       RegExp(r'([+-])(\d{2})(\d{2})$'),
       (m) => '${m[1]}${m[2]}:${m[3]}',
     );
-    final parsed = DateTime.tryParse(normalized);
-    if (parsed == null) return null;
-    // 忽略时区标记，直接用年月日时分秒构造成本地时间
-    return DateTime(
-      parsed.year,
-      parsed.month,
-      parsed.day,
-      parsed.hour,
-      parsed.minute,
-      parsed.second,
-      parsed.millisecond,
-      parsed.microsecond,
-    );
+    return DateTime.tryParse(normalized)?.toUtc();
   }
 
-  /// 将导入的时间转换为设备本地钟表时间。
-  static DateTime? _localWall(DateTime? value) {
+  static tz.Location? _location(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      return tz.getLocation(trimmed);
+    } on tz.LocationNotFoundException {
+      return null;
+    }
+  }
+
+  /// 将 UTC 瞬间转换为任务时区下的本地钟表时间。
+  static DateTime? _localWall(DateTime? value, tz.Location? location) {
     if (value == null) return null;
-    final local = value.toLocal();
+    final local = location == null
+        ? value.toLocal()
+        : tz.TZDateTime.from(value.toUtc(), location);
     return DateTime(
       local.year,
       local.month,

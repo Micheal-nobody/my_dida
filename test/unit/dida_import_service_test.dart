@@ -10,6 +10,8 @@ import 'package:my_dida/features/data_transfer/services/dida_import_service.dart
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/notification.dart';
 import 'package:my_dida/features/tasks/models/task_notification.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 const _header =
     'Folder Name,List Name,Title,Kind,Tags,Content,Is Check list,Start Date,Due Date,Reminder,Repeat,Priority,Status,Completed Time,Created Time,Order,Timezone,Is All Day,Is Floating,Column Name,Column Order,View Mode,taskId,parentId,projectKind\n';
@@ -17,22 +19,25 @@ const _header =
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// 导入后的任务时间忽略时区标记，直接按字符串中的年月日时分秒存为本地墙上时间。
-  DateTime deviceWallOf(String source) {
+  /// 将 CSV 中的 UTC 时间按任务时区换算为项目使用的墙上时间。
+  DateTime taskWallOf(String source, String timezone) {
     final normalized = source.replaceFirstMapped(
       RegExp(r'([+-])(\d{2})(\d{2})$'),
       (m) => '${m[1]}${m[2]}:${m[3]}',
     );
-    final parsed = DateTime.parse(normalized);
+    final utc = DateTime.parse(normalized).toUtc();
+    final local = tz.TZDateTime.from(utc, tz.getLocation(timezone));
     return DateTime(
-      parsed.year,
-      parsed.month,
-      parsed.day,
-      parsed.hour,
-      parsed.minute,
-      parsed.second,
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
     );
   }
+
+  setUpAll(tzdata.initializeTimeZones);
 
   late Directory directory;
   late Isar isar;
@@ -133,7 +138,7 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, deviceWallOf('2026-06-19T13:45:00+0000'));
+    expect(task.startTime, taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'));
     expect(task.endTime, isNull);
   });
 
@@ -146,7 +151,7 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, deviceWallOf('2026-06-19T13:45:00+0000'));
+    expect(task.startTime, taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'));
     expect(task.endTime, isNull);
   });
 
@@ -159,7 +164,7 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, deviceWallOf('2026-06-19T13:45:00+0000'));
+    expect(task.startTime, taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'));
     expect(task.endTime, isNull);
   });
 
@@ -175,6 +180,32 @@ void main() {
     expect(report.warnings, hasLength(1));
     expect(report.warnings.single.message, contains('任务时间无效'));
     expect(await isar.tasks.where().findAll(), isEmpty);
+  });
+
+  test('按 CSV 中的任务时区换算排期时间', () async {
+    const csv =
+        '$_header'
+        '工作,时区测试,纽约任务,TEXT,,,N,2026-06-19T13:45:00+0000,,,,0,0,,2026-04-17T11:58:40+0000,0,America/New_York,false,false,,,list,70,,TASK\n';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    final task = (await isar.tasks.where().findAll()).single;
+    expect(task.startTime, DateTime(2026, 6, 19, 9, 45));
+  });
+
+  test('全天任务按任务时区落在正确日期', () async {
+    const csv =
+        '$_header'
+        '工作,全天测试,全天任务,TEXT,,,N,2026-07-06T16:00:00+0000,2026-07-06T16:00:00+0000,,,0,0,,2026-05-05T03:46:06+0000,0,Asia/Shanghai,true,false,,,list,71,,TASK\n';
+
+    final report = await service.importCsv(csv);
+
+    expect(report.hasErrors, isFalse);
+    final task = (await isar.tasks.where().findAll()).single;
+    expect(task.isAllDay, isTrue);
+    expect(task.startTime, DateTime(2026, 7, 7));
+    expect(task.endTime, isNull);
   });
 
   test('导入包含滴答元数据行的官方 CSV', () async {
@@ -195,7 +226,10 @@ void main() {
     final task = (await isar.tasks.where().findAll()).single;
     expect(task.name, '17周的英语 presentation 作业');
     expect(task.description, '有点麻烦，但是得做');
-    expect(task.completedAt, DateTime(2026, 6, 7, 12, 12, 48));
+    expect(task.completedAt!.toUtc(), DateTime.utc(2026, 6, 7, 12, 12, 48));
+    expect(task.isAllDay, isTrue);
+    expect(task.startTime, DateTime(2026, 6, 7));
+    expect(task.endTime, isNull);
   });
 
   test('真实滴答备份中的已完成项目符号解析为检查点', () async {
@@ -210,6 +244,10 @@ void main() {
       (task) => task.name == '洗澡!',
     );
     expect(task.description, '上次耗时20分钟（收拾物品，洗，回来）');
+    expect(
+      task.startTime,
+      taskWallOf('2025-06-10T13:05:00+0000', 'Asia/Shanghai'),
+    );
     expect(task.checkpoints.map((checkpoint) => checkpoint.name), [
       '沐浴露，洗发膏，护发素',
       '上衣，裤子，内裤',
