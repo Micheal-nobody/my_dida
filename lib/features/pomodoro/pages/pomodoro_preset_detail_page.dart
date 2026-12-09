@@ -8,6 +8,7 @@ import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
 import 'package:my_dida/features/pomodoro/pages/pomodoro_add_record_page.dart';
 import 'package:my_dida/features/pomodoro/providers/pomodoro_provider.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
+import 'package:my_dida/features/pomodoro/widgets/add_pomodoro_dialog.dart';
 import 'package:provider/provider.dart';
 
 class PomodoroPresetDetailPage extends StatefulWidget {
@@ -52,10 +53,12 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
   bool _loading = true;
   late final PageController _weekController;
   int _weekPage = _maxWeeksBack; // 最后一页为当前周
+  late Pomodoro _currentPomodoro;
 
   @override
   void initState() {
     super.initState();
+    _currentPomodoro = super.widget.pomodoro;
     _weekController = PageController(initialPage: _maxWeeksBack);
     unawaited(_loadRecords());
   }
@@ -78,7 +81,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
   Future<void> _loadRecords() async {
     final provider = context.read<PomodoroProvider>();
     final records = await provider.getCompletedPomodoroRecords(
-      widget.pomodoro.id,
+      _currentPomodoro.id,
     );
     if (!mounted) return;
     setState(() {
@@ -97,6 +100,13 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
         elevation: 0,
         backgroundColor: colorScheme.surface,
         iconTheme: IconThemeData(color: colorScheme.onSurface),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: '编辑',
+            onPressed: _handleEdit,
+          ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -147,7 +157,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.pomodoro.name,
+                      _currentPomodoro.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -158,7 +168,7 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '番茄计时 ${widget.pomodoro.focusMinutes}m',
+                      '番茄计时 ${_currentPomodoro.focusMinutes}m',
                       style: TextStyle(
                         fontSize: 12,
                         color: colorScheme.onSurfaceVariant,
@@ -536,16 +546,33 @@ class _PomodoroPresetDetailPageState extends State<PomodoroPresetDetailPage> {
 
   // 添加记录：保存成功后刷新页面数据
   Future<void> _handleAddRecord() async {
-    final saved = await PomodoroAddRecordPage.open(context, widget.pomodoro);
+    final saved = await PomodoroAddRecordPage.open(context, _currentPomodoro);
     if (saved == true && mounted) {
       await _loadRecords();
+    }
+  }
+
+  // 编辑预设：保存后从 provider 的最新列表中找到更新后的实例并刷新 UI
+  Future<void> _handleEdit() async {
+    final edited = await AddPomodoroDialog.edit(
+      context,
+      context.read<PomodoroProvider>(),
+      _currentPomodoro,
+    );
+    if (edited == true && mounted) {
+      final provider = context.read<PomodoroProvider>();
+      final updated = provider.customPomodoros.firstWhere(
+        (p) => p.id == _currentPomodoro.id,
+        orElse: () => _currentPomodoro,
+      );
+      setState(() => _currentPomodoro = updated);
     }
   }
 
   // 开始专注：激活当前预设、启动计时并打开全屏计时页
   void _handleStartFocus() {
     context.read<PomodoroProvider>()
-      ..setActivePomodoro(widget.pomodoro)
+      ..setActivePomodoro(_currentPomodoro)
       ..start();
     context.push('/pomodoro/timer');
   }

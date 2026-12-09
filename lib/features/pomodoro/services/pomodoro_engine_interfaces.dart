@@ -91,6 +91,8 @@ abstract interface class PomodoroHistoryQuery {
 
   Future<void> deletePomodoro(int id);
 
+  Future<void> updatePomodoro(int id, {String? name, int? focusMinutes});
+
   Future<int> getPomodoroTodayMinutes(int customTomatoId);
 
   Future<PomodoroPresetStats> getPomodoroPresetStats(int pomodoroId);

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
-import 'package:my_dida/features/tasks/widgets/task/drawer/task_drawer_sub_section/drawer_checklist_tile.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/drawer_folder_section.dart';
+import 'package:my_dida/features/tasks/widgets/task/drawer/task_drawer_sub_section/drawer_checklist_tile.dart';
 import 'package:provider/provider.dart';
 
 /// 侧边栏「自定义清单」分组（含文件夹与右键菜单）
@@ -89,7 +88,7 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
             children: [
               Icon(Icons.edit, size: Dimensions.iconS),
               SizedBox(width: Dimensions.paddingS),
-              Text(UIStrings.edit),
+              Text('编辑'),
             ],
           ),
         ),
@@ -104,7 +103,7 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
               ),
               const SizedBox(width: Dimensions.paddingS),
               Text(
-                UIStrings.delete,
+                '删除',
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
@@ -140,12 +139,12 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(UIStrings.deleteChecklistTitle),
+        title: const Text('删除收纳箱?'),
         content: Text('你确定要删除 "${checklist.name}" ?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(UIStrings.cancel),
+            child: const Text('取消'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -159,7 +158,7 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
-            child: const Text(UIStrings.delete),
+            child: const Text('删除'),
           ),
         ],
       ),

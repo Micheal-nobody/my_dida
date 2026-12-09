@@ -49,7 +49,7 @@ class PomodoroPage extends StatelessWidget {
             ),
             tooltip: '专注统计',
             onPressed: () {
-              Navigator.of(context).push(
+              Navigator.of(context,rootNavigator: true).push(
                 MaterialPageRoute(
                   builder: (context) => const PomodoroSummaryPage(),
                 ),
@@ -125,7 +125,7 @@ class PomodoroPage extends StatelessWidget {
                           onTap: () =>
                               PomodoroPresetDetailPage.open(context, pomodoro),
                           onLongPress: () =>
-                              _confirmDelete(context, provider, pomodoro),
+                              _showPresetMenu(context, provider, pomodoro),
                         );
                       },
                     ),
@@ -141,7 +141,50 @@ class PomodoroPage extends StatelessWidget {
     );
   }
 
-  // 长按删除确认对话框
+  // 长按弹出预设操作菜单：编辑 / 删除
+  Future<void> _showPresetMenu(
+    BuildContext context,
+    PomodoroProvider provider,
+    Pomodoro pomodoro,
+  ) async {
+    final selected = await showModalBottomSheet<_PresetAction>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('编辑'),
+              onTap: () => Navigator.of(context).pop(_PresetAction.edit),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: Text(
+                '删除',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              onTap: () => Navigator.of(context).pop(_PresetAction.delete),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !context.mounted) return;
+    switch (selected) {
+      case _PresetAction.edit:
+        await AddPomodoroDialog.edit(context, provider, pomodoro);
+      case _PresetAction.delete:
+        await _confirmDelete(context, provider, pomodoro);
+    }
+  }
+
   Future<void> _confirmDelete(
     BuildContext context,
     PomodoroProvider provider,
@@ -150,7 +193,7 @@ class PomodoroPage extends StatelessWidget {
     final confirmed = await DialogUtils.showConfirmDialog(
       context: context,
       title: '删除番茄预设',
-      content: '确定要删除自定义番茄钟“${pomodoro.name}”吗？',
+      content: '确定要删除自定义番茄钟"${pomodoro.name}"吗？',
       confirmText: '删除',
       isDestructive: true,
     );
@@ -159,3 +202,5 @@ class PomodoroPage extends StatelessWidget {
     }
   }
 }
+
+enum _PresetAction { edit, delete }

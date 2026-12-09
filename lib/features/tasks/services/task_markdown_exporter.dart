@@ -18,12 +18,10 @@ class TaskMarkdownExporter {
     final selected = tasks.toList(growable: false);
     final includedIds = _collectIncludedIds(selected, childrenOf);
     final roots = selected
-        .where(
-          (task) {
-            final parentId = task.parentTaskId;
-            return parentId == null || !includedIds.contains(parentId);
-          },
-        )
+        .where((task) {
+          final parentId = task.parentTaskId;
+          return parentId == null || !includedIds.contains(parentId);
+        })
         .toList(growable: false);
 
     final buffer = StringBuffer();
@@ -62,6 +60,7 @@ class TaskMarkdownExporter {
         walk(child);
       }
     }
+
     for (final task in selected) {
       walk(task);
     }
@@ -78,11 +77,7 @@ class TaskMarkdownExporter {
   }) {
     if (!visited.add(task.id)) return;
     buffer.write(
-      _formatTask(
-        task,
-        depth: depth,
-        checklistNameOf: checklistNameOf,
-      ),
+      _formatTask(task, depth: depth, checklistNameOf: checklistNameOf),
     );
     final children = childrenOf(task);
     for (var i = 0; i < children.length; i++) {

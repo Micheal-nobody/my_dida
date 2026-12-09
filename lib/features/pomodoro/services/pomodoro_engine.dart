@@ -467,6 +467,24 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   }
 
   @override
+  Future<void> updatePomodoro(
+    int id, {
+    String? name,
+    int? focusMinutes,
+  }) async {
+    final pomodoro = await _pomodoroRepository.selectById(id);
+    if (pomodoro == null) return;
+    if (name != null) pomodoro.name = name;
+    if (focusMinutes != null) pomodoro.focusMinutes = focusMinutes;
+    await _pomodoroRepository.update(pomodoro);
+    // 如果修改的是当前激活的番茄钟，同步 ticker 的时长设置
+    if (_activeCustomPomodoro?.id == id && focusMinutes != null) {
+      _ticker.updateSettings(focusMin: focusMinutes);
+    }
+    await loadPomodoros();
+  }
+
+  @override
   void setActivePomodoro(Pomodoro? pomodoro) {
     _activeCustomPomodoro = pomodoro;
     if (pomodoro != null) {

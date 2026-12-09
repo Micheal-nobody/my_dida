@@ -220,112 +220,119 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                     },
                   ),
 
-                  // CheckpointItems
-                  if (task!.checkpoints.isNotEmpty) ...[
-                    _TaskDetailSectionHeader(
-                      title: '检查项',
-                      countLabel:
-                          '${task!.checkpoints.where((item) => item.isDone).length}/${task!.checkpoints.length}',
-                    ),
-                    Column(
+                  // 统一控制左右间距
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final entry in sortedCheckpointEntries)
-                          CheckpointItemWidget(
-                            key: ValueKey(
-                              'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
+                        // CheckpointItems
+                        if (task!.checkpoints.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            checkpoint: entry.value,
-                            onChanged: (value) async {
-                              await contentService.updateCheckpoint(
-                                task!.id,
-                                entry.key,
-                                value,
-                              );
-                            },
-                            onDelete: () async {
-                              await contentService.removeCheckpoint(
-                                task!.id,
-                                entry.key,
-                              );
-                            },
-                            onSubmitted: (value) async {
-                              await contentService.submitCheckpointAndAppend(
-                                task!.id,
-                                entry.key,
-                                value,
-                              );
-                            },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final entry in sortedCheckpointEntries)
+                                  CheckpointItemWidget(
+                                    key: ValueKey(
+                                      'cp_${widget.taskId}_${entry.key}_${entry.value.isDone}',
+                                    ),
+                                    checkpoint: entry.value,
+                                    onChanged: (value) async {
+                                      await contentService.updateCheckpoint(
+                                        task!.id,
+                                        entry.key,
+                                        value,
+                                      );
+                                    },
+                                    onDelete: () async {
+                                      await contentService.removeCheckpoint(
+                                        task!.id,
+                                        entry.key,
+                                      );
+                                    },
+                                    onSubmitted: (value) async {
+                                      await contentService
+                                          .submitCheckpointAndAppend(
+                                        task!.id,
+                                        entry.key,
+                                        value,
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
                           ),
+
+                        // tags 显示区域（可包含多个 tag）
+                        if (task!.tags.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: task!.tags
+                                  .map(
+                                    (tag) => ActionChip(
+                                      label: Text(
+                                        tag,
+                                        style: TextStyle(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.primary,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      backgroundColor: Theme.of(
+                                        context,
+                                      ).colorScheme.surfaceContainerHighest,
+                                      side: BorderSide.none,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      onPressed: () async {
+                                        if (context.mounted) {
+                                          final newTags =
+                                              await TagPickerDialog.show(
+                                            context,
+                                            initialTags: task!.tags,
+                                            allTags: taskProvider.globalTags,
+                                          );
+                                          if (newTags != null) {
+                                            await classificationService
+                                                .replaceTags(
+                                              task!.id,
+                                              newTags,
+                                            );
+                                          }
+                                        }
+                                      },
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+
+                        // 子任务
+                        SubTaskSection(
+                          taskId: task!.id,
+                          visibleRange: Provider.of<TaskPageProvider>(
+                            context,
+                            listen: false,
+                          ).viewState.visibleRange,
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // tags 显示区域（可包含多个 tag）
-                  if (task!.tags.isNotEmpty) ...[
-                    _TaskDetailSectionHeader(
-                      title: '标签',
-                      countLabel: '${task!.tags.length}',
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: task!.tags
-                            .map(
-                              (tag) => ActionChip(
-                                label: Text(
-                                  tag,
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.1),
-                                side: BorderSide.none,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                onPressed: () async {
-                                  if (context.mounted) {
-                                    final newTags = await TagPickerDialog.show(
-                                      context,
-                                      initialTags: task!.tags,
-                                      allTags: taskProvider.globalTags,
-                                    );
-                                    if (newTags != null) {
-                                      await classificationService.replaceTags(
-                                        task!.id,
-                                        newTags,
-                                      );
-                                    }
-                                  }
-                                },
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // 子任务
-                  SubTaskSection(
-                    taskId: task!.id,
-                    visibleRange: Provider.of<TaskPageProvider>(
-                      context,
-                      listen: false,
-                    ).viewState.visibleRange,
                   ),
                   const SizedBox(height: 20),
                 ],
@@ -342,41 +349,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
       body: SafeArea(child: body),
-    );
-  }
-}
-
-class _TaskDetailSectionHeader extends StatelessWidget {
-  const _TaskDetailSectionHeader({required this.title, this.countLabel});
-
-  final String title;
-  final String? countLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Row(
-        children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (countLabel != null) ...[
-            const SizedBox(width: 6),
-            Text(
-              countLabel!,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

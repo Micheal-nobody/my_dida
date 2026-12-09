@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/core/constants/ui_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
@@ -94,7 +93,7 @@ class DismissibleTaskWrapper extends StatelessWidget {
             context: context,
             title: '永久删除任务',
             content: '确认要删除此任务吗？',
-            confirmText: UIStrings.delete,
+            confirmText: '删除',
             isDestructive: true,
           );
         }
@@ -108,11 +107,8 @@ class DismissibleTaskWrapper extends StatelessWidget {
             } else {
               await trashService.moveToTrash(task.id);
             }
-            messageService.showSuccess(
-              isTrashList ? '任务已永久删除' : UIStrings.taskDeleted,
-            );
           } catch (e) {
-            messageService.showError('${UIStrings.errorDeleting}: $e');
+            messageService.showError('删除出现错误:: $e');
           }
         }
       },

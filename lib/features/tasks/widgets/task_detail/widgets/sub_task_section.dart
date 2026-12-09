@@ -44,46 +44,47 @@ class SubTaskSection extends StatelessWidget {
           return const SizedBox.shrink();
         }
         return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final task in subs)
-              ListTile(
-                dense: true,
-                minLeadingWidth: 24,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                leading: TaskCheckbox(
-                  value: task.isDone,
-                  onChanged: (v) async {
-                    await taskCommands.setCompleted(task.id, v);
-                  },
-                ),
-                title: GestureDetector(
-                  onTap: () {
-                    TaskDetailPage.show(
-                      context,
-                      task,
-                      initialChildSize: 1.0,
-                      snapSizes: const [1.0],
-                    );
-                  },
-                  child: Text(
-                    task.name,
-                    style: TextStyle(
-                      color: task.isDone
-                          ? colorScheme.onSurfaceVariant
-                          : colorScheme.onSurface,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final task in subs)
+                ListTile(
+                  dense: true,
+                  minLeadingWidth: 24,
+                  contentPadding: EdgeInsets.zero,
+                  leading: TaskCheckbox(
+                    value: task.isDone,
+                    onChanged: (v) async {
+                      await taskCommands.setCompleted(task.id, v);
+                    },
+                  ),
+                  title: GestureDetector(
+                    onTap: () {
+                      TaskDetailPage.show(
+                        context,
+                        task,
+                        initialChildSize: 1.0,
+                        snapSizes: const [1.0],
+                      );
+                    },
+                    child: Text(
+                      task.name,
+                      style: TextStyle(
+                        color: task.isDone
+                            ? colorScheme.onSurfaceVariant
+                            : colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ));
+            ],
+          ),
+        );
       },
     );
   }
