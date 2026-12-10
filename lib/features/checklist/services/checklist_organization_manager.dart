@@ -4,6 +4,7 @@ import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
 
 /// 物理清单组织结构的唯一写入入口。
@@ -19,6 +20,7 @@ class ChecklistOrganizationManager {
            columnMembershipPort ?? getIt<ChecklistColumnMembershipPort>();
 
   static const int orderGap = 65536;
+  static const int _rootOrderId = 1;
   final Isar _isar;
   final ChecklistColumnMembershipPort _columnMembershipPort;
   Future<void> Function()? _undo;
@@ -166,6 +168,108 @@ class ChecklistOrganizationManager {
     _undo = () => _restoreChecklistOrders(previous);
   }
 
+  /// 读取 root 层统一顺序，并与实际文件夹、根级清单对账。
+  ///
+  /// 旧数据没有顺序记录时，按「文件夹在前、根级清单在后」追加，保持升级前
+  /// 的视觉顺序；失效令牌会被丢弃，缺失条目会被追加。
+  Future<List<RootEntry>> getRootEntries() async {
+    final folders = await getFolders();
+    final rootChecklists = await _rootChecklists();
+    final validTokens = <String>{
+      for (final folder in folders) RootEntry.folder(folder.id).token,
+      for (final checklist in rootChecklists)
+        RootEntry.checklist(checklist.id).token,
+    };
+    final stored = await _isar.checklistRootOrders.get(_rootOrderId);
+    final tokens = <String>[];
+    final seen = <String>{};
+    for (final token in stored?.entries ?? const <String>[]) {
+      if (validTokens.contains(token) && seen.add(token)) tokens.add(token);
+    }
+    for (final folder in folders) {
+      final token = RootEntry.folder(folder.id).token;
+      if (seen.add(token)) tokens.add(token);
+    }
+    for (final checklist in rootChecklists) {
+      final token = RootEntry.checklist(checklist.id).token;
+      if (seen.add(token)) tokens.add(token);
+    }
+    if (stored == null || !_sameTokens(stored.entries, tokens)) {
+      await _writeRootOrder(tokens);
+    }
+    return [
+      for (final token in tokens)
+        if (RootEntry.tryParse(token) case final entry?) entry,
+    ];
+  }
+
+  Future<void> reorderRootEntries(List<RootEntry> ordered) async {
+    final folders = await getFolders();
+    final rootChecklists = await _rootChecklists();
+    final expected = <String>{
+      for (final folder in folders) RootEntry.folder(folder.id).token,
+      for (final checklist in rootChecklists)
+        RootEntry.checklist(checklist.id).token,
+    };
+    final tokens = ordered.map((entry) => entry.token).toList();
+    if (tokens.length != expected.length ||
+        tokens.toSet().length != tokens.length ||
+        !tokens.every(expected.contains)) {
+      throw const ChecklistException('root 排序必须包含当前全部文件夹和根级清单且不能重复');
+    }
+    final previous = await _currentRootTokens();
+    await _writeRootOrder(tokens);
+    _undo = () => _writeRootOrder(previous);
+  }
+
+  /// 把清单移回 root 层并插入到指定位置。
+  Future<void> moveChecklistToRootAt(int checklistId, int targetIndex) async {
+    final checklist = await _checklist(checklistId);
+    if (checklist.role == ChecklistRole.inbox) {
+      throw const ChecklistException('收集箱不能移动到根级排序');
+    }
+    final rootChecklists = await _rootChecklists();
+    final previousFolderId = checklist.folderId;
+    final previousOrder = checklist.sortOrder;
+    final previousTokens = await _currentRootTokens();
+    final tokens = (await getRootEntries())
+        .map((entry) => entry.token)
+        .toList();
+    final token = RootEntry.checklist(checklistId).token;
+    tokens.remove(token);
+    final index = targetIndex.clamp(0, tokens.length);
+    tokens.insert(index, token);
+    checklist
+      ..folderId = null
+      ..sortOrder = _appendOrder(
+        rootChecklists
+            .where((item) => item.id != checklistId)
+            .map((item) => item.sortOrder),
+      );
+    await _isar.writeTxn(() async {
+      await _isar.checklists.put(checklist);
+      await _isar.checklistRootOrders.put(
+        ChecklistRootOrder()
+          ..id = _rootOrderId
+          ..entries = tokens,
+      );
+    });
+    _undo = () => _isar.writeTxn(() async {
+      final current = await _isar.checklists.get(checklistId);
+      if (current != null) {
+        current
+          ..folderId = previousFolderId
+          ..sortOrder = previousOrder;
+        await _isar.checklists.put(current);
+      }
+      await _isar.checklistRootOrders.put(
+        ChecklistRootOrder()
+          ..id = _rootOrderId
+          ..entries = previousTokens,
+      );
+    });
+  }
+
   Future<ChecklistColumn> createColumn(int checklistId, String name) async {
     await _checklist(checklistId);
     final normalized = _requiredName(name, '看板列');
@@ -255,6 +359,34 @@ class ChecklistOrganizationManager {
   int _appendOrder(Iterable<int> orders) {
     if (orders.isEmpty) return 0;
     return orders.reduce((a, b) => a > b ? a : b) + orderGap;
+  }
+
+  Future<List<Checklist>> _rootChecklists() async {
+    final items = await getChecklists(folderId: null);
+    return items.where((item) => item.role != ChecklistRole.inbox).toList();
+  }
+
+  Future<List<String>> _currentRootTokens() async {
+    final stored = await _isar.checklistRootOrders.get(_rootOrderId);
+    return List<String>.from(stored?.entries ?? const <String>[]);
+  }
+
+  Future<void> _writeRootOrder(List<String> tokens) async {
+    await _isar.writeTxn(() async {
+      await _isar.checklistRootOrders.put(
+        ChecklistRootOrder()
+          ..id = _rootOrderId
+          ..entries = tokens,
+      );
+    });
+  }
+
+  bool _sameTokens(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var index = 0; index < a.length; index++) {
+      if (a[index] != b[index]) return false;
+    }
+    return true;
   }
 
   String _requiredName(String value, String label) {

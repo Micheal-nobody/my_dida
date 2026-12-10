@@ -6,6 +6,7 @@ import 'package:my_dida/core/errors/exceptions.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
@@ -26,6 +27,7 @@ class ChecklistProvider extends ChangeNotifier {
   List<ChecklistVO> allCheckLists = [];
   List<Checklist> physicalChecklists = [];
   List<ChecklistFolder> folders = [];
+  List<RootEntry> rootEntries = [];
   List<ChecklistColumn> currentColumns = [];
 
   ChecklistVO get currentCheckList => _currentCheckList;
@@ -64,6 +66,12 @@ class ChecklistProvider extends ChangeNotifier {
     physicalChecklists.where((item) => item.folderId == folderId),
   );
 
+  ChecklistFolder? folderById(int id) =>
+      folders.where((item) => item.id == id).firstOrNull;
+
+  Checklist? rootChecklistById(int id) =>
+      rootChecklists.where((item) => item.id == id).firstOrNull;
+
   int checklistPosition(Checklist checklist) => _sortableSiblings(
     checklist.folderId,
   ).indexWhere((item) => item.id == checklist.id);
@@ -93,6 +101,7 @@ class ChecklistProvider extends ChangeNotifier {
     final checklistes = await _checkListRepository.getAllData();
     folders = await _organizationManager.getFolders();
     physicalChecklists = orderPhysicalChecklists(checklistes, folders);
+    rootEntries = await _organizationManager.getRootEntries();
 
     allCheckLists = [
       for (final checklist in physicalChecklists) convertToVO(checklist),
@@ -227,6 +236,21 @@ class ChecklistProvider extends ChangeNotifier {
   }
 
   Future<void> moveChecklist(int checklistId, int? folderId) async {
+    await _organizationManager.moveChecklist(checklistId, folderId);
+    await loadAllChecklistes();
+  }
+
+  Future<void> reorderRootEntries(List<RootEntry> entries) async {
+    await _organizationManager.reorderRootEntries(entries);
+    await loadAllChecklistes();
+  }
+
+  Future<void> moveChecklistToRootAt(int checklistId, int targetIndex) async {
+    await _organizationManager.moveChecklistToRootAt(checklistId, targetIndex);
+    await loadAllChecklistes();
+  }
+
+  Future<void> moveChecklistToFolder(int checklistId, int folderId) async {
     await _organizationManager.moveChecklist(checklistId, folderId);
     await loadAllChecklistes();
   }

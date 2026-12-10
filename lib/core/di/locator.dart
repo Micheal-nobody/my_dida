@@ -12,6 +12,7 @@ import 'package:my_dida/features/calendar/services/task_calendar_projection_serv
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
@@ -305,6 +306,7 @@ Future<Isar> initializeIsar(AppConfig config) async {
       ChecklistViewPreferenceSchema,
       ChecklistSchema,
       ChecklistFolderSchema,
+      ChecklistRootOrderSchema,
       ChecklistColumnSchema,
       HabitSchema,
       SidebarConfigSchema,

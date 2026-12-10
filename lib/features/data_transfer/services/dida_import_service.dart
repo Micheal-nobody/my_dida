@@ -2,6 +2,7 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
@@ -299,6 +300,7 @@ class DidaImportService {
       await _isar.checklistColumns.clear();
       await _isar.checklists.clear();
       await _isar.checklistFolders.clear();
+      await _isar.checklistRootOrders.clear();
       final folderIds = <String, int>{};
       final folders =
           plan.rows

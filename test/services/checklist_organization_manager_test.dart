@@ -5,6 +5,7 @@ import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
@@ -24,6 +25,7 @@ void main() {
       [
         ChecklistSchema,
         ChecklistFolderSchema,
+        ChecklistRootOrderSchema,
         ChecklistColumnSchema,
         TaskSchema,
       ],
@@ -208,6 +210,120 @@ void main() {
     await isolatedManager.undoLastChange();
     expect(fake.restoreCount, 1);
     expect(await isar.checklistColumns.get(column.id), isNotNull);
+  });
+
+  test('root 顺序首次对账保持文件夹在前并写回记录', () async {
+    final working = ChecklistFolder(name: '工作', sortOrder: 0);
+    final life = ChecklistFolder(
+      name: '生活',
+      sortOrder: ChecklistOrganizationManager.orderGap,
+    );
+    await isar.writeTxn(() => isar.checklistFolders.putAll([working, life]));
+    final first = Checklist(name: '甲');
+    final second = Checklist(
+      name: '乙',
+      sortOrder: ChecklistOrganizationManager.orderGap,
+    );
+    final inbox = Checklist(name: '收集箱', role: ChecklistRole.inbox);
+    await isar.writeTxn(() => isar.checklists.putAll([inbox, first, second]));
+
+    final entries = await manager.getRootEntries();
+    expect(entries.map((entry) => entry.token), [
+      'folder:${working.id}',
+      'folder:${life.id}',
+      'checklist:${first.id}',
+      'checklist:${second.id}',
+    ]);
+    final stored = await isar.checklistRootOrders.get(1);
+    expect(stored!.entries, [
+      'folder:${working.id}',
+      'folder:${life.id}',
+      'checklist:${first.id}',
+      'checklist:${second.id}',
+    ]);
+  });
+
+  test('root 顺序支持文件夹与清单交错重排并撤销', () async {
+    final folder = await manager.createFolder('工作');
+    final first = Checklist(name: '甲');
+    final second = Checklist(name: '乙');
+    await isar.writeTxn(() => isar.checklists.putAll([first, second]));
+    final original = await manager.getRootEntries();
+    expect(original.map((entry) => entry.token), [
+      'folder:${folder.id}',
+      'checklist:${first.id}',
+      'checklist:${second.id}',
+    ]);
+
+    final reordered = RootEntry.checklist(second.id);
+    await manager.reorderRootEntries([
+      reordered,
+      RootEntry.folder(folder.id),
+      RootEntry.checklist(first.id),
+    ]);
+    expect((await manager.getRootEntries()).map((entry) => entry.token), [
+      'checklist:${second.id}',
+      'folder:${folder.id}',
+      'checklist:${first.id}',
+    ]);
+
+    await manager.undoLastChange();
+    expect(
+      (await manager.getRootEntries()).map((entry) => entry.token),
+      original.map((entry) => entry.token).toList(),
+    );
+  });
+
+  test('root 排序拒绝遗漏成员', () async {
+    final folder = await manager.createFolder('工作');
+    await isar.writeTxn(() => isar.checklists.put(Checklist(name: '甲')));
+
+    await expectLater(
+      manager.reorderRootEntries([RootEntry.folder(folder.id)]),
+      throwsA(isA<Exception>()),
+    );
+  });
+
+  test('文件夹内清单可移回 root 指定位置并撤销', () async {
+    final folder = await manager.createFolder('工作');
+    final root = Checklist(name: '根级');
+    await isar.writeTxn(() => isar.checklists.put(root));
+    final child = Checklist(name: '子项', folderId: folder.id);
+    await isar.writeTxn(() => isar.checklists.put(child));
+    expect((await manager.getRootEntries()).map((entry) => entry.token), [
+      'folder:${folder.id}',
+      'checklist:${root.id}',
+    ]);
+
+    await manager.moveChecklistToRootAt(child.id, 1);
+    expect((await isar.checklists.get(child.id))!.folderId, isNull);
+    expect((await manager.getRootEntries()).map((entry) => entry.token), [
+      'folder:${folder.id}',
+      'checklist:${child.id}',
+      'checklist:${root.id}',
+    ]);
+
+    await manager.undoLastChange();
+    expect((await isar.checklists.get(child.id))!.folderId, folder.id);
+    expect((await manager.getRootEntries()).map((entry) => entry.token), [
+      'folder:${folder.id}',
+      'checklist:${root.id}',
+    ]);
+  });
+
+  test('清单拖入文件夹后 root 顺序对账移除该条目', () async {
+    final folder = await manager.createFolder('工作');
+    final root = Checklist(name: '根级');
+    await isar.writeTxn(() => isar.checklists.put(root));
+    expect((await manager.getRootEntries()).map((entry) => entry.token), [
+      'folder:${folder.id}',
+      'checklist:${root.id}',
+    ]);
+
+    await manager.moveChecklist(root.id, folder.id);
+    expect((await manager.getRootEntries()).map((entry) => entry.token), [
+      'folder:${folder.id}',
+    ]);
   });
 }
 

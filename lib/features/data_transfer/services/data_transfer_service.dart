@@ -9,6 +9,7 @@ import 'package:my_dida/core/logger/logger.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/data_transfer/services/dida_import_service.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/models/habit_check_in_record.dart';
@@ -197,6 +198,7 @@ class DataTransferService {
         await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
         await _isar.checklistFolders.clear();
+        await _isar.checklistRootOrders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
         await _isar.pomodoroRecords.clear();
@@ -254,6 +256,7 @@ class DataTransferService {
         await _isar.checklistColumns.clear();
         await _isar.checklists.clear();
         await _isar.checklistFolders.clear();
+        await _isar.checklistRootOrders.clear();
         await _isar.habits.clear();
         await _isar.habitCheckInRecords.clear();
         await _isar.pomodoroRecords.clear();

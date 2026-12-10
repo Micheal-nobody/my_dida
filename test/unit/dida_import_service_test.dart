@@ -6,6 +6,7 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
+import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/data_transfer/services/dida_import_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/notification.dart';
@@ -53,6 +54,7 @@ void main() {
         ChecklistSchema,
         ChecklistViewPreferenceSchema,
         ChecklistFolderSchema,
+        ChecklistRootOrderSchema,
         ChecklistColumnSchema,
       ],
       directory: directory.path,
@@ -138,7 +140,10 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'));
+    expect(
+      task.startTime,
+      taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'),
+    );
     expect(task.endTime, isNull);
   });
 
@@ -151,7 +156,10 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'));
+    expect(
+      task.startTime,
+      taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'),
+    );
     expect(task.endTime, isNull);
   });
 
@@ -164,7 +172,10 @@ void main() {
 
     expect(report.hasErrors, isFalse);
     final task = (await isar.tasks.where().findAll()).single;
-    expect(task.startTime, taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'));
+    expect(
+      task.startTime,
+      taskWallOf('2026-06-19T13:45:00+0000', 'Asia/Shanghai'),
+    );
     expect(task.endTime, isNull);
   });
 
