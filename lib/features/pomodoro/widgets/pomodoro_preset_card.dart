@@ -29,8 +29,12 @@ class PomodoroPresetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<PomodoroProvider>();
     final isCurrentActive = provider.activePomodoro?.id == pomodoro.id;
+    final isBreak =
+        provider.status == PomodoroStatus.shortBreak ||
+        provider.status == PomodoroStatus.longBreak;
+    // 休息阶段不展示休息进度环，统一显示播放按钮
     final isRunningThis =
-        isCurrentActive && provider.isRunning && !provider.isPaused;
+        isCurrentActive && provider.isRunning && !provider.isPaused && !isBreak;
 
     return GestureDetector(
       onTap: onTap,
@@ -94,6 +98,14 @@ class PomodoroPresetCard extends StatelessWidget {
               // 右侧播放/旋转状态
               GestureDetector(
                 onTap: () {
+                  if (isBreak) {
+                    // 休息阶段点击开始：跳过休息并直接开启该预设的新一轮专注
+                    provider
+                      ..skipBreak()
+                      ..setActivePomodoro(pomodoro)
+                      ..start();
+                    return;
+                  }
                   if (isCurrentActive) {
                     if (provider.isRunning && !provider.isPaused) {
                       provider.pause();

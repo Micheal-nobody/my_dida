@@ -3,7 +3,7 @@ import 'package:my_dida/features/checklist/models/checklist_vo.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 
-class GroupedTaskSection extends StatelessWidget {
+class GroupedTaskSection extends StatefulWidget {
   final String groupTitle;
   final List<Task> tasks;
   final List<ChecklistVO> allChecklists;
@@ -18,8 +18,15 @@ class GroupedTaskSection extends StatelessWidget {
   });
 
   @override
+  State<GroupedTaskSection> createState() => _GroupedTaskSectionState();
+}
+
+class _GroupedTaskSectionState extends State<GroupedTaskSection> {
+  bool _isExpanded = true;
+
+  @override
   Widget build(BuildContext context) {
-    final isTrashList = currentChecklist.isTrash;
+    final isTrashList = widget.currentChecklist.isTrash;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -42,16 +49,17 @@ class GroupedTaskSection extends StatelessWidget {
             borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
           initiallyExpanded: true,
-          title: Row(
+          onExpansionChanged: (v) => setState(() => _isExpanded = v),
+          title: Text(
+            widget.groupTitle,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                groupTitle,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -59,22 +67,28 @@ class GroupedTaskSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '${tasks.length}',
+                  '${widget.tasks.length}',
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
+              const SizedBox(width: 4),
+              AnimatedRotation(
+                turns: _isExpanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 100),
+                child: const Icon(Icons.expand_more, size: 24),
+              ),
             ],
           ),
           children: [
-            for (final entry in tasks.asMap().entries)
+            for (final entry in widget.tasks.asMap().entries)
               DismissibleTaskWrapper(
                 key: ValueKey('task_row_${entry.value.id}'),
                 task: entry.value,
                 isFirst: entry.key == 0,
-                isLast: entry.key == tasks.length - 1,
+                isLast: entry.key == widget.tasks.length - 1,
                 isTrashList: isTrashList,
               ),
 

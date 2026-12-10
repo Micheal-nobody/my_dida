@@ -101,10 +101,12 @@ class HabitCard extends StatelessWidget {
             ],
           ),
 
-          trailing: Text(
-            TimeFormatter.formatTimeOnly(habit.remindTime),
-            style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
-          ),
+          trailing: habit.remindTime != null
+              ? Text(
+                  TimeFormatter.formatTimeOnly(habit.remindTime!),
+                  style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                )
+              : const SizedBox.shrink(),
 
           onTap: isSkipped
               ? null

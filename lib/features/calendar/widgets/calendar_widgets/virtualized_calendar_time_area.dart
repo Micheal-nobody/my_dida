@@ -292,8 +292,10 @@ class _VirtualizedCalendarTimeAreaState
     }
 
     for (final habit in day.timedHabits) {
+      final remindTime = habit.remindTime;
+      if (remindTime == null) continue;
       entries.add((
-        minutes: habit.remindTime.hour * 60 + habit.remindTime.minute,
+        minutes: remindTime.hour * 60 + remindTime.minute,
         builder: (width) =>
             CalendarTimedHabitEntry(habit: habit, columnWidth: width),
       ));

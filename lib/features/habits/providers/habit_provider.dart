@@ -54,13 +54,19 @@ class HabitProvider with ChangeNotifier {
     }
 
     // 2. 时段过滤
-    final hour = habit.remindTime.hour;
-    if (_timeFilter == HabitTimeSlotFilter.morning) {
-      if (hour < 5 || hour >= 12) return false;
-    } else if (_timeFilter == HabitTimeSlotFilter.afternoon) {
-      if (hour < 12 || hour >= 18) return false;
-    } else if (_timeFilter == HabitTimeSlotFilter.evening) {
-      if (hour >= 5 && hour < 18) return false;
+    final hour = habit.remindTime?.hour;
+    if (_timeFilter != HabitTimeSlotFilter.all) {
+      if (hour == null) {
+        // 未设置提醒时间的习惯，在时段过滤下隐藏
+        return false;
+      }
+      if (_timeFilter == HabitTimeSlotFilter.morning) {
+        if (hour < 5 || hour >= 12) return false;
+      } else if (_timeFilter == HabitTimeSlotFilter.afternoon) {
+        if (hour < 12 || hour >= 18) return false;
+      } else if (_timeFilter == HabitTimeSlotFilter.evening) {
+        if (hour >= 5 && hour < 18) return false;
+      }
     }
 
     // 3. 频次过滤

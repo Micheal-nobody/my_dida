@@ -93,19 +93,28 @@ class CommonWidgets {
 
   /// 创建时间选择按钮
   static Widget buildTimeSelector({
-    required TimeOfDay selectedTime,
+    required TimeOfDay? selectedTime,
     required void Function() onTap,
     String? label,
+    VoidCallback? onClear,
   }) => Row(
     children: [
       if (label != null) Text('$label: '),
       TextButton(
         onPressed: onTap,
         child: Text(
-          TimeFormatter.formatTimeOfDay(selectedTime),
+          selectedTime != null
+              ? TimeFormatter.formatTimeOfDay(selectedTime)
+              : '未设置',
           style: const TextStyle(fontSize: 16),
         ),
       ),
+      if (onClear != null && selectedTime != null)
+        IconButton(
+          icon: const Icon(Icons.clear, size: 18),
+          onPressed: onClear,
+          tooltip: '清除提醒时间',
+        ),
     ],
   );
 

@@ -88,7 +88,9 @@ class CalendarPageProvider extends ChangeNotifier {
           rruleHasMore: taskDay.rruleHasMore,
         ),
         timedHabits: habits.where(
-          (habit) => habit.remindTime.hour != 0 || habit.remindTime.minute != 0,
+          (habit) =>
+              habit.remindTime != null &&
+              (habit.remindTime!.hour != 0 || habit.remindTime!.minute != 0),
         ),
       );
     }
@@ -223,8 +225,8 @@ class CalendarPageProvider extends ChangeNotifier {
           habit.startDate.year,
           habit.startDate.month,
           habit.startDate.day,
-          habit.remindTime.hour,
-          habit.remindTime.minute,
+          habit.remindTime?.hour ?? 0,
+          habit.remindTime?.minute ?? 0,
         );
         return RRuleUtil.getOccurrencesInRange(
           start,

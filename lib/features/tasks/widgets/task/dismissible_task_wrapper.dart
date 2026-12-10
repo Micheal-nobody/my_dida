@@ -175,7 +175,7 @@ class _DismissibleTaskWrapperState extends State<DismissibleTaskWrapper>
                   } else if (direction == DismissDirection.endToStart) {
                     return DialogUtils.showConfirmDialog(
                       context: context,
-                      title: '永久删除任务',
+                      title: '删除任务',
                       content: '确认要删除此任务吗？',
                       confirmText: '删除',
                       isDestructive: true,

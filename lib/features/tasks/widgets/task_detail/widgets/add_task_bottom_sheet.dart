@@ -320,6 +320,10 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
               // task name
               TextField(
                 controller: textController,
+                // 仅一行语义：Enter 仍触发创建；maxLines 为 null 让长文本视觉换行
+                maxLines: null,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
                 focusNode: _titleFocusNode,
                 autofocus: !hasInitPreset,
                 style: TextStyle(
@@ -336,6 +340,8 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.only(top: 4),
                 ),
+                // 覆盖 done 的默认失焦，避免键盘收起再弹出导致面板上下跳动
+                onEditingComplete: () {},
                 onSubmitted: (value) => _addTaskAndContinue(),
                 onChanged: (value) {
                   if (hasError && value.isNotEmpty) {

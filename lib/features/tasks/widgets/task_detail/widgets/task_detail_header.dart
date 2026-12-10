@@ -3,6 +3,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_schedule.dart';
+import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_classification_service.dart';
@@ -300,7 +301,51 @@ class TaskDetailHeader extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+
+            // 父任务链接
+            if (updatedTask.parentTaskId != null)
+              FutureBuilder<Task?>(
+                future: taskProvider.getTaskByParentId(
+                  updatedTask.parentTaskId!,
+                ),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData || snapshot.data == null) {
+                    return const SizedBox.shrink();
+                  }
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        TaskDetailPage.show(
+                          context,
+                          snapshot.data!,
+                          initialChildSize: 1.0,
+                          snapSizes: const [1.0],
+                        );
+                      },
+                      icon: Icon(
+                        Icons.arrow_upward_rounded,
+                        size: 14,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      label: Text(
+                        '父任务: ${snapshot.data!.name}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: Size.zero,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            const SizedBox(height: 4),
 
             // 第三行：任务标题
             InlineEditableTextField(

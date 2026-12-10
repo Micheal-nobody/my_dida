@@ -11,7 +11,7 @@ class Habit extends RevertibleEntity {
   Habit({
     required this.name,
     required this.icon,
-    required this.remindTime,
+    this.remindTime,
     required this.startDate,
     required this.totalCheckInCount,
     required this.longestContinuousCheckInDays,
@@ -32,7 +32,7 @@ class Habit extends RevertibleEntity {
       icon: json['icon']?.toString() ?? '',
       remindTime: json['remindTime'] != null
           ? DateTime.parse(json['remindTime'].toString())
-          : DateTime.now(),
+          : null,
       startDate: json['startDate'] != null
           ? DateTime.parse(json['startDate'].toString())
           : DateTime.now(),
@@ -57,7 +57,7 @@ class Habit extends RevertibleEntity {
 
   String name;
   String icon; // 习惯对应的 Icon
-  DateTime remindTime; // 每天提醒时间
+  DateTime? remindTime; // 每天提醒时间
 
   late String checkInPolicyString;
 
@@ -112,7 +112,7 @@ class Habit extends RevertibleEntity {
     'id': id,
     'name': name,
     'icon': icon,
-    'remindTime': remindTime.toIso8601String(),
+    'remindTime': remindTime?.toIso8601String(),
     'startDate': startDate.toIso8601String(),
     'totalCheckInCount': totalCheckInCount,
     'longestContinuousCheckInDays': longestContinuousCheckInDays,

@@ -467,11 +467,7 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
   }
 
   @override
-  Future<void> updatePomodoro(
-    int id, {
-    String? name,
-    int? focusMinutes,
-  }) async {
+  Future<void> updatePomodoro(int id, {String? name, int? focusMinutes}) async {
     final pomodoro = await _pomodoroRepository.selectById(id);
     if (pomodoro == null) return;
     if (name != null) pomodoro.name = name;

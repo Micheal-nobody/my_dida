@@ -33,7 +33,7 @@ class HabitFormDialog extends BaseFormDialog {
 class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
   late final TextEditingController _nameController;
   String _selectedIcon = 'star';
-  late TimeOfDay _selectedTime;
+  TimeOfDay? _selectedTime;
   CheckInType _checkInType = CheckInType.yesNo;
   CheckInContext? _initialCheckInContext;
   String _unit = '次';
@@ -53,22 +53,21 @@ class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
   void initState() {
     super.initState();
     final habit = widget.habit;
-    final now = DateTime.now();
 
     if (habit == null) {
       _nameController = TextEditingController();
-      _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
+      _selectedTime = null;
       return;
     }
 
     _nameController = TextEditingController(text: habit.name);
     _selectedIcon = habit.icon;
 
-    // 如果 remindTime 的时间部分全为 0，则初始化为当前时间，否则使用 remindTime
-    if (habit.remindTime.hour == 0 && habit.remindTime.minute == 0) {
-      _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
+    // 如果 remindTime 为 null，则 _selectedTime 保持 null
+    if (habit.remindTime == null) {
+      _selectedTime = null;
     } else {
-      _selectedTime = TimeOfDay.fromDateTime(habit.remindTime);
+      _selectedTime = TimeOfDay.fromDateTime(habit.remindTime!);
     }
 
     _checkInType = habit.checkInType;
@@ -179,6 +178,11 @@ class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
         selectedTime: _selectedTime,
         onTap: _selectTime,
         label: '提醒时间',
+        onClear: () {
+          setState(() {
+            _selectedTime = null;
+          });
+        },
       ),
       CommonWidgets.buildSpacing(),
 
@@ -207,7 +211,7 @@ class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
   Future<void> _selectTime() async {
     final selectedTime = await CustomTimePicker.show(
       context: context,
-      initialTime: _selectedTime,
+      initialTime: _selectedTime ?? TimeOfDay.now(),
     );
     if (selectedTime == null) {
       return;
@@ -230,7 +234,9 @@ class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
       final habit = Habit(
         name: _nameController.text.trim(),
         icon: _selectedIcon,
-        remindTime: DateTimeUtils.createDateTime(now, _selectedTime),
+        remindTime: _selectedTime == null
+            ? null
+            : DateTimeUtils.createDateTime(now, _selectedTime!),
         startDate: now,
         totalCheckInCount: 0,
         longestContinuousCheckInDays: 0,
@@ -245,7 +251,9 @@ class _HabitFormDialogState extends BaseFormDialogState<HabitFormDialog> {
         Habit(
             name: _nameController.text.trim(),
             icon: _selectedIcon,
-            remindTime: DateTimeUtils.createDateTime(now, _selectedTime),
+            remindTime: _selectedTime == null
+                ? null
+                : DateTimeUtils.createDateTime(now, _selectedTime!),
             startDate: original.startDate,
             totalCheckInCount: original.totalCheckInCount,
             longestContinuousCheckInDays: original.longestContinuousCheckInDays,

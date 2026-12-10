@@ -11,6 +11,7 @@ import 'package:my_dida/features/checklist/repositories/checklist_view_preferenc
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
@@ -564,7 +565,9 @@ class _FakeChecklistProvider extends ChangeNotifier
 }
 
 class _FakeTaskPageProvider extends ChangeNotifier implements TaskPageProvider {
-  final TaskPageViewState _viewState = TaskPageViewState();
+  final TaskPageViewState _viewState = TaskPageViewState(
+    visibleRange: TaskVisibleRange.all,
+  );
 
   @override
   TaskPageViewState get viewState => _viewState;

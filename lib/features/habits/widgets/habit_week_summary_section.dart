@@ -151,7 +151,7 @@ class HabitWeekSummarySection extends StatelessWidget {
                       orElse: () => Habit(
                         name: '已删除习惯',
                         icon: '',
-                        remindTime: DateTime.now(),
+                        remindTime: null,
                         startDate: DateTime.now(),
                         totalCheckInCount: 0,
                         longestContinuousCheckInDays: 0,

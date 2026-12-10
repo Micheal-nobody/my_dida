@@ -178,35 +178,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                 children: [
                   const SizedBox(height: 4),
 
-                  // 如果当前任务已关联主任务，则显示主任务标题（以及跳转按钮）
-                  if (task!.parentTaskId != null)
-                    FutureBuilder<Task?>(
-                      future: taskProvider.getTaskByParentId(
-                        task!.parentTaskId!,
-                      ),
-                      builder: (context, snapshot) {
-                        if (!snapshot.hasData || snapshot.data == null) {
-                          return const SizedBox.shrink();
-                        }
-
-                        return Row(
-                          children: [
-                            TextButton(
-                              child: Text('父任务: ${snapshot.data!.name} >'),
-                              onPressed: () {
-                                TaskDetailPage.show(
-                                  context,
-                                  snapshot.data!,
-                                  initialChildSize: 1.0,
-                                  snapSizes: const [1.0],
-                                );
-                              },
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-
                   // 描述（富文本）
                   TaskDescriptionEditor(
                     key: ValueKey('desc_${task!.id}'),
@@ -262,10 +233,10 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                     onSubmitted: (value) async {
                                       await contentService
                                           .submitCheckpointAndAppend(
-                                        task!.id,
-                                        entry.key,
-                                        value,
-                                      );
+                                            task!.id,
+                                            entry.key,
+                                            value,
+                                          );
                                     },
                                   ),
                               ],
@@ -304,16 +275,14 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                         if (context.mounted) {
                                           final newTags =
                                               await TagPickerDialog.show(
-                                            context,
-                                            initialTags: task!.tags,
-                                            allTags: taskProvider.globalTags,
-                                          );
+                                                context,
+                                                initialTags: task!.tags,
+                                                allTags:
+                                                    taskProvider.globalTags,
+                                              );
                                           if (newTags != null) {
                                             await classificationService
-                                                .replaceTags(
-                                              task!.id,
-                                              newTags,
-                                            );
+                                                .replaceTags(task!.id, newTags);
                                           }
                                         }
                                       },

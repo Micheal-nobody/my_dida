@@ -83,11 +83,8 @@ abstract class EngineManager {
 
   Future<void> deletePomodoro(int id) => _engine.deletePomodoro(id);
 
-  Future<void> updatePomodoro(
-    int id, {
-    String? name,
-    int? focusMinutes,
-  }) => _engine.updatePomodoro(id, name: name, focusMinutes: focusMinutes);
+  Future<void> updatePomodoro(int id, {String? name, int? focusMinutes}) =>
+      _engine.updatePomodoro(id, name: name, focusMinutes: focusMinutes);
 
   void setActivePomodoro(Pomodoro? pomodoro) =>
       _engine.setActivePomodoro(pomodoro);

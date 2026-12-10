@@ -52,7 +52,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
             ],
 
             // 收集箱清单
-            if (checklistProvider.inboxChecklist case final inbox?)
+            if (checklistProvider.inboxChecklist case final inbox?) ...[
               DrawerStaticChecklistTile(
                 icon: Icons.inbox_rounded,
                 iconColor: Colors.deepOrange,
@@ -62,20 +62,13 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                 onTap: () =>
                     _switchChecklist(checklistProvider.convertToVO(inbox)),
               ),
+              _buildDivider(),
+            ],
 
             // 标签模块
             if (config.showTags) ...[
               const DrawerTagsSection(),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: Dimensions.paddingM,
-                ),
-                child: Divider(
-                  height: 1,
-                  thickness: Dimensions.borderThin,
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
+              _buildDivider(),
             ],
 
             // 自定义清单模块
@@ -91,6 +84,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                   );
                 },
               ),
+              _buildDivider(),
             ],
 
             // 过滤器模块
@@ -110,6 +104,17 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
           ],
         );
       },
+    );
+  }
+
+  Padding _buildDivider() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingS),
+      child: Divider(
+        height: 1,
+        thickness: Dimensions.borderThin,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
     );
   }
 

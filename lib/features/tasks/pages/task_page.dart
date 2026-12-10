@@ -262,6 +262,7 @@ class _TaskPageState extends State<TaskPage> {
                   allChecklists: allChecklists,
                   currentChecklist: currentChecklist,
                   isTodayTasks: isTodayTasks,
+                  habitProvider: habitProvider,
                   onSwipeRightOnBlank: () =>
                       shellScaffoldKey.currentState?.openDrawer(),
                 );

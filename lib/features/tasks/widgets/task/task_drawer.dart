@@ -19,7 +19,10 @@ class TodoDrawer extends StatelessWidget {
         child: Column(
           children: [
             // 1. 用户信息区 (Profile Section)
-            if (config.showProfile) const DrawerHeaderSection(),
+            if (config.showProfile) ...[
+              const DrawerHeaderSection(),
+              const SizedBox(height: Dimensions.paddingS),
+            ],
 
             // 2. 侧边栏主体内容 (Body Section)
             Expanded(

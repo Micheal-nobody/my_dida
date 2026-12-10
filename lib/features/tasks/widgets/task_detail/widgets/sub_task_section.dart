@@ -20,10 +20,21 @@ class SubTaskSection extends StatelessWidget {
   final void Function(Task subTask, bool isDone)? onToggleSubTask;
 
   List<Task> _orderedSubTasks(List<Task> tasks) {
-    if (visibleRange != TaskVisibleRange.all) return tasks;
+    final List<Task> filtered;
+    switch (visibleRange) {
+      case TaskVisibleRange.undone:
+        filtered = tasks.where((t) => !t.isDone).toList();
+        break;
+      case TaskVisibleRange.done:
+        filtered = tasks.where((t) => t.isDone).toList();
+        break;
+      case TaskVisibleRange.all:
+        filtered = tasks;
+        break;
+    }
     return [
-      ...tasks.where((task) => !task.isDone),
-      ...tasks.where((task) => task.isDone),
+      ...filtered.where((task) => !task.isDone),
+      ...filtered.where((task) => task.isDone),
     ];
   }
 

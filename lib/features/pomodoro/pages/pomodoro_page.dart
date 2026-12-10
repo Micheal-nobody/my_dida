@@ -49,7 +49,7 @@ class PomodoroPage extends StatelessWidget {
             ),
             tooltip: '专注统计',
             onPressed: () {
-              Navigator.of(context,rootNavigator: true).push(
+              Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute(
                   builder: (context) => const PomodoroSummaryPage(),
                 ),
@@ -122,8 +122,23 @@ class PomodoroPage extends StatelessWidget {
                         final pomodoro = provider.customPomodoros[index];
                         return PomodoroPresetCard(
                           pomodoro: pomodoro,
-                          onTap: () =>
-                              PomodoroPresetDetailPage.open(context, pomodoro),
+                          onTap: () {
+                            if (provider.status ==
+                                    PomodoroStatus.shortBreak ||
+                                provider.status == PomodoroStatus.longBreak) {
+                              // 跳过当前休息，用该预设开启新一轮专注
+                              provider
+                                ..skipBreak()
+                                ..setActivePomodoro(pomodoro)
+                                ..selectFocus()
+                                ..start();
+                            } else {
+                              PomodoroPresetDetailPage.open(
+                                context,
+                                pomodoro,
+                              );
+                            }
+                          },
                           onLongPress: () =>
                               _showPresetMenu(context, provider, pomodoro),
                         );

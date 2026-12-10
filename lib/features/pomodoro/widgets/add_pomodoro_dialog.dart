@@ -7,11 +7,7 @@ class AddPomodoroDialog extends StatefulWidget {
   final PomodoroProvider provider;
   final Pomodoro? pomodoro; // 不为 null 时为编辑模式
 
-  const AddPomodoroDialog({
-    super.key,
-    required this.provider,
-    this.pomodoro,
-  });
+  const AddPomodoroDialog({super.key, required this.provider, this.pomodoro});
 
   /// 新建模式
   static Future<void> show(BuildContext context, PomodoroProvider provider) {
@@ -29,10 +25,8 @@ class AddPomodoroDialog extends StatefulWidget {
   ) {
     return showDialog<bool>(
       context: context,
-      builder: (context) => AddPomodoroDialog(
-        provider: provider,
-        pomodoro: pomodoro,
-      ),
+      builder: (context) =>
+          AddPomodoroDialog(provider: provider, pomodoro: pomodoro),
     );
   }
 
@@ -50,9 +44,7 @@ class _AddPomodoroDialogState extends State<AddPomodoroDialog> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(
-      text: widget.pomodoro?.name ?? '',
-    );
+    _nameController = TextEditingController(text: widget.pomodoro?.name ?? '');
     _focusVal = widget.pomodoro?.focusMinutes ?? 25;
   }
 
