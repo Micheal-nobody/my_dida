@@ -25,7 +25,7 @@ import 'package:my_dida/features/tasks/services/task_notification_navigation_ser
 
 PomodoroProvider createProvider() => PomodoroProvider(
   disposeEngineOnDispose: true,
-  engine: PomodoroEngineImpl(
+  engine: PomodoroEngineImpl.dependencies(
     pomodoroRecordRepository: getIt<PomodoroRecordRepository>(),
     pomodoroRepository: getIt<PomodoroRepository>(),
     eventBus: getIt<EventBus>(),

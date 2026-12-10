@@ -210,7 +210,7 @@ Future<void> setupLocator(AppConfig config) async {
       ),
     )
     ..registerSingleton<PomodoroEngine>(
-      PomodoroEngineImpl(
+      PomodoroEngineImpl.dependencies(
         pomodoroRecordRepository: getIt<PomodoroRecordRepository>(),
         pomodoroRepository: getIt<PomodoroRepository>(),
         eventBus: getIt<EventBus>(),

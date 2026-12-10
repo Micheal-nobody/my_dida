@@ -1,24 +1,19 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:isar_community/isar.dart';
-import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/events/event_bus.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
-import 'package:my_dida/features/pomodoro/events/pomodoro_events.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro.dart';
-import 'package:my_dida/features/pomodoro/models/pomodoro_config.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_record.dart';
-import 'package:my_dida/features/pomodoro/models/pomodoro_session_state.dart';
 import 'package:my_dida/features/pomodoro/models/pomodoro_ticker.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_record_repository.dart';
 import 'package:my_dida/features/pomodoro/repositories/pomodoro_repository.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_config_service.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_engine_interfaces.dart';
 import 'package:my_dida/features/pomodoro/services/pomodoro_record_stats.dart';
+import 'package:my_dida/features/pomodoro/services/pomodoro_session.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/repositories/notification_repository.dart';
-import 'package:my_dida/features/tasks/repositories/task_repository.dart';
 import 'package:my_dida/features/tasks/services/notification_service.dart';
 
 abstract class PomodoroEngine
@@ -27,8 +22,16 @@ abstract class PomodoroEngine
         PomodoroSettings,
         PomodoroHistoryQuery {}
 
-class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
+/// 番茄钟运行时 Facade：组合 [PomodoroSession]（有状态）与 [PomodoroConfigService]（无状态），
+/// 对外保持 [PomodoroEngine] 完整接口不变。内部协调 updateSettings 写入顺序
+/// 及预设 CRUD 对运行时的影响。
+class PomodoroEngineImpl implements PomodoroEngine {
   PomodoroEngineImpl({
+    required this.session,
+    required this.configService,
+  });
+
+  PomodoroEngineImpl.dependencies({
     required PomodoroRecordRepository pomodoroRecordRepository,
     required PomodoroRepository pomodoroRepository,
     required EventBus eventBus,
@@ -37,501 +40,203 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     required Isar isar,
     NotificationRepository? notificationRepository,
     PomodoroTicker? ticker,
-  }) : _pomodoroRecordRepository = pomodoroRecordRepository,
-       _recordStats = PomodoroRecordStats(pomodoroRecordRepository),
-       _pomodoroRepository = pomodoroRepository,
-       _eventBus = eventBus,
-       _notificationService = notificationService,
-       _notificationRepository =
-           notificationRepository ??
-           (getIt.isRegistered<NotificationRepository>()
-               ? getIt<NotificationRepository>()
-               : null),
-       _checklistRepository = checklistRepository,
-       _isar = isar {
-    _ticker = ticker ?? PomodoroTicker();
-    _tickerSubscription = _ticker.eventStream.listen(_handlePomodoroEvent);
-    _initializationFuture = _init();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  Future<void>? _initializationFuture;
-
-  @override
-  Future<void>? get initialization => _initializationFuture;
-
-  final _stateChangesController = StreamController<void>.broadcast();
-
-  @override
-  Stream<void> get stateChanges => _stateChangesController.stream;
-
-  final PomodoroRecordRepository _pomodoroRecordRepository;
-  final PomodoroRecordStats _recordStats;
-  final PomodoroRepository _pomodoroRepository;
-  final EventBus _eventBus;
-  final NotificationService _notificationService;
-  final NotificationRepository? _notificationRepository;
-
-  Future<int> get _pomodoroNotificationId async =>
-      (await _notificationRepository?.getOrCreatePomodoroNotification())?.id ??
-      888;
-  final ChecklistRepository _checklistRepository;
-  final Isar _isar;
-
-  PomodoroConfig _config = PomodoroConfig();
-  late final PomodoroTicker _ticker;
-  StreamSubscription<PomodoroEvent>? _tickerSubscription;
-  Timer? _timer;
-  Task? _associatedTask;
-  Pomodoro? _activeCustomPomodoro;
-  List<Pomodoro> _customPomodoros = [];
-  bool _isDisposed = false;
-
-  DateTime? _lastTickTime;
-  bool _isCatchingUp = false;
-  bool _restorationComplete = false;
-  Future<void>? _latestPersist;
-
-  @override
-  int get duration => _ticker.duration;
-
-  @override
-  int get totalDuration => _ticker.totalDuration;
-
-  @override
-  PomodoroStatus get status => _ticker.status;
-
-  @override
-  bool get isRunning => _ticker.isRunning;
-
-  @override
-  bool get isPaused => _ticker.isPaused;
-
-  @override
-  bool get awaitingNextPhase => _ticker.awaitingNextPhase;
-
-  @override
-  int get completedPomodoroCount => _ticker.completedPomodoroCount;
-
-  @override
-  DateTime? get startTime => _ticker.startTime;
-
-  @override
-  Task? get associatedTask => _associatedTask;
-
-  @override
-  Pomodoro? get activePomodoro => _activeCustomPomodoro;
-
-  @override
-  List<Pomodoro> get customPomodoros => _customPomodoros;
-
-  @override
-  bool get isWakelockEnabled => _config.isWakelockEnabled;
-
-  @override
-  int get immersivePageIndex => _config.immersivePageIndex;
-
-  @override
-  int get focusMinutes => _ticker.focusMinutes;
-
-  @override
-  int get shortBreakMinutes => _ticker.shortBreakMinutes;
-
-  @override
-  int get longBreakMinutes => _ticker.longBreakMinutes;
-
-  @override
-  int get longBreakInterval => _ticker.longBreakInterval;
-
-  @override
-  bool get autoCompletedTask => _ticker.autoCompletedTask;
-
-  Future<void> _init() async {
-    await loadPomodoros();
-    await _loadConfig();
-    await _restoreSession();
-    _restorationComplete = true;
-    _notifyStateChanged();
-  }
-
-  void _notifyStateChanged() {
-    if (!_isDisposed) {
-      _stateChangesController.add(null);
-      _latestPersist = _persistSession();
-    }
-  }
-
-  /// 持久化当前会话快照；会话彻底空闲时删除记录。
-  /// 仅在恢复完成后写入，避免初始化阶段用默认状态覆盖已保存的会话。
-  Future<void> _persistSession() async {
-    if (!_restorationComplete || _isDisposed) return;
-    try {
-      final state = PomodoroSessionState(
-        statusIndex: status.index,
-        isRunning: isRunning,
-        isPaused: isPaused,
-        awaitingNextPhase: awaitingNextPhase,
-        remainingSeconds: duration,
-        totalSeconds: totalDuration,
-        completedPomodoroCount: completedPomodoroCount,
-        startTime: startTime,
-        lastTickTime: _lastTickTime,
-        activePomodoroId: _activeCustomPomodoro?.id,
-        associatedTaskId: _associatedTask?.id,
-        focusMinutes: focusMinutes,
-        shortBreakMinutes: shortBreakMinutes,
-        longBreakMinutes: longBreakMinutes,
-        longBreakInterval: longBreakInterval,
-        autoCompletedTask: autoCompletedTask,
-      );
-      await _isar.writeTxn(() async {
-        if (state.isCleared()) {
-          await _isar.pomodoroSessionStates.delete(1);
-        } else {
-          await _isar.pomodoroSessionStates.put(state);
-        }
-      });
-    } catch (_) {
-      // 忽略未注册 Schema 或写入异常
-    }
-  }
-
-  /// 冷启动恢复：从快照重建计时状态。运行中且未暂停时按墙上时间
-  /// 从阶段开启时刻补时，越过阶段终点则触发完整完成流程。
-  Future<void> _restoreSession() async {
-    try {
-      final snapshot = await _isar.pomodoroSessionStates.get(1);
-      if (snapshot == null || snapshot.isCleared()) return;
-
-      // 先恢复配置：ticker 处于空闲态，updateSettings 不会覆盖运行时状态
-      _ticker.updateSettings(
-        focusMin: snapshot.focusMinutes,
-        shortMin: snapshot.shortBreakMinutes,
-        longMin: snapshot.longBreakMinutes,
-        interval: snapshot.longBreakInterval,
-        autoComp: snapshot.autoCompletedTask,
-      );
-
-      final runningNotPaused = snapshot.isRunning && !snapshot.isPaused;
-      _ticker.restore(
-        status: snapshot.statusValue(),
-        isRunning: snapshot.isRunning,
-        isPaused: snapshot.isPaused,
-        awaitingNextPhase: snapshot.awaitingNextPhase,
-        // 运行中时从阶段总时长开始，随后由补时扣除墙上时间，
-        // 保证剩余时间 = 总时长 - (当前时间 - 阶段开启时间)。
-        remainingSeconds: runningNotPaused
-            ? snapshot.totalSeconds
-            : snapshot.remainingSeconds,
-        totalSeconds: snapshot.totalSeconds,
-        completedPomodoroCount: snapshot.completedPomodoroCount,
-        startTime: snapshot.startTime,
-      );
-
-      _activeCustomPomodoro = snapshot.activePomodoroId == null
-          ? null
-          : _customPomodoros
-                .where((p) => p.id == snapshot.activePomodoroId)
-                .firstOrNull;
-      _associatedTask = await _resolveTask(snapshot.associatedTaskId);
-
-      if (runningNotPaused) {
-        _lastTickTime = snapshot.startTime ?? snapshot.lastTickTime;
-        _performTick(); // 墙上时间补时；越过终点则推进到完成
-        if (isRunning && !isPaused) {
-          _startTimer();
-          _scheduleCurrentSessionNotification();
-        }
-      } else {
-        _lastTickTime = snapshot.lastTickTime;
-      }
-    } catch (_) {
-      // 忽略未注册 Schema 或读取异常
-    }
-  }
-
-  Future<Task?> _resolveTask(int? taskId) async {
-    if (taskId == null) return null;
-    try {
-      if (getIt.isRegistered<TaskRepository>()) {
-        return await getIt<TaskRepository>().selectById(taskId);
-      }
-    } catch (_) {
-      // 任务可能已被删除或仓储未注册
-    }
-    return null;
-  }
-
-  Future<void> _handlePomodoroEvent(PomodoroEvent event) async {
-    if (event is PomodoroTickEvent) {
-      _notifyStateChanged();
-    } else if (event is PomodoroStatusChangedEvent) {
-      _notifyStateChanged();
-    } else if (event is PomodoroFocusCompleteEvent) {
-      _stopTimer();
-      await _cancelScheduledNotification();
-
-      final record = PomodoroRecord(
-        taskId: _associatedTask?.id,
-        pomodoroId: _activeCustomPomodoro?.id,
-        taskName: _activeCustomPomodoro != null
-            ? _activeCustomPomodoro!.name
-            : _associatedTask?.name,
-        categoryName: _activeCustomPomodoro != null
-            ? '自定义番茄钟'
-            : await _getChecklistName(_associatedTask?.checklistId),
-        startTime: event.startTime,
-        endTime: event.endTime,
-        durationMinutes: event.durationMinutes,
-      );
-      await _pomodoroRecordRepository.insert(record);
-
-      if (autoCompletedTask && _associatedTask != null) {
-        _eventBus.fire(PomodoroTaskCompletedEvent(taskId: _associatedTask!.id));
-        _associatedTask = null;
-      }
-
-      if (!_isCatchingUp && !event.isEarly) {
-        await _sendNotification('专注完成！', '太棒了，您完成了一个番茄钟。');
-      }
-
-      if (_ticker.isRunning) {
-        _startTimer();
-        _scheduleCurrentSessionNotification();
-      }
-      _notifyStateChanged();
-    } else if (event is PomodoroBreakCompleteEvent) {
-      _stopTimer();
-      await _cancelScheduledNotification();
-
-      if (!_isCatchingUp) {
-        await _sendNotification('休息结束！', '是时候开始新一轮的专注了。');
-      }
-
-      if (_ticker.isRunning) {
-        _startTimer();
-        _scheduleCurrentSessionNotification();
-      }
-      _notifyStateChanged();
-    } else if (event is PomodoroAbandonEvent) {
-      _stopTimer();
-      await _cancelScheduledNotification();
-
-      // 不足 5 分钟的放弃不保存记录
-      final elapsedSeconds = event.endTime
-          .difference(event.startTime)
-          .inSeconds;
-      if (elapsedSeconds >= 5 * 60) {
-        final record = PomodoroRecord(
-          taskId: _associatedTask?.id,
-          pomodoroId: _activeCustomPomodoro?.id,
-          taskName: _activeCustomPomodoro != null
-              ? _activeCustomPomodoro!.name
-              : _associatedTask?.name,
-          categoryName: _activeCustomPomodoro != null
-              ? '自定义番茄钟'
-              : await _getChecklistName(_associatedTask?.checklistId),
-          startTime: event.startTime,
-          endTime: event.endTime,
-          durationMinutes: event.durationMinutes,
-          isCompleted: false,
+  })  : session = PomodoroSession(
+          pomodoroRecordRepository: pomodoroRecordRepository,
+          pomodoroRepository: pomodoroRepository,
+          eventBus: eventBus,
+          notificationService: notificationService,
+          checklistRepository: checklistRepository,
+          isar: isar,
+          notificationRepository: notificationRepository,
+          ticker: ticker,
+        ),
+        configService = PomodoroConfigService(
+          pomodoroRecordRepository: pomodoroRecordRepository,
+          pomodoroRepository: pomodoroRepository,
+          isar: isar,
         );
-        await _pomodoroRecordRepository.insert(record);
-      }
-      _notifyStateChanged();
-    }
-  }
 
-  void _startTimer() {
-    _lastTickTime = DateTime.now();
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _performTick();
-    });
-  }
+  final PomodoroSession session;
+  final PomodoroConfigService configService;
 
-  void _stopTimer() {
-    _timer?.cancel();
-    _timer = null;
-    _lastTickTime = null;
-  }
-
-  void _performTick() {
-    if (_lastTickTime == null) return;
-    final now = DateTime.now();
-    final elapsed = now.difference(_lastTickTime!).inSeconds;
-    if (elapsed >= 1) {
-      _lastTickTime = now;
-      if (elapsed > 1) {
-        _isCatchingUp = true;
-      }
-      try {
-        _ticker.tick(elapsed);
-      } finally {
-        _isCatchingUp = false;
-      }
-    }
-  }
+  // ----- Session init 协调（等待双方初始化完成）-----
 
   @override
-  void start() {
-    _ticker.start();
-    _startTimer();
-    _scheduleCurrentSessionNotification();
-    _notifyStateChanged();
+  Future<void>? get initialization {
+    final s = session.initialization;
+    final c = configService.initialization;
+    if (s == null && identical(c, Future<void>.value())) return null;
+    return Future.wait([s ?? Future<void>.value(), c]);
   }
 
-  @override
-  void pause() {
-    _ticker.pause();
-    _stopTimer();
-    _cancelScheduledNotification();
-    _notifyStateChanged();
-  }
+  // ----- Session stateChanges（Facade 自己不持有 stream，转发 Session 的）-----
 
   @override
-  void resume() {
-    _ticker.resume();
-    _startTimer();
-    _scheduleCurrentSessionNotification();
-    _notifyStateChanged();
-  }
+  Stream<void> get stateChanges => session.stateChanges;
+
+  // ----- Session getter 转发 -----
 
   @override
-  Future<void> abandon() async {
-    _ticker.abandon();
-  }
+  int get duration => session.duration;
 
   @override
-  void finishFocusEarly() {
-    _ticker.finishFocusEarly();
-  }
+  int get totalDuration => session.totalDuration;
 
   @override
-  void skipBreak() {
-    _ticker.skipBreak();
-    _stopTimer();
-    _cancelScheduledNotification();
-    _notifyStateChanged();
-  }
+  PomodoroStatus get status => session.status;
 
   @override
-  void selectFocus() {
-    _ticker.selectFocus();
-    _notifyStateChanged();
-  }
+  bool get isRunning => session.isRunning;
 
   @override
-  void selectShortBreak() {
-    _ticker.selectShortBreak();
-    _notifyStateChanged();
-  }
+  bool get isPaused => session.isPaused;
 
   @override
-  void selectLongBreak() {
-    _ticker.selectLongBreak();
-    _notifyStateChanged();
-  }
+  bool get awaitingNextPhase => session.awaitingNextPhase;
 
   @override
-  void setAssociatedTask(Task? task) {
-    _associatedTask = task;
-    if (task != null) {
-      _activeCustomPomodoro = null;
-      _ticker.updateSettings(focusMin: 25);
-    }
-    _notifyStateChanged();
-  }
+  int get completedPomodoroCount => session.completedPomodoroCount;
+
+  @override
+  DateTime? get startTime => session.startTime;
+
+  @override
+  Task? get associatedTask => session.associatedTask;
+
+  @override
+  Pomodoro? get activePomodoro => session.activePomodoro;
+
+  @override
+  int get focusMinutes => session.focusMinutes;
+
+  @override
+  int get shortBreakMinutes => session.shortBreakMinutes;
+
+  @override
+  int get longBreakMinutes => session.longBreakMinutes;
+
+  @override
+  int get longBreakInterval => session.longBreakInterval;
+
+  @override
+  bool get autoCompletedTask => session.autoCompletedTask;
+
+  // ----- ConfigService getter 转发 -----
+
+  @override
+  List<Pomodoro> get customPomodoros => session.customPomodoros;
+
+  @override
+  bool get isWakelockEnabled => configService.wakelockEnabled;
+
+  @override
+  int get immersivePageIndex => configService.immersivePageIndex;
+
+  // ----- Session 运行时操作转发 -----
+
+  @override
+  void start() => session.start();
+
+  @override
+  void pause() => session.pause();
+
+  @override
+  void resume() => session.resume();
+
+  @override
+  Future<void> abandon() => session.abandon();
+
+  @override
+  void finishFocusEarly() => session.finishFocusEarly();
+
+  @override
+  void skipBreak() => session.skipBreak();
+
+  @override
+  void selectFocus() => session.selectFocus();
+
+  @override
+  void selectShortBreak() => session.selectShortBreak();
+
+  @override
+  void selectLongBreak() => session.selectLongBreak();
+
+  @override
+  void setAssociatedTask(Task? task) => session.setAssociatedTask(task);
+
+  @override
+  void setActivePomodoro(Pomodoro? pomodoro) => session.setActivePomodoro(pomodoro);
+
+  // ----- 预设 CRUD（ConfigService + Session 协调）-----
 
   @override
   Future<void> loadPomodoros() async {
-    _customPomodoros = await _pomodoroRepository.getAll();
-    _notifyStateChanged();
+    final list = await configService.loadPomodoros();
+    session.updatePomodorosList(list);
   }
 
   @override
   Future<void> addPomodoro(String name, int focusMinutes) async {
-    final pomodoro = Pomodoro(name: name, focusMinutes: focusMinutes);
-    await _pomodoroRepository.insert(pomodoro);
+    await configService.addPomodoro(name, focusMinutes);
     await loadPomodoros();
   }
 
   @override
   Future<void> deletePomodoro(int id) async {
-    if (_activeCustomPomodoro?.id == id) {
-      _activeCustomPomodoro = null;
-      _ticker.updateSettings(focusMin: 25);
-    }
-    await _pomodoroRepository.deleteById(id);
+    session.clearIfActivePomodoro(id);
+    await configService.deletePomodoro(id);
     await loadPomodoros();
   }
 
   @override
   Future<void> updatePomodoro(int id, {String? name, int? focusMinutes}) async {
-    final pomodoro = await _pomodoroRepository.selectById(id);
-    if (pomodoro == null) return;
-    if (name != null) pomodoro.name = name;
-    if (focusMinutes != null) pomodoro.focusMinutes = focusMinutes;
-    await _pomodoroRepository.update(pomodoro);
-    // 如果修改的是当前激活的番茄钟，同步 ticker 的时长设置
-    if (_activeCustomPomodoro?.id == id && focusMinutes != null) {
-      _ticker.updateSettings(focusMin: focusMinutes);
+    final updated = await configService.updatePomodoro(id, name: name, focusMinutes: focusMinutes);
+    if (updated != null && focusMinutes != null) {
+      session.syncActivePomodoroFocusMinutes(id, focusMinutes);
     }
     await loadPomodoros();
   }
 
-  @override
-  void setActivePomodoro(Pomodoro? pomodoro) {
-    _activeCustomPomodoro = pomodoro;
-    if (pomodoro != null) {
-      _ticker.updateSettings(focusMin: pomodoro.focusMinutes);
-      _associatedTask = null;
-    } else {
-      _ticker.updateSettings(focusMin: 25);
-    }
-    _notifyStateChanged();
-  }
+  // ----- 历史查询（ConfigService 委托）-----
 
   @override
   Future<int> getPomodoroTodayMinutes(int pomodoroId) async =>
-      (await _recordStats.presetStats(pomodoroId)).todayMinutes;
+      await configService.getPomodoroTodayMinutes(pomodoroId);
 
   @override
   Future<PomodoroPresetStats> getPomodoroPresetStats(int pomodoroId) =>
-      _recordStats.presetStats(pomodoroId);
+      configService.getPomodoroPresetStats(pomodoroId);
 
   @override
   Future<List<PomodoroRecord>> getCompletedPomodoroRecords(int pomodoroId) =>
-      _recordStats.completedRecordsForPreset(pomodoroId);
+      configService.getCompletedPomodoroRecords(pomodoroId);
 
   @override
   Future<void> addRecord(PomodoroRecord record) async {
-    await _pomodoroRecordRepository.insert(record);
-    _notifyStateChanged();
+    await configService.addRecord(record);
   }
 
-  Future<void> _loadConfig() async {
-    try {
-      final existing = await _isar.pomodoroConfigs.where().findFirst();
-      if (existing != null) {
-        _config = existing;
-        _ticker.updateSettings(
-          focusMin: _config.focusMinutes,
-          shortMin: _config.shortBreakMinutes,
-          longMin: _config.longBreakMinutes,
-          interval: _config.longBreakInterval,
-          autoComp: _config.autoCompletedTask,
-        );
-      } else {
-        await _isar.writeTxn(() async {
-          await _isar.pomodoroConfigs.put(_config);
-        });
-      }
-      _notifyStateChanged();
-    } catch (_) {
-      // 忽略部分测试环境下未注册该 Schema 时的异常
-    }
+  @override
+  Future<PomodoroPeriodSummary> getDaySummary(DateTime date) =>
+      configService.getDaySummary(date);
+
+  @override
+  Future<PomodoroPeriodSummary> getWeekSummary(DateTime date) =>
+      configService.getWeekSummary(date);
+
+  @override
+  Future<PomodoroPeriodSummary> getMonthSummary(DateTime date) =>
+      configService.getMonthSummary(date);
+
+  @override
+  Future<PomodoroPeriodSummary> getAllSummary() => configService.getAllSummary();
+
+  @override
+  Future<void> deleteRecord(int id) async {
+    await configService.deleteRecord(id);
   }
+
+  // ----- Config 写操作（Facade 协调 Isar 持久化 + Session 运行时更新）-----
 
   @override
   Future<void> updateSettings({
@@ -541,189 +246,55 @@ class PomodoroEngineImpl with WidgetsBindingObserver implements PomodoroEngine {
     int? interval,
     bool? autoComp,
   }) async {
-    final isActive = status != PomodoroStatus.idle || isRunning;
-    if (!isActive) {
-      _stopTimer();
-    }
-    if (focusMin != null) _config.focusMinutes = focusMin;
-    if (shortMin != null) _config.shortBreakMinutes = shortMin;
-    if (longMin != null) _config.longBreakMinutes = longMin;
-    if (interval != null) _config.longBreakInterval = interval;
-    if (autoComp != null) _config.autoCompletedTask = autoComp;
-
-    await _isar.writeTxn(() async {
-      await _isar.pomodoroConfigs.put(_config);
-    });
-
-    _ticker.updateSettings(
+    // 1. Isar 持久化
+    await configService.updateConfig(
       focusMin: focusMin,
       shortMin: shortMin,
       longMin: longMin,
       interval: interval,
       autoComp: autoComp,
     );
-    _notifyStateChanged();
+    // 2. ticker 运行时更新（原实现先停再更新 Session 负责 apply 内的 stop 逻辑）
+    session.applyRuntimeSettings(
+      focusMin: focusMin,
+      shortMin: shortMin,
+      longMin: longMin,
+      interval: interval,
+      autoComp: autoComp,
+    );
   }
 
   @override
   Future<void> updateWakelockEnabled(bool enabled) async {
-    _config.isWakelockEnabled = enabled;
-    await _isar.writeTxn(() async {
-      await _isar.pomodoroConfigs.put(_config);
-    });
-    _notifyStateChanged();
+    await configService.updateWakelockEnabled(enabled);
   }
 
   @override
   Future<void> updateImmersivePageIndex(int index) async {
-    _config.immersivePageIndex = index;
-    await _isar.writeTxn(() async {
-      await _isar.pomodoroConfigs.put(_config);
-    });
-    _notifyStateChanged();
+    await configService.updateImmersivePageIndex(index);
   }
 
-  @override
-  Future<PomodoroPeriodSummary> getDaySummary(DateTime date) =>
-      _recordStats.daySummary(date);
+  // ----- WidgetsBindingObserver 转发（Session 实现，Facade 直接委托）-----
 
-  @override
-  Future<PomodoroPeriodSummary> getWeekSummary(DateTime date) =>
-      _recordStats.weekSummary(date);
-
-  @override
-  Future<PomodoroPeriodSummary> getMonthSummary(DateTime date) =>
-      _recordStats.monthSummary(date);
-
-  @override
-  Future<PomodoroPeriodSummary> getAllSummary() => _recordStats.allSummary();
-
-  @override
-  Future<void> deleteRecord(int id) async {
-    await _pomodoroRecordRepository.deleteById(id);
-    _notifyStateChanged();
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    session.didChangeAppLifecycleState(state);
   }
 
-  Future<String?> _getChecklistName(int? checklistId) async {
-    if (checklistId == null) return null;
-    try {
-      final checklist = await _checklistRepository.selectById(checklistId);
-      return checklist?.name;
-    } catch (_) {
-      return null;
-    }
-  }
+  // ----- 测试辅助转发 -----
 
-  Future<void> _sendNotification(String title, String body) async {
-    try {
-      const details = NotificationDetails(
-        android: AndroidNotificationDetails(
-          'pomodoro_reminders',
-          '番茄钟提醒',
-          channelDescription: '番茄工作法阶段流转提醒',
-          importance: Importance.max,
-          priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
-        ),
-      );
-      await _notificationService.plugin.show(
-        id: await _pomodoroNotificationId,
-        title: title,
-        body: body,
-        notificationDetails: details,
-        payload: 'pomodoro:${await _pomodoroNotificationId}',
-      );
-    } catch (e) {
-      // 忽略通知发送失败
-    }
-  }
+  @visibleForTesting
+  set lastTickTimeForTesting(DateTime? time) => session.lastTickTimeForTesting = time;
+
+  @visibleForTesting
+  DateTime? get lastTickTimeForTesting => session.lastTickTimeForTesting;
+
+  @visibleForTesting
+  Future<void> get persistFuture => session.persistFuture;
+
+  // ----- Dispose -----
 
   @override
   void dispose() {
-    _isDisposed = true;
-    _stopTimer();
-    _cancelScheduledNotification();
-    _tickerSubscription?.cancel();
-    _ticker.dispose();
-    _stateChangesController.close();
-    WidgetsBinding.instance.removeObserver(this);
+    session.dispose();
   }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      if (isRunning && !isPaused && _lastTickTime != null) {
-        _performTick();
-      }
-    }
-  }
-
-  void _scheduleCurrentSessionNotification() {
-    _cancelScheduledNotification();
-    if (!_ticker.isRunning || _ticker.isPaused) return;
-
-    final triggerAt = DateTime.now().add(Duration(seconds: _ticker.duration));
-    if (_ticker.status == PomodoroStatus.focus) {
-      _scheduleNotification('专注完成！', '太棒了，您完成了一个番茄钟。', triggerAt);
-    } else if (_ticker.status == PomodoroStatus.shortBreak ||
-        _ticker.status == PomodoroStatus.longBreak) {
-      _scheduleNotification('休息结束！', '是时候开始新一轮的专注了。', triggerAt);
-    }
-  }
-
-  Future<void> _scheduleNotification(
-    String title,
-    String body,
-    DateTime triggerAt,
-  ) async {
-    try {
-      final canNotify = await _notificationService
-          .ensureNotificationPermission();
-      if (!canNotify) {
-        return;
-      }
-
-      final scheduleMode = await _notificationService.resolveScheduleMode();
-      await _notificationService.scheduleNotification(
-        id: await _pomodoroNotificationId,
-        title: title,
-        body: body,
-        scheduledDate: triggerAt,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'pomodoro_reminders',
-            '番茄钟提醒',
-            channelDescription: '番茄工作法阶段流转提醒',
-            importance: Importance.max,
-            priority: Priority.high,
-            icon: '@mipmap/ic_launcher',
-          ),
-        ),
-        androidScheduleMode: scheduleMode,
-        payload: 'pomodoro:${await _pomodoroNotificationId}',
-      );
-    } catch (_) {
-      // 忽略部分测试或平台不支持时的异常
-    }
-  }
-
-  Future<void> _cancelScheduledNotification() async {
-    try {
-      await _notificationService.plugin.cancel(
-        id: await _pomodoroNotificationId,
-      );
-    } catch (_) {
-      // 忽略异常
-    }
-  }
-
-  @visibleForTesting
-  set lastTickTimeForTesting(DateTime? time) => _lastTickTime = time;
-
-  @visibleForTesting
-  DateTime? get lastTickTimeForTesting => _lastTickTime;
-
-  /// 最近一次会话快照写入（或删除）的 Future，便于测试等待持久化落盘。
-  @visibleForTesting
-  Future<void> get persistFuture => _latestPersist ?? Future<void>.value();
 }

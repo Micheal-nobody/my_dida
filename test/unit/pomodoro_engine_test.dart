@@ -38,7 +38,7 @@ Future<T> poll<T>(
   return await read();
 }
 
-PomodoroEngineImpl createEngine({PomodoroTicker? ticker}) => PomodoroEngineImpl(
+PomodoroEngineImpl createEngine({PomodoroTicker? ticker}) => PomodoroEngineImpl.dependencies(
   pomodoroRecordRepository: getIt<PomodoroRecordRepository>(),
   pomodoroRepository: getIt<PomodoroRepository>(),
   eventBus: getIt<EventBus>(),
