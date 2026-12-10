@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/drawer_folder_section.dart';
@@ -18,8 +18,8 @@ import 'package:provider/provider.dart';
 class CustomListSubSection extends StatefulWidget {
   final ChecklistProvider provider;
   final Map<int, int> counts;
-  final ChecklistVO currentChecklist;
-  final ValueChanged<ChecklistVO> onChecklistTap;
+  final ChecklistRef currentChecklist;
+  final ValueChanged<ChecklistRef> onChecklistTap;
 
   const CustomListSubSection({
     super.key,
@@ -98,7 +98,7 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
       case RootEntryKind.checklist:
         final entity = provider.rootChecklistById(entry.id);
         if (entity == null) return const SizedBox.shrink();
-        final checklist = provider.convertToVO(entity);
+        final checklist = ChecklistRef.fromEntity(entity);
         return _RootOrderTarget(
           index: index,
           onDragMove: _handleDragMove,
@@ -212,7 +212,7 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
     _autoScrollDirection = 0;
   }
 
-  void _showChecklistContextMenu(ChecklistVO checklist, Offset tapPosition) {
+  void _showChecklistContextMenu(ChecklistRef checklist, Offset tapPosition) {
     showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(
@@ -257,7 +257,7 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
     });
   }
 
-  void _handleChecklistAction(String action, ChecklistVO checklist) {
+  void _handleChecklistAction(String action, ChecklistRef checklist) {
     switch (action) {
       case 'edit':
         _showEditChecklistDialog(checklist);
@@ -268,14 +268,14 @@ class _CustomListSubSectionState extends State<CustomListSubSection> {
     }
   }
 
-  void _showEditChecklistDialog(ChecklistVO checklist) {
+  void _showEditChecklistDialog(ChecklistRef checklist) {
     showDialog(
       context: context,
       builder: (context) => AddChecklistDialog(checklist: checklist),
     );
   }
 
-  void _showDeleteChecklistDialog(ChecklistVO checklist) {
+  void _showDeleteChecklistDialog(ChecklistRef checklist) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(

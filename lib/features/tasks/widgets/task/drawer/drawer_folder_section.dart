@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/sidebar_drag_data.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/task_drawer_sub_section/drawer_checklist_tile.dart';
@@ -14,9 +14,9 @@ class DrawerFolderSection extends StatefulWidget {
   final List<Checklist> checklists;
   final ChecklistProvider provider;
   final Map<int, int> counts;
-  final ChecklistVO currentChecklist;
-  final ValueChanged<ChecklistVO> onChecklistTap;
-  final void Function(ChecklistVO, Offset) onChecklistLongPress;
+  final ChecklistRef currentChecklist;
+  final ValueChanged<ChecklistRef> onChecklistTap;
+  final void Function(ChecklistRef, Offset) onChecklistLongPress;
   final void Function(int checklistId, int folderId) onChecklistDropIntoFolder;
   final void Function(Offset globalOffset)? onDragMove;
   final void Function(Offset startPosition)? onDragStarted;
@@ -216,17 +216,19 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                           widget.folder.id,
                   onAccepted: (data) => _lastDropData = data,
                   child: DrawerCustomChecklistTile(
-                    checklist: widget.provider.convertToVO(widget.checklists[index]),
+                    checklist: ChecklistRef.fromEntity(
+                      widget.checklists[index],
+                    ),
                     count: widget.counts[widget.checklists[index].id] ?? 0,
                     selected: widget.currentChecklist.id ==
                         widget.checklists[index].id,
                     isNested: true,
                     folderId: widget.folder.id,
                     onTap: () => widget.onChecklistTap(
-                      widget.provider.convertToVO(widget.checklists[index]),
+                      ChecklistRef.fromEntity(widget.checklists[index]),
                     ),
                     onLongPress: (tapPosition) => widget.onChecklistLongPress(
-                      widget.provider.convertToVO(widget.checklists[index]),
+                      ChecklistRef.fromEntity(widget.checklists[index]),
                       tapPosition,
                     ),
                     onDragStarted: widget.onDragStarted,

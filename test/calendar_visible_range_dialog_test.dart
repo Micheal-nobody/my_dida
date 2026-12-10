@@ -5,7 +5,7 @@ import 'package:my_dida/core/themes/app_theme.dart';
 import 'package:my_dida/features/calendar/models/calendar_page_config.dart';
 import 'package:my_dida/features/calendar/providers/calendar_page_provider.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_visible_range_dialog.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -43,13 +43,13 @@ class FakeChecklistProvider extends ChangeNotifier
   FakeChecklistProvider(this.allCheckLists, this.currentCheckList);
 
   @override
-  List<ChecklistVO> allCheckLists;
+  List<ChecklistRef> allCheckLists;
 
   @override
-  ChecklistVO currentCheckList;
+  ChecklistRef currentCheckList;
 
   @override
-  void updateCurChecklist(ChecklistVO checklist) {
+  void updateCurChecklist(ChecklistRef checklist) {
     currentCheckList = checklist;
     notifyListeners();
   }
@@ -63,9 +63,9 @@ void main() {
     'CalendarVisibleRangeDialog cascade logic test with Fake Providers',
     (tester) async {
       final checklists = [
-        const ChecklistVO(id: 1, name: '收集箱', color: Colors.orange),
-        const ChecklistVO(id: 2, name: '工作', color: Colors.blue),
-        const ChecklistVO(id: 3, name: '生活', color: Colors.green),
+        const ChecklistRef(id: 1, name: '收集箱', color: Colors.orange),
+        const ChecklistRef(id: 2, name: '工作', color: Colors.blue),
+        const ChecklistRef(id: 3, name: '生活', color: Colors.green),
       ];
 
       final fakeChecklistProvider = FakeChecklistProvider(

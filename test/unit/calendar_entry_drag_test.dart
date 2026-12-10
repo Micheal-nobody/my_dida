@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/features/calendar/widgets/calendar_entry_widgets.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
@@ -11,10 +11,10 @@ import 'package:provider/provider.dart';
 class _FakeChecklistProvider extends ChangeNotifier
     implements ChecklistProvider {
   @override
-  List<ChecklistVO> get allCheckLists => [AppConstants.defaultCheckList];
+  List<ChecklistRef> get allCheckLists => [AppConstants.defaultCheckList];
 
   @override
-  ChecklistVO getById(int? id) => AppConstants.defaultCheckList;
+  ChecklistRef getById(int? id) => AppConstants.defaultCheckList;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

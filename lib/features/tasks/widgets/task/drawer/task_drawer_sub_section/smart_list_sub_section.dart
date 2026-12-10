@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/settings/models/sidebar_config.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/task_drawer_sub_section/drawer_checklist_tile.dart';
 
 /// 侧边栏「智能清单」分组
 class SmartListSubSection extends StatelessWidget {
   final SidebarConfig config;
-  final ChecklistVO currentChecklist;
+  final ChecklistRef currentChecklist;
   final Map<int, int> counts;
-  final ValueChanged<ChecklistVO> onChecklistTap;
+  final ValueChanged<ChecklistRef> onChecklistTap;
 
   const SmartListSubSection({
     super.key,

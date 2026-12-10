@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_mutation_result.dart';
@@ -50,7 +50,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   late final Task task;
 
   TaskScheduleEditResult? scheduleResult;
-  ChecklistVO? selectedChecklist;
+  ChecklistRef? selectedChecklist;
 
   bool hasError = false;
   bool hasInitPreset = false;
@@ -79,7 +79,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
             checklistProvider.allCheckLists
                 .where((item) => item.id == initTask.checklistId)
                 .firstOrNull ??
-            ChecklistVO(
+            ChecklistRef(
               id: initTask.checklistId!,
               name: '',
               color: Colors.grey,
@@ -206,7 +206,7 @@ class AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     }
   }
 
-  ChecklistVO _resolveInitialChecklist(ChecklistProvider provider) {
+  ChecklistRef _resolveInitialChecklist(ChecklistProvider provider) {
     final preferredChecklist = provider.currentCheckList.isSmartList
         ? AppConstants.defaultCheckList
         : provider.currentCheckList;

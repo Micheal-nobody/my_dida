@@ -4,7 +4,7 @@ import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/data_transfer/utils/dida_csv_parser.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
 import 'package:my_dida/features/tasks/models/notification.dart';
@@ -338,7 +338,7 @@ class DidaImportService {
         );
         await _isar.checklists.put(checklist);
         final importedPreference = ChecklistViewPreference.defaultsFor(
-          ChecklistVO(id: checklist.id, name: checklist.name),
+          ChecklistRef(id: checklist.id, name: checklist.name),
         )..viewMode = row.viewMode;
         await _isar.checklistViewPreferences.put(importedPreference);
         checklistIds[entry.key] = checklist.id;

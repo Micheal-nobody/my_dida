@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/utils/task_filter.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
@@ -10,8 +10,8 @@ import 'package:my_dida/features/tasks/services/task_grouping_service.dart';
 
 void main() {
   const checklists = [
-    ChecklistVO(id: 1, name: '收集箱'),
-    ChecklistVO(id: 2, name: '工作'),
+    ChecklistRef(id: 1, name: '收集箱'),
+    ChecklistRef(id: 2, name: '工作'),
   ];
 
   test('置顶任务只进入最高优先级的已置顶分组', () {

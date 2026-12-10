@@ -1,6 +1,6 @@
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
@@ -31,7 +31,7 @@ class TaskFilter {
   static List<TaskGroup> groupTasks(
     List<Task> tasks,
     ChecklistGroupMode groupBy,
-    List<ChecklistVO> allChecklists, {
+    List<ChecklistRef> allChecklists, {
     List<String> allTags = const [],
   }) {
     final pinned = TaskGroup(key: const PinnedGroupKey(), label: '已置顶');

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/models/task_time.dart';
@@ -53,10 +53,10 @@ void main() {
       );
 
       await provider.updateChecklistState(
-        const ChecklistVO(id: 42, name: '清单 42'),
+        const ChecklistRef(id: 42, name: '清单 42'),
         const [
-          ChecklistVO(id: 41, name: '清单 41'),
-          ChecklistVO(id: 42, name: '清单 42'),
+          ChecklistRef(id: 41, name: '清单 41'),
+          ChecklistRef(id: 42, name: '清单 42'),
         ],
       );
       await harness.taskRepository.addTask(
@@ -112,7 +112,7 @@ void main() {
       deleted.deletedAt = now;
       await harness.taskRepository.update(deleted);
 
-      final cases = <ChecklistVO, Set<String>>{
+      final cases = <ChecklistRef, Set<String>>{
         AppConstants.todayCheckList: {'今天'},
         AppConstants.tomorrowCheckList: {'明天'},
         AppConstants.nextSevenDaysCheckList: {'今天', '明天', '稍后'},
@@ -295,7 +295,7 @@ void main() {
     test('按页面视图设置过滤、排序和分组当前任务', () async {
       final provider = harness.createPageProvider(
         checklistId: 41,
-        allChecklists: const [ChecklistVO(id: 41, name: '工作')],
+        allChecklists: const [ChecklistRef(id: 41, name: '工作')],
       );
       addTearDown(provider.dispose);
       await harness.taskRepository.addTask(
@@ -389,8 +389,8 @@ void main() {
       final provider = harness.createPageProvider(
         checklistId: 41,
         allChecklists: const [
-          ChecklistVO(id: 41, name: '来源'),
-          ChecklistVO(id: 42, name: '目标'),
+          ChecklistRef(id: 41, name: '来源'),
+          ChecklistRef(id: 42, name: '目标'),
         ],
       );
       addTearDown(provider.dispose);
@@ -443,7 +443,7 @@ void main() {
 
       provider.setGroupBy(ChecklistGroupMode.none);
       await provider.updateChecklistState(
-        const ChecklistVO(id: 41, name: '来源'),
+        const ChecklistRef(id: 41, name: '来源'),
         provider.allChecklists,
       );
       await provider.moveTaskToGroup(
@@ -537,10 +537,10 @@ void main() {
       expect(provider.isSelected(second.id), isFalse);
 
       await provider.updateChecklistState(
-        const ChecklistVO(id: 42, name: '目标'),
+        const ChecklistRef(id: 42, name: '目标'),
         const [
-          ChecklistVO(id: 41, name: '来源'),
-          ChecklistVO(id: 42, name: '目标'),
+          ChecklistRef(id: 41, name: '来源'),
+          ChecklistRef(id: 42, name: '目标'),
         ],
       );
       expect(provider.isSelectionMode, isFalse);

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/settings/providers/sidebar_config_provider.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
@@ -59,8 +59,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
                 title: inbox.name,
                 count: counts[inbox.id] ?? 0,
                 selected: currentChecklist.isInbox,
-                onTap: () =>
-                    _switchChecklist(checklistProvider.convertToVO(inbox)),
+                onTap: () => _switchChecklist(ChecklistRef.fromEntity(inbox)),
               ),
               _buildDivider(),
             ],
@@ -170,7 +169,7 @@ class _DrawerBodySectionState extends State<DrawerBodySection> {
     );
   }
 
-  void _switchChecklist(ChecklistVO checklist) {
+  void _switchChecklist(ChecklistRef checklist) {
     Provider.of<ChecklistProvider>(
       context,
       listen: false,

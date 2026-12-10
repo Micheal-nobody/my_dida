@@ -1,22 +1,22 @@
 import 'package:my_dida/features/checklist/models/checklist.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 
 /// Application-wide constants
 class AppConstants {
   // Special IDs
-  static const ChecklistVO todayCheckList = ChecklistVO(id: -1, name: '今天');
-  static const ChecklistVO tomorrowCheckList = ChecklistVO(id: -2, name: '明天');
-  static const ChecklistVO nextSevenDaysCheckList = ChecklistVO(
+  static const ChecklistRef todayCheckList = ChecklistRef(id: -1, name: '今天');
+  static const ChecklistRef tomorrowCheckList = ChecklistRef(id: -2, name: '明天');
+  static const ChecklistRef nextSevenDaysCheckList = ChecklistRef(
     id: -3,
     name: '最近七天',
   );
-  static const ChecklistVO allCheckList = ChecklistVO(id: -4, name: '所有');
-  static const ChecklistVO completedCheckList = ChecklistVO(
+  static const ChecklistRef allCheckList = ChecklistRef(id: -4, name: '所有');
+  static const ChecklistRef completedCheckList = ChecklistRef(
     id: -5,
     name: '已完成',
   );
-  static const ChecklistVO trashCheckList = ChecklistVO(id: -6, name: '垃圾桶');
-  static const ChecklistVO defaultCheckList = ChecklistVO(
+  static const ChecklistRef trashCheckList = ChecklistRef(id: -6, name: '垃圾桶');
+  static const ChecklistRef defaultCheckList = ChecklistRef(
     id: 1,
     name: '收集箱',
     role: ChecklistRole.inbox,

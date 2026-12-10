@@ -3,7 +3,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: AddChecklistDialog(
-            checklist: ChecklistVO(id: 7, name: '测试清单', color: color),
+            checklist: ChecklistRef(id: 7, name: '测试清单', color: color),
           ),
         ),
       ),

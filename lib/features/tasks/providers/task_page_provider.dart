@@ -8,7 +8,7 @@ import 'package:my_dida/core/utils/task_filter.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_group.dart';
@@ -32,8 +32,8 @@ class TaskPageViewState {
 
   TaskVisibleRange visibleRange;
 
-  factory TaskPageViewState.fromChecklistVO(ChecklistVO checklistVO) {
-    final preference = ChecklistViewPreference.defaultsFor(checklistVO);
+  factory TaskPageViewState.fromChecklistRef(ChecklistRef checklist) {
+    final preference = ChecklistViewPreference.defaultsFor(checklist);
     return TaskPageViewState(
       viewMode: preference.viewMode,
       sortBy: preference.sortMode,
@@ -42,9 +42,9 @@ class TaskPageViewState {
     );
   }
 
-  bool setFromChecklistVO(ChecklistVO checklistVO) {
+  bool setFromChecklistRef(ChecklistRef checklist) {
     final previous = (viewMode, groupBy, sortBy, visibleRange);
-    final preference = ChecklistViewPreference.defaultsFor(checklistVO);
+    final preference = ChecklistViewPreference.defaultsFor(checklist);
     viewMode = preference.viewMode;
     groupBy = preference.groupMode;
     sortBy = preference.sortMode;
@@ -93,11 +93,11 @@ class TaskPageProvider with ChangeNotifier {
     required this.viewPreferenceRepository,
     required this.groupingService,
     required this.trashService,
-    required ChecklistVO currentChecklist,
-    required List<ChecklistVO> allChecklists,
+    required ChecklistRef currentChecklist,
+    required List<ChecklistRef> allChecklists,
   }) : _currentChecklist = currentChecklist,
        _allChecklists = allChecklists,
-       pageViewState = TaskPageViewState.fromChecklistVO(currentChecklist) {
+       pageViewState = TaskPageViewState.fromChecklistRef(currentChecklist) {
     _tagSubscription = taskRepository.watchAllTags().listen((tags) {
       _allTags = tags.expand((items) => items).toSet().toList();
       if (pageViewState.groupBy == ChecklistGroupMode.tag) notifyListeners();
@@ -115,8 +115,8 @@ class TaskPageProvider with ChangeNotifier {
   List<Task> _currentTasks = [];
   List<String> _allTags = [];
   final Set<int> _selectedTaskIds = <int>{};
-  ChecklistVO _currentChecklist;
-  List<ChecklistVO> _allChecklists;
+  ChecklistRef _currentChecklist;
+  List<ChecklistRef> _allChecklists;
 
   late final TaskPageViewState pageViewState;
   StreamSubscription<List<Task>>? _currentTasksSubscription;
@@ -130,9 +130,9 @@ class TaskPageProvider with ChangeNotifier {
 
   TaskPageViewState get viewState => pageViewState;
 
-  ChecklistVO get currentChecklist => _currentChecklist;
+  ChecklistRef get currentChecklist => _currentChecklist;
 
-  List<ChecklistVO> get allChecklists => List.unmodifiable(_allChecklists);
+  List<ChecklistRef> get allChecklists => List.unmodifiable(_allChecklists);
 
   bool get canDragCurrentTasks => currentChecklist.isTrash != true;
 
@@ -196,8 +196,8 @@ class TaskPageProvider with ChangeNotifier {
   }
 
   Future<void> updateChecklistState(
-    ChecklistVO? newChecklist,
-    List<ChecklistVO> newAllChecklists,
+    ChecklistRef? newChecklist,
+    List<ChecklistRef> newAllChecklists,
   ) async {
     final nextChecklist = newChecklist ?? AppConstants.todayCheckList;
     final checklistChanged = nextChecklist != _currentChecklist;
@@ -210,7 +210,7 @@ class TaskPageProvider with ChangeNotifier {
     }
   }
 
-  Future<void> updateCurChecklist(ChecklistVO? newChecklist) async {
+  Future<void> updateCurChecklist(ChecklistRef? newChecklist) async {
     final revision = ++_selectionRevision;
     _selectedTaskIds.clear();
     _currentChecklist = newChecklist ?? AppConstants.todayCheckList;
@@ -219,7 +219,7 @@ class TaskPageProvider with ChangeNotifier {
     if (revision != _selectionRevision) return;
     _currentTasks = [];
 
-    pageViewState.setFromChecklistVO(_currentChecklist);
+    pageViewState.setFromChecklistRef(_currentChecklist);
     notifyListeners();
 
     _currentTasksSubscription = _tasksFor(_currentChecklist).listen((tasks) {
@@ -232,7 +232,7 @@ class TaskPageProvider with ChangeNotifier {
     unawaited(_loadViewPreference(_currentChecklist, revision));
   }
 
-  Stream<List<Task>> _tasksFor(ChecklistVO checklist) {
+  Stream<List<Task>> _tasksFor(ChecklistRef checklist) {
     if (checklist.isToday) return taskRepository.watchTodayTasks();
     if (checklist.isTomorrow) return taskRepository.watchTomorrowTasks();
     if (checklist.isNextSevenDays) return taskRepository.watchNext7DaysTasks();
@@ -242,7 +242,7 @@ class TaskPageProvider with ChangeNotifier {
     return taskRepository.watchByChecklistId(checklist.id);
   }
 
-  Future<void> _loadViewPreference(ChecklistVO checklist, int revision) async {
+  Future<void> _loadViewPreference(ChecklistRef checklist, int revision) async {
     final stored = await viewPreferenceRepository.findByChecklistId(
       checklist.id,
     );

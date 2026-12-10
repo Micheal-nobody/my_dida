@@ -1,5 +1,5 @@
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 
 /// 长按进入拖动的延时。
 const Duration kSidebarDragDelay = Duration(milliseconds: 500);
@@ -24,6 +24,6 @@ class SidebarChecklistDragData extends SidebarDragData {
     required this.originFolderId,
   });
 
-  final ChecklistVO checklist;
+  final ChecklistRef checklist;
   final int? originFolderId;
 }

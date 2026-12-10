@@ -4,7 +4,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/core/themes/app_color_palette.dart';
 import 'package:my_dida/core/themes/app_theme.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_group.dart';
@@ -21,8 +21,8 @@ import '../../../test_support/task_test_harness.dart';
 class _FakeChecklistProvider extends ChangeNotifier
     implements ChecklistProvider {
   @override
-  ChecklistVO getById(int? checklistId) =>
-      ChecklistVO(id: checklistId ?? 41, name: '工作');
+  ChecklistRef getById(int? checklistId) =>
+      ChecklistRef(id: checklistId ?? 41, name: '工作');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -79,7 +79,7 @@ void main() {
     final provider = (await tester.runAsync(
       () => createProvider([first, second]),
     ))!;
-    const checklist = ChecklistVO(id: 41, name: '工作');
+    const checklist = ChecklistRef(id: 41, name: '工作');
     await pumpView(
       tester,
       provider,
@@ -129,7 +129,7 @@ void main() {
       label: '未分组',
       tasks: [first, second],
     );
-    const checklist = ChecklistVO(id: 41, name: '工作');
+    const checklist = ChecklistRef(id: 41, name: '工作');
     await pumpView(
       tester,
       provider,

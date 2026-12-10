@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/router/go_router.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/widgets/add_checklist_dialog.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
@@ -29,7 +29,7 @@ class TaskPage extends StatefulWidget {
 }
 
 class _TaskPageState extends State<TaskPage> {
-  Task _createInitialTask(ChecklistVO checklist) {
+  Task _createInitialTask(ChecklistRef checklist) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final scheduledDate = switch (checklist.id) {

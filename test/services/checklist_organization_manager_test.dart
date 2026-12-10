@@ -6,7 +6,7 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/services/checklist_column_membership_port.dart';
 import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
@@ -124,13 +124,13 @@ void main() {
       [firstFolder, secondFolder],
     );
     expect(ordered.map((item) => item.name), ['收集箱', '根一', '根二', '甲内', '乙内']);
-    final inboxVo = ChecklistVO(
+    final inboxVo = ChecklistRef(
       id: 42,
       name: '自定义显示名',
       role: ChecklistRole.inbox,
     );
     expect(inboxVo.isInbox, isTrue);
-    expect(const ChecklistVO(id: 1, name: '普通清单').isInbox, isFalse);
+    expect(const ChecklistRef(id: 1, name: '普通清单').isInbox, isFalse);
   });
 
   test('删除列把任务追加到未分组末尾且整体撤销', () async {

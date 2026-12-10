@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/icon_constants.dart';
 import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/habits/models/habit.dart';
 import 'package:my_dida/features/habits/providers/habit_provider.dart';
 import 'package:my_dida/features/habits/widgets/habit_check_in_dialog.dart';
@@ -21,8 +21,8 @@ class TaskListView extends StatelessWidget {
   });
 
   final List<TaskGroup> groups;
-  final List<ChecklistVO> allChecklists;
-  final ChecklistVO currentChecklist;
+  final List<ChecklistRef> allChecklists;
+  final ChecklistRef currentChecklist;
   final bool isTodayTasks;
   final VoidCallback onSwipeRightOnBlank;
   final HabitProvider? habitProvider;

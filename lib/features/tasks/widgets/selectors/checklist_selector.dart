@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -42,7 +42,7 @@ class ChecklistSelector extends StatelessWidget {
       builder: (context, provider, _) {
         final currentChecklist = provider.allCheckLists.firstWhere(
           (item) => item.id == value?.checklistId,
-          orElse: () => ChecklistVO(
+          orElse: () => ChecklistRef(
             id: value?.checklistId ?? 1,
             name: '收集箱',
             color: Colors.grey,

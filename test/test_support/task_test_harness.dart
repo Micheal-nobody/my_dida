@@ -6,7 +6,7 @@ import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
@@ -95,9 +95,9 @@ class TaskTestHarness {
     ChecklistRole role = ChecklistRole.normal,
     ChecklistViewMode viewMode = ChecklistViewMode.list,
     ChecklistSortMode sortMode = ChecklistSortMode.custom,
-    List<ChecklistVO>? allChecklists,
+    List<ChecklistRef>? allChecklists,
   }) {
-    final currentChecklist = ChecklistVO(
+    final currentChecklist = ChecklistRef(
       id: checklistId,
       name: checklistName,
       role: role,

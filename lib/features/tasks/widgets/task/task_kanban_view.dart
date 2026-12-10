@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/providers/task_page_provider.dart';
@@ -15,7 +15,7 @@ class TaskKanbanView extends StatefulWidget {
   });
 
   final List<TaskGroup> groups;
-  final ChecklistVO currentChecklist;
+  final ChecklistRef currentChecklist;
 
   @override
   State<TaskKanbanView> createState() => _TaskKanbanViewState();

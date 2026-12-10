@@ -1,6 +1,6 @@
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 
 part 'checklist_view_preference.g.dart';
@@ -15,7 +15,7 @@ class ChecklistViewPreference {
     required this.visibleRange,
   });
 
-  factory ChecklistViewPreference.defaultsFor(ChecklistVO checklist) {
+  factory ChecklistViewPreference.defaultsFor(ChecklistRef checklist) {
     if (checklist.isCompleted) {
       return ChecklistViewPreference(
         checklistId: checklist.id,

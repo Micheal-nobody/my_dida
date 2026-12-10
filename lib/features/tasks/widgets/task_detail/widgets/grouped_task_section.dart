@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/widgets/task/dismissible_task_wrapper.dart';
 
 class GroupedTaskSection extends StatefulWidget {
   final String groupTitle;
   final List<Task> tasks;
-  final List<ChecklistVO> allChecklists;
-  final ChecklistVO currentChecklist;
+  final List<ChecklistRef> allChecklists;
+  final ChecklistRef currentChecklist;
 
   const GroupedTaskSection({
     required this.groupTitle,

@@ -4,19 +4,26 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:my_dida/features/checklist/models/checklist.dart';
 
-part 'checklist_vo.freezed.dart';
+part 'checklist_ref.freezed.dart';
 
-/// 任务所属的家庭
+/// 清单引用：以只读值对象统一表达智能清单与物理清单
 @freezed
-abstract class ChecklistVO with _$ChecklistVO {
-  const factory ChecklistVO({
+abstract class ChecklistRef with _$ChecklistRef {
+  const factory ChecklistRef({
     required Id id,
     required String name,
     @Default(Color(0xFF000000)) Color color,
     @Default(ChecklistRole.normal) ChecklistRole role,
-  }) = _ChecklistVO;
+  }) = _ChecklistRef;
 
-  const ChecklistVO._(); // 为自定义 getter 提供私有构造函数
+  factory ChecklistRef.fromEntity(Checklist entity) => ChecklistRef(
+    id: entity.id,
+    name: entity.name,
+    color: entity.color,
+    role: entity.role,
+  );
+
+  const ChecklistRef._(); // 为自定义 getter 提供私有构造函数
 
   bool get isSmartList => id < 0;
 

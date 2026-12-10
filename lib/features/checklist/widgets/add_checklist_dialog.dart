@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/shared/widgets/base_form_dialog.dart';
 import 'package:my_dida/shared/widgets/common_widgets.dart';
@@ -11,7 +11,7 @@ class AddChecklistDialog extends BaseFormDialog {
 
   const AddChecklistDialog({super.key, this.checklist});
 
-  final ChecklistVO? checklist;
+  final ChecklistRef? checklist;
 
   @override
   State<AddChecklistDialog> createState() => _AddChecklistDialogState();
@@ -30,7 +30,7 @@ const List<String> _selectorColorGroupLabels = ['红橙', '紫色', '蓝青', '�
 
 class _AddChecklistDialogState extends BaseFormDialogState<AddChecklistDialog> {
   final _nameController = TextEditingController();
-  late final ChecklistVO? checklist;
+  late final ChecklistRef? checklist;
   Color _selectedColor = Colors.blue;
 
   bool get _isPresetColor =>

@@ -4,7 +4,7 @@ import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/themes/app_color_palette.dart';
 import 'package:my_dida/core/themes/app_theme.dart';
 import 'package:my_dida/core/utils/time_formatter.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/tasks/models/repeat_pattern.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
@@ -19,7 +19,7 @@ import 'package:provider/provider.dart';
 class _FakeChecklistProvider extends ChangeNotifier
     implements ChecklistProvider {
   @override
-  ChecklistVO getById(int? id) => AppConstants.defaultCheckList;
+  ChecklistRef getById(int? id) => AppConstants.defaultCheckList;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

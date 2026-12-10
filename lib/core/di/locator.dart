@@ -14,7 +14,7 @@ import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
 import 'package:my_dida/features/checklist/models/checklist_view_preference.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
@@ -236,7 +236,7 @@ Future<void> setupLocator(AppConfig config) async {
         taskCalendarProjectionService: getIt<TaskCalendarProjectionService>(),
       ),
     )
-    ..registerFactoryParam<TaskPageProvider, ChecklistVO, List<ChecklistVO>>(
+    ..registerFactoryParam<TaskPageProvider, ChecklistRef, List<ChecklistRef>>(
       (checklist, allChecklists) => TaskPageProvider(
         taskRepository: getIt<TaskRepository>(),
         viewPreferenceRepository: getIt<ChecklistViewPreferenceRepository>(),

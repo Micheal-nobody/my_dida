@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/tasks/widgets/task/drawer/sidebar_drag_data.dart';
 
 /// 智能清单、入件箱等固定清单的侧边栏条目
@@ -99,7 +99,7 @@ class DrawerStaticChecklistTile extends StatelessWidget {
 
 /// 自定义清单（含文件夹内嵌套）的侧边栏条目
 class DrawerCustomChecklistTile extends StatefulWidget {
-  final ChecklistVO checklist;
+  final ChecklistRef checklist;
   final int count;
   final bool selected;
   final VoidCallback onTap;

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_dida/core/constants/app_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
 import 'package:my_dida/features/calendar/services/task_calendar_projection_service.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/providers/checklist_provider.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_view_preference_repository.dart';
 import 'package:my_dida/features/tasks/models/check_point.dart';
@@ -558,7 +558,7 @@ class _UnusedAttachmentService implements AttachmentService {
 class _FakeChecklistProvider extends ChangeNotifier
     implements ChecklistProvider {
   @override
-  List<ChecklistVO> get allCheckLists => [AppConstants.defaultCheckList];
+  List<ChecklistRef> get allCheckLists => [AppConstants.defaultCheckList];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

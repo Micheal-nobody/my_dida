@@ -7,7 +7,7 @@ import 'package:my_dida/features/checklist/models/checklist.dart';
 import 'package:my_dida/features/checklist/models/checklist_column.dart';
 import 'package:my_dida/features/checklist/models/checklist_folder.dart';
 import 'package:my_dida/features/checklist/models/checklist_root_order.dart';
-import 'package:my_dida/features/checklist/models/checklist_vo.dart';
+import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 import 'package:my_dida/features/checklist/repositories/checklist_repository.dart';
 import 'package:my_dida/features/checklist/services/checklist_lifecycle_manager.dart';
 import 'package:my_dida/features/checklist/services/checklist_organization_manager.dart';
@@ -24,16 +24,16 @@ class ChecklistProvider extends ChangeNotifier {
     loadAllChecklistes();
   }
 
-  List<ChecklistVO> allCheckLists = [];
+  List<ChecklistRef> allCheckLists = [];
   List<Checklist> physicalChecklists = [];
   List<ChecklistFolder> folders = [];
   List<RootEntry> rootEntries = [];
   List<ChecklistColumn> currentColumns = [];
 
-  ChecklistVO get currentCheckList => _currentCheckList;
+  ChecklistRef get currentCheckList => _currentCheckList;
 
   /// 注入 Repository，设置默认收藏夹为 “今天”
-  ChecklistVO _currentCheckList = AppConstants.todayCheckList;
+  ChecklistRef _currentCheckList = AppConstants.todayCheckList;
   final ChecklistRepository _checkListRepository;
   final ChecklistLifecycleManager _checklistLifecycleManager;
   final ChecklistOrganizationManager _organizationManager;
@@ -53,7 +53,7 @@ class ChecklistProvider extends ChangeNotifier {
     ),
   );
 
-  ChecklistVO getById(int? checklistId) {
+  ChecklistRef getById(int? checklistId) {
     final checklist = allCheckLists.firstWhere(
       (item) => item.id == checklistId,
       orElse: () => allCheckLists.first,
@@ -104,7 +104,8 @@ class ChecklistProvider extends ChangeNotifier {
     rootEntries = await _organizationManager.getRootEntries();
 
     allCheckLists = [
-      for (final checklist in physicalChecklists) convertToVO(checklist),
+      for (final checklist in physicalChecklists)
+        ChecklistRef.fromEntity(checklist),
     ];
 
     if (!_currentCheckList.isSmartList) {
@@ -143,14 +144,7 @@ class ChecklistProvider extends ChangeNotifier {
     });
   }
 
-  ChecklistVO convertToVO(Checklist entity) => ChecklistVO(
-    id: entity.id,
-    name: entity.name,
-    color: Color(entity.colorValue),
-    role: entity.role,
-  );
-
-  void updateCurChecklist(ChecklistVO checklist) {
+  void updateCurChecklist(ChecklistRef checklist) {
     _currentCheckList = checklist;
     if (checklist.isSmartList) {
       currentColumns = [];
@@ -160,7 +154,7 @@ class ChecklistProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _loadCurrentColumns(ChecklistVO checklist) async {
+  Future<void> _loadCurrentColumns(ChecklistRef checklist) async {
     final columns = await columnsFor(checklist.id);
     if (_currentCheckList.id != checklist.id) return;
     currentColumns = columns;
@@ -172,7 +166,7 @@ class ChecklistProvider extends ChangeNotifier {
     await loadAllChecklistes();
   }
 
-  Future<void> updateChecklist(ChecklistVO checklist) async {
+  Future<void> updateChecklist(ChecklistRef checklist) async {
     final entity = await _checkListRepository.selectById(checklist.id);
     if (entity == null) {
       throw const ChecklistException('清单不存在，无法保存修改');
@@ -312,19 +306,19 @@ class ChecklistProvider extends ChangeNotifier {
     await loadAllChecklistes();
   }
 
-  Future<void> deleteChecklist(ChecklistVO checkListVO) async {
-    if (checkListVO.isToday || checkListVO.isInbox) {
+  Future<void> deleteChecklist(ChecklistRef checklist) async {
+    if (checklist.isToday || checklist.isInbox) {
       return;
     }
 
     try {
       await _checklistLifecycleManager.deleteChecklist(
-        checkListVO.id,
-        name: checkListVO.name,
+        checklist.id,
+        name: checklist.name,
       );
       await loadAllChecklistes();
 
-      if (_currentCheckList == checkListVO) {
+      if (_currentCheckList == checklist) {
         updateCurChecklist(AppConstants.todayCheckList);
       }
     } on Exception {}
