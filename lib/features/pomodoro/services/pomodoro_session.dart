@@ -74,6 +74,10 @@ class PomodoroSession with WidgetsBindingObserver {
   bool _restorationComplete = false;
   Future<void>? _latestPersist;
 
+  /// 当前是否处于前台。前台只走倒计时结束后的即时提醒，不注册 zonedSchedule，
+  /// 避免与即时提醒重复；切到后台时才为剩余时长注册一次定时提醒兜底。
+  bool _isInForeground = true;
+
   // ----- 公开 getter -----
 
   Future<void>? get initialization => _initializationFuture;
@@ -271,7 +275,9 @@ class PomodoroSession with WidgetsBindingObserver {
     final now = DateTime.now();
     final elapsed = now.difference(_lastTickTime!).inSeconds;
     if (elapsed >= 1) {
-      _lastTickTime = now;
+      // 仅推进整秒，保留亚秒余量，避免每次嘀嗒截断 <1s 导致倒计时累计慢于墙上时间，
+      // 进而出现系统定时提醒先响、UI 倒计时后归零的“提前提醒”现象。
+      _lastTickTime = _lastTickTime!.add(Duration(seconds: elapsed));
       if (elapsed > 1) {
         _isCatchingUp = true;
       }
@@ -286,6 +292,10 @@ class PomodoroSession with WidgetsBindingObserver {
   // ----- 事件处理 -----
 
   Future<void> _handlePomodoroEvent(PomodoroEvent event) async {
+    // 事件在 _performTick 内同步派发，进入本方法时 _isCatchingUp 仍保持 true；
+    // 必须在第一个 await 前快照到局部变量，否则 finally 重置后异步续集会误读为 false，
+    // 导致后台补时跨阶段完成时又补发一条即时提醒。
+    final wasCatchingUp = _isCatchingUp;
     if (event is PomodoroTickEvent) {
       _notifyStateChanged();
     } else if (event is PomodoroStatusChangedEvent) {
@@ -314,7 +324,7 @@ class PomodoroSession with WidgetsBindingObserver {
         _associatedTask = null;
       }
 
-      if (!_isCatchingUp && !event.isEarly) {
+      if (!wasCatchingUp && !event.isEarly) {
         await _sendNotification('专注完成！', '太棒了，您完成了一个番茄钟。');
       }
 
@@ -327,7 +337,7 @@ class PomodoroSession with WidgetsBindingObserver {
       _stopTimer();
       await _cancelScheduledNotification();
 
-      if (!_isCatchingUp) {
+      if (!wasCatchingUp) {
         await _sendNotification('休息结束！', '是时候开始新一轮的专注了。');
       }
 
@@ -497,8 +507,12 @@ class PomodoroSession with WidgetsBindingObserver {
       (await _notificationRepository?.getOrCreatePomodoroNotification())?.id ??
       888;
 
-  void _scheduleCurrentSessionNotification() {
-    _cancelScheduledNotification();
+  Future<void> _scheduleCurrentSessionNotification() async {
+    // 前台只走倒计时结束后的即时提醒（_sendNotification），不再注册 zonedSchedule，
+    // 避免系统定时提醒与即时提醒同时出现造成重复。
+    if (_isInForeground) return;
+    // 先取消上一条再调度新的，避免并发读写同一通知 ID 导致取消/调度顺序错乱。
+    await _cancelScheduledNotification();
     if (!_ticker.isRunning || _ticker.isPaused) return;
 
     final triggerAt = DateTime.now().add(Duration(seconds: _ticker.duration));
@@ -548,7 +562,7 @@ class PomodoroSession with WidgetsBindingObserver {
 
   Future<void> _cancelScheduledNotification() async {
     try {
-      await _notificationService.plugin.cancel(
+      await _notificationService.cancelNotification(
         id: await _pomodoroNotificationId,
       );
     } catch (_) {
@@ -568,7 +582,7 @@ class PomodoroSession with WidgetsBindingObserver {
           icon: '@mipmap/ic_launcher',
         ),
       );
-      await _notificationService.plugin.show(
+      await _notificationService.showNotification(
         id: await _pomodoroNotificationId,
         title: title,
         body: body,
@@ -585,9 +599,17 @@ class PomodoroSession with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _isInForeground = true;
+      // 回到前台：先取消后台注册的定时提醒（已响则为无操作），再按墙上时间补时。
+      // 若补时跨越阶段终点，catch-up 标记会抑制即时提醒，避免与后台已发提醒重复。
+      _cancelScheduledNotification();
       if (isRunning && !isPaused && _lastTickTime != null) {
         _performTick();
       }
+    } else {
+      _isInForeground = false;
+      // 切到后台：为剩余时长注册一次定时提醒兜底，保证 App 挂起或被杀时仍能响铃。
+      _scheduleCurrentSessionNotification();
     }
   }
 

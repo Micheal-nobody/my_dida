@@ -5,7 +5,10 @@ import 'package:my_dida/features/checklist/models/checklist_ref.dart';
 class AppConstants {
   // Special IDs
   static const ChecklistRef todayCheckList = ChecklistRef(id: -1, name: '今天');
-  static const ChecklistRef tomorrowCheckList = ChecklistRef(id: -2, name: '明天');
+  static const ChecklistRef tomorrowCheckList = ChecklistRef(
+    id: -2,
+    name: '明天',
+  );
   static const ChecklistRef nextSevenDaysCheckList = ChecklistRef(
     id: -3,
     name: '最近七天',

@@ -212,7 +212,8 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                   },
                   onWillAccept: (details) =>
                       details.data is SidebarChecklistDragData &&
-                      (details.data as SidebarChecklistDragData).originFolderId ==
+                      (details.data as SidebarChecklistDragData)
+                              .originFolderId ==
                           widget.folder.id,
                   onAccepted: (data) => _lastDropData = data,
                   child: DrawerCustomChecklistTile(
@@ -220,7 +221,8 @@ class _DrawerFolderSectionState extends State<DrawerFolderSection>
                       widget.checklists[index],
                     ),
                     count: widget.counts[widget.checklists[index].id] ?? 0,
-                    selected: widget.currentChecklist.id ==
+                    selected:
+                        widget.currentChecklist.id ==
                         widget.checklists[index].id,
                     isNested: true,
                     folderId: widget.folder.id,
@@ -366,8 +368,9 @@ class _FolderOrderTargetState extends State<_FolderOrderTarget> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 120),
       height: 2,
-      color: visible ? Theme.of(context).colorScheme.primary : Colors.transparent,
+      color: visible
+          ? Theme.of(context).colorScheme.primary
+          : Colors.transparent,
     );
   }
 }
-

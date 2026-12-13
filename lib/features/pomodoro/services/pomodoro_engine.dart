@@ -26,10 +26,7 @@ abstract class PomodoroEngine
 /// 对外保持 [PomodoroEngine] 完整接口不变。内部协调 updateSettings 写入顺序
 /// 及预设 CRUD 对运行时的影响。
 class PomodoroEngineImpl implements PomodoroEngine {
-  PomodoroEngineImpl({
-    required this.session,
-    required this.configService,
-  });
+  PomodoroEngineImpl({required this.session, required this.configService});
 
   PomodoroEngineImpl.dependencies({
     required PomodoroRecordRepository pomodoroRecordRepository,
@@ -40,21 +37,21 @@ class PomodoroEngineImpl implements PomodoroEngine {
     required Isar isar,
     NotificationRepository? notificationRepository,
     PomodoroTicker? ticker,
-  })  : session = PomodoroSession(
-          pomodoroRecordRepository: pomodoroRecordRepository,
-          pomodoroRepository: pomodoroRepository,
-          eventBus: eventBus,
-          notificationService: notificationService,
-          checklistRepository: checklistRepository,
-          isar: isar,
-          notificationRepository: notificationRepository,
-          ticker: ticker,
-        ),
-        configService = PomodoroConfigService(
-          pomodoroRecordRepository: pomodoroRecordRepository,
-          pomodoroRepository: pomodoroRepository,
-          isar: isar,
-        );
+  }) : session = PomodoroSession(
+         pomodoroRecordRepository: pomodoroRecordRepository,
+         pomodoroRepository: pomodoroRepository,
+         eventBus: eventBus,
+         notificationService: notificationService,
+         checklistRepository: checklistRepository,
+         isar: isar,
+         notificationRepository: notificationRepository,
+         ticker: ticker,
+       ),
+       configService = PomodoroConfigService(
+         pomodoroRecordRepository: pomodoroRecordRepository,
+         pomodoroRepository: pomodoroRepository,
+         isar: isar,
+       );
 
   final PomodoroSession session;
   final PomodoroConfigService configService;
@@ -165,7 +162,8 @@ class PomodoroEngineImpl implements PomodoroEngine {
   void setAssociatedTask(Task? task) => session.setAssociatedTask(task);
 
   @override
-  void setActivePomodoro(Pomodoro? pomodoro) => session.setActivePomodoro(pomodoro);
+  void setActivePomodoro(Pomodoro? pomodoro) =>
+      session.setActivePomodoro(pomodoro);
 
   // ----- 预设 CRUD（ConfigService + Session 协调）-----
 
@@ -190,7 +188,11 @@ class PomodoroEngineImpl implements PomodoroEngine {
 
   @override
   Future<void> updatePomodoro(int id, {String? name, int? focusMinutes}) async {
-    final updated = await configService.updatePomodoro(id, name: name, focusMinutes: focusMinutes);
+    final updated = await configService.updatePomodoro(
+      id,
+      name: name,
+      focusMinutes: focusMinutes,
+    );
     if (updated != null && focusMinutes != null) {
       session.syncActivePomodoroFocusMinutes(id, focusMinutes);
     }
@@ -229,7 +231,8 @@ class PomodoroEngineImpl implements PomodoroEngine {
       configService.getMonthSummary(date);
 
   @override
-  Future<PomodoroPeriodSummary> getAllSummary() => configService.getAllSummary();
+  Future<PomodoroPeriodSummary> getAllSummary() =>
+      configService.getAllSummary();
 
   @override
   Future<void> deleteRecord(int id) async {
@@ -283,7 +286,8 @@ class PomodoroEngineImpl implements PomodoroEngine {
   // ----- 测试辅助转发 -----
 
   @visibleForTesting
-  set lastTickTimeForTesting(DateTime? time) => session.lastTickTimeForTesting = time;
+  set lastTickTimeForTesting(DateTime? time) =>
+      session.lastTickTimeForTesting = time;
 
   @visibleForTesting
   DateTime? get lastTickTimeForTesting => session.lastTickTimeForTesting;

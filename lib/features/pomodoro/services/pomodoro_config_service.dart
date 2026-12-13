@@ -13,10 +13,10 @@ class PomodoroConfigService {
     required PomodoroRecordRepository pomodoroRecordRepository,
     required PomodoroRepository pomodoroRepository,
     required Isar isar,
-  })  : _recordStats = PomodoroRecordStats(pomodoroRecordRepository),
-        _pomodoroRecordRepository = pomodoroRecordRepository,
-        _pomodoroRepository = pomodoroRepository,
-        _isar = isar {
+  }) : _recordStats = PomodoroRecordStats(pomodoroRecordRepository),
+       _pomodoroRecordRepository = pomodoroRecordRepository,
+       _pomodoroRepository = pomodoroRepository,
+       _isar = isar {
     _initFuture = _loadAndCacheConfig();
   }
 
@@ -131,7 +131,11 @@ class PomodoroConfigService {
     await _pomodoroRepository.deleteById(id);
   }
 
-  Future<Pomodoro?> updatePomodoro(int id, {String? name, int? focusMinutes}) async {
+  Future<Pomodoro?> updatePomodoro(
+    int id, {
+    String? name,
+    int? focusMinutes,
+  }) async {
     final pomodoro = await _pomodoroRepository.selectById(id);
     if (pomodoro == null) return null;
     if (name != null) pomodoro.name = name;

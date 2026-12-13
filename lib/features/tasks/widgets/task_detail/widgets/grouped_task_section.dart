@@ -9,11 +9,15 @@ class GroupedTaskSection extends StatefulWidget {
   final List<ChecklistRef> allChecklists;
   final ChecklistRef currentChecklist;
 
+  /// 分组内全部任务数；分页渲染时用于展示总数，未提供时等于 [tasks] 长度。
+  final int? totalCount;
+
   const GroupedTaskSection({
     required this.groupTitle,
     required this.tasks,
     required this.allChecklists,
     required this.currentChecklist,
+    this.totalCount,
     super.key,
   });
 
@@ -52,10 +56,7 @@ class _GroupedTaskSectionState extends State<GroupedTaskSection> {
           onExpansionChanged: (v) => setState(() => _isExpanded = v),
           title: Text(
             widget.groupTitle,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -67,7 +68,7 @@ class _GroupedTaskSectionState extends State<GroupedTaskSection> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '${widget.tasks.length}',
+                  '${widget.totalCount ?? widget.tasks.length}',
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

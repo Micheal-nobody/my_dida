@@ -304,7 +304,8 @@ class TaskDetailHeader extends StatelessWidget {
             const SizedBox(height: 4),
 
             // 父任务链接
-            if (updatedTask.parentTaskId != null)
+            if (updatedTask.parentTaskId != null) ...[
+              const SizedBox(height: 4),
               FutureBuilder<Task?>(
                 future: taskProvider.getTaskByParentId(
                   updatedTask.parentTaskId!,
@@ -324,13 +325,8 @@ class TaskDetailHeader extends StatelessWidget {
                           snapSizes: const [1.0],
                         );
                       },
-                      icon: Icon(
-                        Icons.arrow_upward_rounded,
-                        size: 14,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
                       label: Text(
-                        '父任务: ${snapshot.data!.name}',
+                        '${snapshot.data!.name}  >',
                         style: TextStyle(
                           fontSize: 13,
                           color: colorScheme.onSurfaceVariant,
@@ -345,6 +341,7 @@ class TaskDetailHeader extends StatelessWidget {
                   );
                 },
               ),
+            ],
             const SizedBox(height: 4),
 
             // 第三行：任务标题

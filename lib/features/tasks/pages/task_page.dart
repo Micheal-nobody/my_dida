@@ -263,6 +263,14 @@ class _TaskPageState extends State<TaskPage> {
                   currentChecklist: currentChecklist,
                   isTodayTasks: isTodayTasks,
                   habitProvider: habitProvider,
+                  isSelectionMode: pageProvider.isSelectionMode,
+                  paginationScopeKey: (
+                    currentChecklist.id,
+                    pageProvider.viewState.viewMode,
+                    pageProvider.viewState.groupBy,
+                    pageProvider.viewState.sortBy,
+                    pageProvider.viewState.visibleRange,
+                  ),
                   onSwipeRightOnBlank: () =>
                       shellScaffoldKey.currentState?.openDrawer(),
                 );

@@ -119,3 +119,41 @@ class TaskGroup {
 
   final List<Task> tasks;
 }
+
+/// 分页后的分组视图：[tasks] 为当前可见任务，[totalTaskCount] 为分组内全部任务数。
+class PagedTaskGroup {
+  PagedTaskGroup({
+    required this.group,
+    required this.tasks,
+    required this.totalTaskCount,
+  });
+
+  final TaskGroup group;
+  final List<Task> tasks;
+  final int totalTaskCount;
+}
+
+/// 按分组顺序依次放行任务，总可见数量不超过 [limit]，保持原有全局排序。
+List<PagedTaskGroup> paginateTaskGroups(List<TaskGroup> groups, int limit) {
+  if (limit <= 0) return const [];
+  var remaining = limit;
+  final result = <PagedTaskGroup>[];
+  for (final group in groups) {
+    if (group.tasks.isEmpty) continue;
+    final take = remaining < group.tasks.length
+        ? remaining
+        : group.tasks.length;
+    result.add(
+      PagedTaskGroup(
+        group: group,
+        tasks: take == group.tasks.length
+            ? group.tasks
+            : group.tasks.sublist(0, take),
+        totalTaskCount: group.tasks.length,
+      ),
+    );
+    remaining -= take;
+    if (remaining <= 0) break;
+  }
+  return result;
+}

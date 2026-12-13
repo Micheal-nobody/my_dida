@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:my_dida/core/utils/time_formatter.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
+import 'package:my_dida/features/tasks/models/task_schedule.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
 import 'package:my_dida/features/tasks/pages/task_detail_page.dart';
 import 'package:my_dida/features/tasks/providers/task_provider.dart';
 import 'package:my_dida/features/tasks/services/task_completion_service.dart';
+import 'package:my_dida/features/tasks/services/task_schedule_domain.dart';
 import 'package:my_dida/features/tasks/widgets/task/task_card/task_checkbox.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +39,40 @@ class SubTaskSection extends StatelessWidget {
       ...filtered.where((task) => !task.isDone),
       ...filtered.where((task) => task.isDone),
     ];
+  }
+
+  Widget? _buildSubtitle(BuildContext context, Task task) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final dateText = TimeFormatter.formatTaskDate(
+      TaskScheduleDomain().wallAnchor(TaskSchedule.fromTask(task)),
+    );
+    final hasRecurrence = !task.rrule.isNone;
+    if (dateText.isEmpty && !hasRecurrence) return null;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dateText.isNotEmpty)
+          Text(
+            dateText,
+            style: TextStyle(
+              fontSize: 11,
+              color: task.isDone
+                  ? colorScheme.onSurfaceVariant
+                  : colorScheme.primary,
+            ),
+          ),
+        if (dateText.isNotEmpty && hasRecurrence) const SizedBox(width: 4),
+        if (hasRecurrence)
+          Icon(
+            Icons.repeat_rounded,
+            size: 12,
+            color: task.isDone
+                ? colorScheme.onSurfaceVariant
+                : colorScheme.primary,
+          ),
+      ],
+    );
   }
 
   @override
@@ -74,6 +111,7 @@ class SubTaskSection extends StatelessWidget {
                       await taskCommands.setCompleted(task.id, v);
                     },
                   ),
+                  subtitle: _buildSubtitle(context, task),
                   title: GestureDetector(
                     onTap: () {
                       TaskDetailPage.show(

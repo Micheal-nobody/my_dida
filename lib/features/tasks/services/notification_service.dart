@@ -26,6 +26,25 @@ class NotificationService {
 
   FlutterLocalNotificationsPlugin get plugin => _plugin;
 
+  /// 立即展示一条通知。单独抽成方法便于测试替身覆盖。
+  Future<void> showNotification({
+    required int id,
+    required String title,
+    String? body,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) => _plugin.show(
+    id: id,
+    title: title,
+    body: body,
+    notificationDetails: notificationDetails,
+    payload: payload,
+  );
+
+  /// 取消指定通知。单独抽成方法便于测试替身覆盖。
+  Future<void> cancelNotification({required int id, String? tag}) =>
+      _plugin.cancel(id: id, tag: tag);
+
   Future<void> initialize() async {
     if (_initialized) {
       return;

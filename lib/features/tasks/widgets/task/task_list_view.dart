@@ -9,7 +9,7 @@ import 'package:my_dida/features/tasks/models/task_group.dart';
 import 'package:my_dida/features/tasks/widgets/task_detail/widgets/grouped_task_section.dart';
 import 'package:provider/provider.dart';
 
-class TaskListView extends StatelessWidget {
+class TaskListView extends StatefulWidget {
   const TaskListView({
     required this.groups,
     required this.allChecklists,
@@ -17,6 +17,9 @@ class TaskListView extends StatelessWidget {
     required this.isTodayTasks,
     required this.onSwipeRightOnBlank,
     this.habitProvider,
+    this.isSelectionMode = false,
+    this.paginationScopeKey,
+    this.pageSize = 20,
     super.key,
   });
 
@@ -27,32 +30,109 @@ class TaskListView extends StatelessWidget {
   final VoidCallback onSwipeRightOnBlank;
   final HabitProvider? habitProvider;
 
+  /// 多选模式下展示全部任务，避免批量操作遗漏。
+  final bool isSelectionMode;
+
+  /// 清单与视图状态的组合标识，变化时回到第一页。
+  final Object? paginationScopeKey;
+
+  /// 每次追加的任务数量。
+  final int pageSize;
+
+  @override
+  State<TaskListView> createState() => _TaskListViewState();
+}
+
+class _TaskListViewState extends State<TaskListView> {
+  static const double _loadMoreThreshold = 300;
+
+  final ScrollController _scrollController = ScrollController();
+  late int _visibleTaskCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _visibleTaskCount = widget.pageSize;
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(TaskListView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.paginationScopeKey != oldWidget.paginationScopeKey) {
+      _visibleTaskCount = widget.pageSize;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  int get _totalTaskCount =>
+      widget.groups.fold(0, (total, group) => total + group.tasks.length);
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.extentAfter <= _loadMoreThreshold) {
+      _loadMore();
+    }
+  }
+
+  void _loadMore() {
+    if (widget.isSelectionMode) return;
+    if (_visibleTaskCount >= _totalTaskCount) return;
+    setState(() {
+      _visibleTaskCount += widget.pageSize;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final sections = groups
-        .where((group) => group.tasks.isNotEmpty)
+    final total = _totalTaskCount;
+    final visibleCount = widget.isSelectionMode
+        ? total
+        : (_visibleTaskCount < total ? _visibleTaskCount : total);
+    final remaining = total - visibleCount;
+    final sections = paginateTaskGroups(widget.groups, visibleCount)
         .map(
-          (group) => GroupedTaskSection(
-            groupTitle: group.label,
-            tasks: group.tasks,
-            allChecklists: allChecklists,
-            currentChecklist: currentChecklist,
+          (paged) => GroupedTaskSection(
+            groupTitle: paged.group.label,
+            tasks: paged.tasks,
+            totalCount: paged.totalTaskCount,
+            allChecklists: widget.allChecklists,
+            currentChecklist: widget.currentChecklist,
           ),
         )
         .toList();
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         if (sections.isNotEmpty) SliverList.list(children: sections),
-        if (isTodayTasks && habitProvider != null)
+        if (remaining > 0)
           SliverToBoxAdapter(
-            child: TodayHabitSection(habitProvider: habitProvider!),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Center(
+                child: TextButton(
+                  onPressed: _loadMore,
+                  child: Text('加载更多（剩余 $remaining 个）'),
+                ),
+              ),
+            ),
+          ),
+        if (widget.isTodayTasks && widget.habitProvider != null)
+          SliverToBoxAdapter(
+            child: TodayHabitSection(habitProvider: widget.habitProvider!),
           ),
         SliverFillRemaining(
           hasScrollBody: false,
           child: TaskAreaBlankSpace(
-            onSwipeRight: onSwipeRightOnBlank,
-            child: sections.isEmpty &&
-                    !(isTodayTasks && habitProvider != null)
+            onSwipeRight: widget.onSwipeRightOnBlank,
+            child:
+                sections.isEmpty &&
+                    !(widget.isTodayTasks && widget.habitProvider != null)
                 ? const Center(child: Text('暂无任务'))
                 : null,
           ),
@@ -70,8 +150,8 @@ class TodayHabitSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final habits = habitProvider.activeHabits
-        .where((h) => !h.isTodaySkipped)
-        .toList();
+    ..sort((a, b) => (b.isTodayCompleted ? 1 : 0) - (a.isTodayCompleted ? 1 : 0));
+
     if (habits.isEmpty) return const SizedBox.shrink();
 
     final colorScheme = Theme.of(context).colorScheme;
@@ -87,22 +167,37 @@ class TodayHabitSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
+          Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            alignment: Alignment.centerLeft,
             child: Row(
               children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 16,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 4),
                 Text(
                   '今日习惯',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                     color: colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${habits.length}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -132,20 +227,18 @@ class _HabitRow extends StatelessWidget {
           orElse: () => habit,
         );
         final completed = latest.isTodayCompleted;
+        final skipped = latest.isTodaySkipped;
         final iconData = IconConstants.getIconByName(latest.icon) ?? Icons.star;
 
         return Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: completed
+            onTap: (completed || skipped)
                 ? null
-                : () => HabitCheckInDialog.show(
-                      context: context,
-                      habit: latest,
-                    ),
+                : () =>
+                      HabitCheckInDialog.show(context: context, habit: latest),
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
                   Icon(
@@ -157,25 +250,38 @@ class _HabitRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child:                         Text(
+                    child: Text(
                       latest.name,
                       style: TextStyle(
                         fontSize: 14,
-                        color: colorScheme.onSurface,
-                        fontWeight: completed
+                        color: skipped
+                            ? colorScheme.onSurfaceVariant
+                            : colorScheme.onSurface,
+                        fontWeight: (completed || skipped)
                             ? FontWeight.normal
                             : FontWeight.w500,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Icon(
-                    completed ? Icons.check_circle : Icons.radio_button_unchecked,
-                    size: 20,
-                    color: completed
-                        ? context.semanticColors.success
-                        : colorScheme.onSurfaceVariant,
-                  ),
+                  if (skipped)
+                    Text(
+                      '已跳过',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  else
+                    Icon(
+                      completed
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                      color: completed
+                          ? context.semanticColors.success
+                          : colorScheme.onSurfaceVariant,
+                    ),
                 ],
               ),
             ),

@@ -9,13 +9,15 @@ class HabitCard extends StatelessWidget {
   const HabitCard({
     required this.habit,
     required this.onSkip,
-    required this.onEdit,
+    required this.onComplete,
+    this.onLongPress,
     super.key,
   });
 
   final Habit habit;
   final VoidCallback onSkip;
-  final VoidCallback onEdit;
+  final VoidCallback onComplete;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -26,21 +28,21 @@ class HabitCard extends StatelessWidget {
       key: Key('habit_${habit.id}'),
       background: Container(
         color: Colors.blue,
-        alignment: Alignment.centerRight,
+        alignment: Alignment.centerLeft,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.edit, color: Colors.white, size: 30),
+        child: const Icon(Icons.check, color: Colors.white, size: 30),
       ),
 
       secondaryBackground: Container(
-        color: Colors.red,
-        alignment: Alignment.centerLeft,
+        color: Colors.amber.shade300,
+        alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(left: 20),
-        child: const Icon(Icons.skip_next, color: Colors.white, size: 30),
+        child: const Icon(Icons.skip_next, color: Colors.black87, size: 30),
       ),
 
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          onEdit();
+          onComplete();
         } else if (direction == DismissDirection.endToStart) {
           onSkip();
         }
@@ -52,24 +54,12 @@ class HabitCard extends StatelessWidget {
             ? colorScheme.surfaceContainer
             : colorScheme.surfaceContainerLowest,
         child: ListTile(
-          leading: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                IconConstants.getIconByName(habit.icon) ?? Icons.star,
-                size: 24,
-                color: habit.isTodayCompleted
-                    ? context.semanticColors.success
-                    : colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              if (habit.isTodayCompleted)
-                Icon(
-                  Icons.check_circle,
-                  color: context.semanticColors.success,
-                  size: 20,
-                ),
-            ],
+          leading: Icon(
+            IconConstants.getIconByName(habit.icon) ?? Icons.star,
+            size: 24,
+            color: habit.isTodayCompleted
+                ? context.semanticColors.success
+                : colorScheme.onSurfaceVariant,
           ),
 
           title: Text(
@@ -80,37 +70,49 @@ class HabitCard extends StatelessWidget {
             ),
           ),
 
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: habit.getTodayProgress,
-                backgroundColor: colorScheme.surfaceContainerHighest,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  habit.isTodayCompleted
-                      ? context.semanticColors.success
-                      : colorScheme.primary,
+          subtitle: isSkipped
+              ? Text(
+                  '已跳过今天',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: habit.getTodayProgress,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        habit.isTodayCompleted
+                            ? context.semanticColors.success
+                            : colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      habit.checkInContext.toProcessString(),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                habit.checkInContext.toProcessString(),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
 
           trailing: habit.remindTime != null
               ? Text(
                   TimeFormatter.formatTimeOnly(habit.remindTime!),
-                  style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 )
               : const SizedBox.shrink(),
 
           onTap: isSkipped
               ? null
               : () => HabitCheckInDialog.show(context: context, habit: habit),
+          onLongPress: onLongPress,
         ),
       ),
     );

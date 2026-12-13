@@ -123,8 +123,7 @@ class PomodoroPage extends StatelessWidget {
                         return PomodoroPresetCard(
                           pomodoro: pomodoro,
                           onTap: () {
-                            if (provider.status ==
-                                    PomodoroStatus.shortBreak ||
+                            if (provider.status == PomodoroStatus.shortBreak ||
                                 provider.status == PomodoroStatus.longBreak) {
                               // 跳过当前休息，用该预设开启新一轮专注
                               provider
@@ -133,10 +132,7 @@ class PomodoroPage extends StatelessWidget {
                                 ..selectFocus()
                                 ..start();
                             } else {
-                              PomodoroPresetDetailPage.open(
-                                context,
-                                pomodoro,
-                              );
+                              PomodoroPresetDetailPage.open(context, pomodoro);
                             }
                           },
                           onLongPress: () =>

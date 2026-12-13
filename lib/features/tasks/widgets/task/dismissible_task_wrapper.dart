@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_dida/core/constants/dimension_constants.dart';
 import 'package:my_dida/core/di/locator.dart';
-import 'package:my_dida/core/themes/extensions/app_semantic_colors.dart';
 import 'package:my_dida/core/ui/app_message_service.dart';
 import 'package:my_dida/features/tasks/models/task.dart';
 import 'package:my_dida/features/tasks/models/task_view_state.dart';
@@ -142,24 +141,22 @@ class _DismissibleTaskWrapperState extends State<DismissibleTaskWrapper>
                 background: Container(
                   alignment: Alignment.centerLeft,
                   padding: const EdgeInsets.only(left: Dimensions.paddingL),
-                  color: widget.isTrashList
-                      ? Theme.of(context).colorScheme.primary
-                      : context.semanticColors.success,
+                  color: Colors.blue,
                   child: Icon(
                     widget.isTrashList
                         ? Icons.settings_backup_restore
                         : Icons.check,
-                    color: Theme.of(context).colorScheme.onPrimary,
+                    color: Colors.white,
                     size: 28,
                   ),
                 ),
                 secondaryBackground: Container(
                   alignment: Alignment.centerRight,
-                  color: Theme.of(context).colorScheme.error,
+                  color: Colors.red,
                   padding: const EdgeInsets.only(right: Dimensions.paddingL),
-                  child: Icon(
+                  child: const Icon(
                     Icons.delete,
-                    color: Theme.of(context).colorScheme.onPrimary,
+                    color: Colors.black87,
                     size: 28,
                   ),
                 ),
